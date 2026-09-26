@@ -25,22 +25,43 @@ async function syncTransaction(connOrPool, data) {
     amount = Math.abs(amount);
   }
 
+function formatDateYMD(val) {
+  if (!val) return new Date().toISOString().slice(0, 10);
+  if (val instanceof Date) {
+    const year = val.getFullYear();
+    const month = String(val.getMonth() + 1).padStart(2, '0');
+    const day = String(val.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, '0');
+    const day = String(parsed.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
   const payment_mode = (data.payment_mode || 'cash').trim().toLowerCase();
   const bank_uid = data.bank_uid || null;
   const bank_name = data.bank_name || null;
   const ref_number = data.ref_number ? data.ref_number.trim() : null;
-  const transaction_date = data.transaction_date ? String(data.transaction_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const transaction_date = formatDateYMD(data.transaction_date);
   const denominations = data.denominations ? (typeof data.denominations === 'string' ? data.denominations : JSON.stringify(data.denominations)) : null;
   const tendered_amount = data.tendered_amount != null && data.tendered_amount !== '' ? Number(data.tendered_amount) : null;
   const change_returned = data.change_returned != null && data.change_returned !== '' ? Number(data.change_returned) : null;
   const narration = data.narration ? data.narration.trim() : null;
+  const pageIdVal = data.page_id ? Number(data.page_id) : null;
 
   await db.query(
     `INSERT INTO ${TABLE}
       (uid, transaction_type, source_table, source_uid, reference_number, party_name, party_uid,
        amount, payment_mode, bank_uid, bank_name, ref_number, transaction_date,
-       denominations, tendered_amount, change_returned, narration, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+       denominations, tendered_amount, change_returned, narration, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
      ON DUPLICATE KEY UPDATE
        transaction_type = VALUES(transaction_type),
        reference_number = VALUES(reference_number),
@@ -56,12 +77,13 @@ async function syncTransaction(connOrPool, data) {
        tendered_amount = VALUES(tendered_amount),
        change_returned = VALUES(change_returned),
        narration = VALUES(narration),
+       page_id = COALESCE(VALUES(page_id), page_id),
        update_datetime = NOW(),
        delete_datetime = NULL`,
     [
       uid, transaction_type, source_table, source_uid, reference_number, party_name, party_uid,
       amount, payment_mode, bank_uid, bank_name, ref_number, transaction_date,
-      denominations, tendered_amount, change_returned, narration
+      denominations, tendered_amount, change_returned, narration, pageIdVal
     ]
   );
 
@@ -190,9 +212,22 @@ async function listTransactions({
        t.tendered_amount,
        t.change_returned,
        t.narration,
-       t.entry_datetime
+       t.entry_datetime,
+       bp.bill_uid,
+       CASE 
+         WHEN t.transaction_type = 'BILLING' THEN 'bill'
+         WHEN t.transaction_type = 'ADVANCE' THEN 'advance'
+         WHEN t.transaction_type = 'CREDIT_RECEIVED' THEN 'credit'
+         WHEN t.transaction_type = 'EXPENSE' THEN 'expense'
+         ELSE 'transaction'
+       END AS print_type,
+       CASE 
+         WHEN t.transaction_type = 'BILLING' AND t.source_table = 'bill_payments' THEN COALESCE(bp.bill_uid, t.source_uid)
+         ELSE t.source_uid
+       END AS print_uid
      FROM ${TABLE} t
      LEFT JOIN bank_master bm ON bm.uid = t.bank_uid AND ${activeFilter('bm')}
+     LEFT JOIN bill_payments bp ON bp.uid = t.source_uid
      WHERE ${whereSql}
      ORDER BY ${safeSortCol} ${safeSortDir}, t.id DESC
      LIMIT ? OFFSET ?`,

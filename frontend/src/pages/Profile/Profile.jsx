@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getProfile, updateProfile, changePassword, checkUsername } from '../../api/auth.js';
 import ImageCropperModal from '../../components/ImageCropperModal.jsx';
 import PasswordInput from '../../components/PasswordInput.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import { getImageUrl } from '../../utils/apiConfig.js';
 
 const formatDateForInput = (val) => {
@@ -247,59 +248,36 @@ export default function Profile({ onUserUpdated }) {
 
             {/* First Name & Last Name */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                  First Name <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <input
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                  Last Name <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <input
-                  type="text"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </div>
+              <FloatingField
+                label="First Name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                required
+              />
+              <FloatingField
+                label="Last Name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                required
+              />
             </div>
 
             {/* Mobile & DOB */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                  Mobile Number <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <input
-                  type="text"
-                  maxLength={10}
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                  required
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                  Date of Birth <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <input
-                  type="date"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  required
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </div>
+              <FloatingField
+                label="Mobile Number (10 digits)"
+                maxLength={10}
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+                required
+              />
+              <FloatingField
+                type="date"
+                label="Date of Birth"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                required
+              />
             </div>
 
             {/* Gender */}
@@ -325,60 +303,44 @@ export default function Profile({ onUserUpdated }) {
             </div>
 
             {/* Email (Read-only verified) */}
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Verified Email Address
-              </label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input
-                  type="email"
-                  value={email}
-                  disabled
-                  style={{ flex: 1, boxSizing: 'border-box', background: '#f1f5f9', color: '#64748b' }}
-                />
+            <FloatingField
+              type="email"
+              label="Verified Email Address"
+              value={email}
+              disabled
+              suffix={
                 <span style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   background: '#dcfce7',
                   color: '#15803d',
-                  border: '1px solid #bbf7d0',
-                  padding: '0 0.85rem',
-                  borderRadius: 6,
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: 4,
                   fontWeight: 700,
-                  fontSize: '0.82rem'
+                  fontSize: '0.78rem'
                 }}>
                   ✓ Verified
                 </span>
-              </div>
-            </div>
+              }
+            />
 
             {/* Username with uniqueness validator */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
-                  Username <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                {usernameStatus === 'checking' && <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Checking…</span>}
-                {usernameStatus === 'available' && <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 700 }}>✓ Username available</span>}
-                {usernameStatus === 'taken' && <span style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 700 }}>✗ Username not available</span>}
-              </div>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
-                required
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  borderColor: usernameStatus === 'taken' ? '#ef4444' : usernameStatus === 'available' ? '#16a34a' : '#cbd5e1'
-                }}
-              />
-              {usernameStatus === 'taken' && (
-                <div style={{ fontSize: '0.76rem', color: '#dc2626', marginTop: '0.2rem', fontWeight: 600 }}>
-                  This username is already taken by another user.
-                </div>
-              )}
-            </div>
+            <FloatingField
+              label="Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
+              required
+              inputStyle={{
+                borderColor: usernameStatus === 'taken' ? '#ef4444' : usernameStatus === 'available' ? '#16a34a' : undefined
+              }}
+              helperText={
+                usernameStatus === 'checking' ? 'Checking…' :
+                usernameStatus === 'available' ? '✓ Username available' : undefined
+              }
+              error={
+                usernameStatus === 'taken' ? 'This username is already taken by another user.' : undefined
+              }
+            />
 
             {/* Save Profile Button */}
             <button
@@ -410,42 +372,27 @@ export default function Profile({ onUserUpdated }) {
           {passError && <div className="field-error" style={{ marginBottom: '1rem' }}>{passError}</div>}
           {passSuccess && <div className="success" style={{ marginBottom: '1rem' }}>{passSuccess}</div>}
 
-          <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Current Password <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <PasswordInput
-                placeholder="Enter current password"
-                value={currPassword}
-                onChange={(e) => setCurrPassword(e.target.value)}
-                required
-              />
-            </div>
+          <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <PasswordInput
+              label="Current Password"
+              value={currPassword}
+              onChange={(e) => setCurrPassword(e.target.value)}
+              required
+            />
 
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                New Password <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <PasswordInput
-                placeholder="Enter new password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-              />
-            </div>
+            <PasswordInput
+              label="New Password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
 
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Confirm New Password <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <PasswordInput
-                placeholder="Confirm new password"
-                value={confPassword}
-                onChange={(e) => setConfPassword(e.target.value)}
-                required
-              />
-            </div>
+            <PasswordInput
+              label="Confirm New Password"
+              value={confPassword}
+              onChange={(e) => setConfPassword(e.target.value)}
+              required
+            />
 
             <button
               type="submit"

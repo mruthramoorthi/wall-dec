@@ -5,6 +5,7 @@ import { byDesignNumber } from '../../api/stock.js';
 import { listPaymentModes } from '../../api/paymentMode.js';
 import { listBanks } from '../../api/bank.js';
 import NumericInput from '../../components/NumericInput.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import ImageMatchPicker from '../../components/ImageMatchPicker.jsx';
 import CashDenominationModal from '../../components/CashDenominationModal.jsx';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
@@ -12,6 +13,7 @@ import { openReceiptPdf } from '../../utils/printPdf.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
 import { generateClientUid } from '../../utils/uid.js';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const ADVANCE_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -95,6 +97,8 @@ function DeleteModal({ advanceInfo, onConfirm, onCancel }) {
 }
 
 export default function Advance() {
+  const { canEdit, canDelete, canPrint, checkActionAllowed } = usePagePermissions('advance');
+
   /* ── Editing state ── */
   const [editingUid, setEditingUid] = useState(null);
 
@@ -593,8 +597,8 @@ export default function Advance() {
               </div>
             ) : (
               <>
-                <input
-                  placeholder="Search by name or mobile…"
+                <FloatingField
+                  label="Search customer by name or mobile…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -615,6 +619,7 @@ export default function Advance() {
                       }
                     }
                   }}
+                  style={{ marginBottom: 0 }}
                 />
                 {customerResults.length > 0 && (
                   <ul className="search-results" style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
@@ -649,19 +654,25 @@ export default function Advance() {
                   </button>
                 )}
                 {showNewCustomer && (
-                  <div className="form-row" style={{ marginTop: '0.75rem' }}>
-                    <input
-                      placeholder="Customer name *"
+                  <div className="form-row" style={{ marginTop: '0.75rem', alignItems: 'flex-start' }}>
+                    <FloatingField
+                      label="Customer Name"
                       value={newCustomerName}
                       onChange={(e) => setNewCustomerName(e.target.value)}
+                      required
+                      style={{ flex: 1, marginBottom: 0 }}
                     />
-                    <input
-                      placeholder="Mobile number *"
+                    <FloatingField
+                      label="Mobile Number (10 Digits)"
                       value={newCustomerMobile}
                       maxLength={10}
                       onChange={(e) => setNewCustomerMobile(e.target.value.replace(/\D/g, ''))}
+                      required
+                      style={{ flex: 1, marginBottom: 0 }}
                     />
-                    <button type="button" onClick={saveNewCustomer}>Save customer</button>
+                    <button type="button" onClick={saveNewCustomer} style={{ padding: '0.65rem 1rem', marginTop: '0.1rem' }}>
+                      Save customer
+                    </button>
                   </div>
                 )}
               </>
@@ -693,15 +704,12 @@ export default function Advance() {
             </div>
 
             <div className="form-row" style={{ alignItems: 'flex-start', marginBottom: '0.65rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-              <label>
-                Advance Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
-                <NumericInput
-                  value={amount}
-                  onChange={setAmount}
-                  placeholder={isPrebook && totalPrebookEstimated > 0 ? `Est. ₹${inr(totalPrebookEstimated)}` : 'Enter amount'}
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </label>
+              <NumericInput
+                label="Advance Amount (₹)"
+                value={amount}
+                onChange={setAmount}
+                required
+              />
               <div>
                 <label style={{ display: 'block', marginBottom: '0.2rem' }}>
                   Payment Mode <span style={{ color: '#ef4444' }}>*</span>
@@ -720,25 +728,18 @@ export default function Advance() {
             </div>
 
             <div className="form-row" style={{ alignItems: 'flex-start', marginBottom: '0.65rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-              <label>
-                Transaction Date <span style={{ color: '#ef4444' }}>*</span>
-                <input
-                  type="date"
-                  value={transactionDate}
-                  onChange={(e) => setTransactionDate(e.target.value)}
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </label>
-              <label>
-                Ref / Txn No
-                <input
-                  type="text"
-                  placeholder="e.g. UTR / Cheque #"
-                  value={refNumber}
-                  onChange={(e) => setRefNumber(e.target.value)}
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </label>
+              <FloatingField
+                type="date"
+                label="Transaction Date"
+                value={transactionDate}
+                onChange={(e) => setTransactionDate(e.target.value)}
+                required
+              />
+              <FloatingField
+                label="Ref / Txn No (UTR / Cheque #)"
+                value={refNumber}
+                onChange={(e) => setRefNumber(e.target.value)}
+              />
             </div>
 
             {(currentModeObj.is_bank_linked || banksList.length > 0) && (
@@ -766,16 +767,11 @@ export default function Advance() {
             )}
 
             <div style={{ marginBottom: '0.85rem' }}>
-              <label style={{ display: 'block' }}>
-                Notes / Remarks (Optional)
-                <input
-                  type="text"
-                  placeholder="e.g. token advance for prebooking, cash received by store"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  style={{ width: '100%', boxSizing: 'border-box' }}
-                />
-              </label>
+              <FloatingField
+                label="Notes / Remarks (Optional)"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
             </div>
 
             {error && <div className="field-error" style={{ marginBottom: '0.75rem', fontSize: '0.85rem' }}>{error}</div>}
@@ -829,27 +825,31 @@ export default function Advance() {
             </div>
 
             {/* Code search & photo picker */}
-            <div className="form-row">
-              <input
-                placeholder="Enter stock/design code to pre-book"
+            {/* Code search & photo picker */}
+            <div className="form-row" style={{ alignItems: 'flex-start', gap: '0.5rem', marginBottom: '1rem' }}>
+              <FloatingField
+                label="Enter stock/design code to pre-book"
                 value={designCode}
                 onChange={(e) => setDesignCode(e.target.value.replace(/\D/g, ''))}
+                style={{ flex: 1, marginBottom: 0 }}
               />
-              <button type="button" onClick={loadByCode}>Load by code</button>
+              <button type="button" onClick={loadByCode} style={{ padding: '0.65rem 1.25rem', marginTop: '0.1rem' }}>
+                Load by code
+              </button>
             </div>
             
             <ImageMatchPicker key={pickerKey} autoStartCamera={true} onResolved={handleImageResolved} />
 
             {/* Loaded Pending Stock Card */}
             {pendingStock && (
-              <div style={{ marginTop: '1rem', padding: '1rem', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, boxShadow: '0 2px 4px rgba(0,0,0,0.04)' }}>
+              <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--bg-card)', border: '1px solid var(--border-card)', borderRadius: 8, boxShadow: '0 2px 4px rgba(0,0,0,0.04)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     {pendingStock.image_filename && (
                       <img
                         src={`/images/${pendingStock.image_filename}`}
                         alt={`Design #${pendingStock.design_number}`}
-                        style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff' }}
+                        style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-card)', background: 'var(--bg-card)' }}
                         onError={(e) => { e.target.style.display = 'none'; }}
                       />
                     )}
@@ -900,15 +900,13 @@ export default function Advance() {
                 )}
 
                 {/* Input Form Fields for Pieces and Rate */}
-                <div className="form-row" style={{ alignItems: 'flex-end' }}>
-                  <label>
-                    Pre-book Pieces <span style={{ color: '#ef4444' }}>*</span>
-                    <NumericInput value={linePieces} onChange={setLinePieces} placeholder="Enter pieces to reserve" />
-                  </label>
-                  <label>
-                    Rate / piece (₹) <span style={{ color: '#ef4444' }}>*</span>
-                    <NumericInput value={lineRate} onChange={setLineRate} placeholder="Rate per piece" />
-                  </label>
+                <div className="form-row" style={{ alignItems: 'flex-start', gap: '0.5rem' }}>
+                  <div style={{ flex: 1 }}>
+                    <NumericInput label="Pre-book Pieces" value={linePieces} onChange={setLinePieces} required />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <NumericInput label="Rate / piece (₹)" value={lineRate} onChange={setLineRate} required />
+                  </div>
                   <button
                     type="button"
                     onClick={addItem}
@@ -917,7 +915,8 @@ export default function Advance() {
                       background: Number(pendingStock.available_pcs || 0) <= 0 ? '#94a3b8' : '#7c3aed',
                       color: '#fff',
                       fontWeight: 600,
-                      padding: '0.55rem 1.25rem',
+                      padding: '0.65rem 1.25rem',
+                      marginTop: '0.1rem',
                       cursor: Number(pendingStock.available_pcs || 0) <= 0 ? 'not-allowed' : 'pointer'
                     }}
                   >
@@ -954,7 +953,7 @@ export default function Advance() {
             {/* Added Pre-booked Items Table */}
             {items.length > 0 && (
               <div style={{ marginTop: '1.25rem' }}>
-                <h4 style={{ margin: '0 0 0.5rem 0', color: '#1e293b' }}>Reserved Items in this Pre-booking ({items.length})</h4>
+                <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-heading)' }}>Reserved Items in this Pre-booking ({items.length})</h4>
                 <table className="data-table">
                   <thead>
                     <tr>
@@ -972,12 +971,12 @@ export default function Advance() {
                       <tr key={it.key}>
                         <td>{idx + 1}</td>
                         <td style={{ fontWeight: 600 }}>Design #{it.design_number}</td>
-                        <td style={{ color: '#64748b', fontSize: '0.85rem' }}>{it.size_str}</td>
+                        <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{it.size_str}</td>
                         <td className="num-cell" style={{ fontWeight: 700, color: '#7c3aed' }}>
                           {Number(it.pieces).toLocaleString('en-IN')} pcs
                         </td>
                         <td className="num-cell">₹{inr(it.rate_per_piece)}</td>
-                        <td className="num-cell" style={{ fontWeight: 600, color: '#1e293b' }}>
+                        <td className="num-cell" style={{ fontWeight: 600, color: 'var(--text-heading)' }}>
                           ₹{inr(it.line_amount || it.pieces * it.rate_per_piece)}
                         </td>
                         <td className="action-cell">
@@ -989,11 +988,11 @@ export default function Advance() {
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr style={{ background: '#f8fafc', fontWeight: 700, borderTop: '2px solid #cbd5e1' }}>
+                    <tr style={{ background: 'var(--table-head-bg)', fontWeight: 700, borderTop: '2px solid var(--border-card)' }}>
                       <td colSpan={3} style={{ textAlign: 'right' }}>Total Pre-booked:</td>
                       <td className="num-cell" style={{ color: '#7c3aed' }}>{totalPrebookPieces.toLocaleString('en-IN')} pcs</td>
                       <td></td>
-                      <td className="num-cell" style={{ color: '#0f172a', fontSize: '0.95rem' }}>₹{inr(totalPrebookEstimated)}</td>
+                      <td className="num-cell" style={{ color: 'var(--text-heading)', fontSize: '0.95rem' }}>₹{inr(totalPrebookEstimated)}</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -1037,7 +1036,7 @@ export default function Advance() {
             <button
               type="button"
               onClick={() => { setSearch(''); setFromDate(''); setToDate(''); }}
-              style={{ background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', padding: '0.35rem 0.65rem', fontSize: '0.82rem', borderRadius: 6 }}
+              style={{ background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-card)', padding: '0.35rem 0.65rem', fontSize: '0.82rem', borderRadius: 6 }}
             >
               Clear
             </button>
@@ -1092,10 +1091,10 @@ export default function Advance() {
           <tbody>
             {rows.map((r, idx) => {
               return (
-                <tr key={r.uid} style={editingUid === r.uid ? { background: '#f0f9ff' } : {}}>
+                <tr key={r.uid} style={editingUid === r.uid ? { background: 'rgba(56, 189, 248, 0.15)' } : {}}>
                   {isVisible('sno') && <td className="num-cell">{(page - 1) * pageSize + idx + 1}</td>}
-                  {isVisible('customer_name') && <td style={{ fontWeight: 600, color: '#0f172a' }}>{r.customer_name}</td>}
-                  {isVisible('mobile_number') && <td style={{ color: '#475569' }}>{r.mobile_number}</td>}
+                  {isVisible('customer_name') && <td style={{ fontWeight: 600, color: 'var(--text-heading)' }}>{r.customer_name}</td>}
+                  {isVisible('mobile_number') && <td style={{ color: 'var(--text-secondary)' }}>{r.mobile_number}</td>}
                   {isVisible('type') && (
                     <td>
                       {r.is_prebook ? (
@@ -1143,8 +1142,9 @@ export default function Advance() {
                           borderRadius: 4,
                           fontSize: '0.78rem',
                           fontWeight: 600,
-                          background: '#f1f5f9',
-                          color: '#475569'
+                          background: 'var(--bg-card-subtle)',
+                          border: '1px solid var(--border-card)',
+                          color: 'var(--text-secondary)'
                         }}>
                           Standard Advance
                         </span>
@@ -1173,7 +1173,7 @@ export default function Advance() {
                           {r.payment_mode || 'Cash'}
                         </span>
                         {r.bank_name && (
-                          <span style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                             🏦 {r.bank_name} {r.bank_code ? `(${r.bank_code})` : ''}
                           </span>
                         )}
@@ -1207,34 +1207,43 @@ export default function Advance() {
                   )}
                   {isVisible('actions') && (
                     <td className="action-cell">
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        title="Print 58mm Thermal PDF (Opens in new tab)"
-                        disabled={loading}
-                        onClick={() => openReceiptPdf(r.uid, 'advance')}
-                        style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
-                      >
-                        🖨️
-                      </button>
-                      <button
-                        className="icon-btn edit-btn"
-                        disabled={loading}
-                        title={r.is_converted_to_bill ? "Already billed (Delete the sales bill to edit)" : "Edit Record"}
-                        style={r.is_converted_to_bill ? { opacity: 0.45 } : {}}
-                        onClick={() => startEdit(r.uid)}
-                      >
-                        <IconEdit />
-                      </button>
-                      <button
-                        className="icon-btn delete-btn"
-                        disabled={loading}
-                        title={r.is_converted_to_bill ? "Already billed (Cannot delete — delete the sales bill first)" : "Delete Record"}
-                        style={r.is_converted_to_bill ? { opacity: 0.45 } : {}}
-                        onClick={() => setDeleteTarget(r)}
-                      >
-                        <IconTrash />
-                      </button>
+                      {checkActionAllowed('print', r.entry_datetime) && (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Print 58mm Thermal PDF (Opens in new tab)"
+                          disabled={loading}
+                          onClick={() => openReceiptPdf(r.uid, 'advance')}
+                          style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                        >
+                          🖨️
+                        </button>
+                      )}
+                      {checkActionAllowed('edit', r.entry_datetime) && (
+                        <button
+                          className="icon-btn edit-btn"
+                          disabled={loading}
+                          title={r.is_converted_to_bill ? "Already billed (Delete the sales bill to edit)" : "Edit Record"}
+                          style={r.is_converted_to_bill ? { opacity: 0.45 } : {}}
+                          onClick={() => startEdit(r.uid)}
+                        >
+                          <IconEdit />
+                        </button>
+                      )}
+                      {checkActionAllowed('delete', r.entry_datetime) && (
+                        <button
+                          className="icon-btn delete-btn"
+                          disabled={loading}
+                          title={r.is_converted_to_bill ? "Already billed (Cannot delete — delete the sales bill first)" : "Delete Record"}
+                          style={r.is_converted_to_bill ? { opacity: 0.45 } : {}}
+                          onClick={() => setDeleteTarget(r)}
+                        >
+                          <IconTrash />
+                        </button>
+                      )}
+                      {!checkActionAllowed('print', r.entry_datetime) && !checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
+                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      )}
                     </td>
                   )}
                 </tr>
@@ -1250,8 +1259,8 @@ export default function Advance() {
           </tbody>
           {total > 0 && (
             <tfoot>
-              <tr style={{ background: '#f8fafc', fontWeight: 700, borderTop: '2px solid #cbd5e1' }}>
-                <td colSpan={4} style={{ textAlign: 'right', color: '#475569', fontSize: '0.9rem' }}>
+              <tr style={{ background: 'var(--table-head-bg)', fontWeight: 700, borderTop: '2px solid var(--border-card)' }}>
+                <td colSpan={4} style={{ textAlign: 'right', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                   Total Advance Collected (Filtered {total} records):
                 </td>
                 <td className="num-cell" style={{ color: '#15803d', fontSize: '0.98rem' }}>

@@ -78,7 +78,7 @@ export default function AdvanceTracker({ currentUser }) {
   const totalReservedPieces = advances.reduce((sum, a) => sum + Number(a.total_pieces || 0), 0);
 
   return (
-    <div className="customer-store-wrapper" style={{ minHeight: '100vh', background: '#0b1120', color: '#e2e8f0' }}>
+    <div className="customer-store-wrapper">
       <CustomerNavbar cartCount={0} currentUser={currentUser} />
 
       <div style={{ maxWidth: 1120, margin: '2rem auto', padding: '0 1.25rem', width: '100%' }}>
@@ -87,11 +87,11 @@ export default function AdvanceTracker({ currentUser }) {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               <span style={{ fontSize: '1.8rem' }}>💰</span>
-              <h1 style={{ margin: 0, fontSize: '1.85rem', color: '#f8fafc', fontWeight: 900, letterSpacing: '-0.02em' }}>
+              <h1 className="cust-text-title" style={{ margin: 0, fontSize: '1.85rem', fontWeight: 900, letterSpacing: '-0.02em' }}>
                 Advance &amp; Pre-booking Tracker
               </h1>
             </div>
-            <p style={{ margin: '0.35rem 0 0', color: '#94a3b8', fontSize: '0.92rem' }}>
+            <p className="cust-text-muted" style={{ margin: '0.35rem 0 0', fontSize: '0.92rem' }}>
               Check your active advance balances, pre-booked reserved panels, and deposit payment receipts
             </p>
           </div>

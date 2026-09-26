@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import FloatingField from '../../components/FloatingField.jsx';
 import { listRoles, createRole, updateRole, deleteRole } from '../../api/role.js';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
@@ -171,29 +172,23 @@ export default function RoleMaster() {
         <h3 style={{ marginTop: 0 }}>{editingUid ? 'Edit Role Details' : 'Create New Role'}</h3>
         <form onSubmit={handleSubmit}>
           <div className="form-grid" style={{ gridTemplateColumns: '1.5fr 2.5fr 1fr', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
-            <label>
-              Role Name <span style={{ color: '#ef4444' }}>*</span>
-              <input
-                type="text"
-                value={roleName}
-                onChange={(e) => setRoleName(e.target.value)}
-                placeholder="e.g. Sales Staff, Cashier, Supervisor"
-                disabled={isSystem && editingUid}
-              />
-              {isSystem && editingUid && (
-                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>System role name cannot be renamed</span>
-              )}
-            </label>
+            <FloatingField
+              label="Role Name *"
+              type="text"
+              value={roleName}
+              onChange={(e) => setRoleName(e.target.value)}
+              placeholder="e.g. Sales Staff, Cashier, Supervisor"
+              disabled={isSystem && editingUid}
+              helperText={isSystem && editingUid ? 'System role name cannot be renamed' : undefined}
+            />
 
-            <label>
-              Role Description / Responsibilities
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Brief description of permissions or scope"
-              />
-            </label>
+            <FloatingField
+              label="Role Description / Responsibilities"
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Brief description of permissions or scope"
+            />
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
               Status

@@ -86,10 +86,11 @@ async function create(data) {
   }
 
   const uid = newUid();
+  const pageIdVal = data.page_id ? Number(data.page_id) : 4;
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-    [uid, bank_name, bank_code, account_number, ifsc_code, branch, city]
+    `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [uid, bank_name, bank_code, account_number, ifsc_code, branch, city, pageIdVal]
   );
 
   return findByUid(uid);
@@ -107,6 +108,7 @@ async function edit(uid, data) {
   const ifsc_code = (data.ifsc_code ?? existing.ifsc_code).trim().toUpperCase();
   const branch = (data.branch ?? existing.branch).trim();
   const city = (data.city ?? existing.city).trim();
+  const pageIdVal = data.page_id ? Number(data.page_id) : 4;
 
   if (!bank_name || !bank_code || !account_number || !ifsc_code || !branch || !city) {
     throw Object.assign(new Error('Bank name, bank code, account number, IFSC code, branch, and city are all required.'), { status: 400 });
@@ -124,9 +126,9 @@ async function edit(uid, data) {
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, bank_name, bank_code, account_number, ifsc_code, branch, city]
+      `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, bank_name, bank_code, account_number, ifsc_code, branch, city, pageIdVal]
     );
   });
 

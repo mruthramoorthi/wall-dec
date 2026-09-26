@@ -63,14 +63,15 @@ async function list({ pageSize = 50, offset = 0, search = '' } = {}) {
 }
 
 // Only sell price is editable now
-async function updateRates(uid, { selling_price_per_piece }) {
+async function updateRates(uid, { selling_price_per_piece, page_id = 11 }) {
   const sp = selling_price_per_piece !== '' && selling_price_per_piece !== null
     ? Number(selling_price_per_piece)
     : null;
+  const pageIdVal = page_id ? Number(page_id) : 11;
 
   await pool.query(
-    `UPDATE stock_inward SET selling_price_per_piece = ? WHERE uid = ? AND delete_datetime IS NULL`,
-    [sp, uid]
+    `UPDATE stock_inward SET selling_price_per_piece = ?, page_id = COALESCE(?, page_id), update_datetime = NOW() WHERE uid = ? AND delete_datetime IS NULL`,
+    [sp, pageIdVal, uid]
   );
 
   // Also sync to stock_master
@@ -78,9 +79,9 @@ async function updateRates(uid, { selling_price_per_piece }) {
     await pool.query(
       `UPDATE stock_master sm
        JOIN stock_inward si ON si.uid = ? AND si.stock_uid = sm.uid
-       SET sm.selling_price_per_piece = ?
+       SET sm.selling_price_per_piece = ?, sm.page_id = COALESCE(?, sm.page_id), sm.update_datetime = NOW()
        WHERE sm.delete_datetime IS NULL`,
-      [uid, sp]
+      [uid, sp, pageIdVal]
     );
   }
 

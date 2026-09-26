@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import FloatingField from './FloatingField.jsx';
 
 const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
@@ -83,18 +84,20 @@ export default function CashDenominationModal({
           width: '95vw',
           padding: '1.25rem',
           borderRadius: '12px',
-          background: '#fff',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+          background: 'var(--bg-card, #fff)',
+          color: 'var(--text-main, #1e293b)',
+          border: '1px solid var(--border-card, #e2e8f0)',
+          boxShadow: 'var(--modal-shadow, 0 20px 25px -5px rgba(0, 0, 0, 0.2))',
           maxHeight: '90vh',
           overflowY: 'auto'
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.65rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border-card, #e2e8f0)', paddingBottom: '0.65rem' }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-heading, #1e293b)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <span>💵</span> Cash Denomination & Change Calculator
             </h3>
-            <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)' }}>
               Optional breakdown of currency notes received and balance return
             </span>
           </div>
@@ -102,14 +105,14 @@ export default function CashDenominationModal({
             type="button"
             onClick={onClose}
             style={{
-              background: '#f1f5f9',
+              background: 'var(--bg-card-subtle, #f1f5f9)',
               border: 'none',
               borderRadius: '50%',
               width: '30px',
               height: '30px',
               cursor: 'pointer',
               fontWeight: 'bold',
-              color: '#64748b'
+              color: 'var(--text-muted, #64748b)'
             }}
           >
             ✕
@@ -122,39 +125,39 @@ export default function CashDenominationModal({
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
             gap: '0.65rem',
-            background: '#f8fafc',
+            background: 'var(--bg-card-subtle, #f8fafc)',
             padding: '0.75rem',
             borderRadius: '8px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid var(--border-card, #e2e8f0)',
             marginBottom: '1rem',
             textAlign: 'center'
           }}
         >
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Amount Due</div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', fontWeight: 600 }}>Amount Due</div>
+            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-heading, #0f172a)', marginTop: '0.2rem' }}>
               ₹{inr(billAmt)}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#0284c7', textTransform: 'uppercase', fontWeight: 600 }}>Cash Tendered</div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0284c7', marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--accent-sky, #0284c7)', textTransform: 'uppercase', fontWeight: 600 }}>Cash Tendered</div>
+            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-sky, #0284c7)', marginTop: '0.2rem' }}>
               ₹{inr(totalTendered)}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.72rem', color: changeToReturn > 0 ? '#16a34a' : '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Change to Return</div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: changeToReturn > 0 ? '#16a34a' : '#94a3b8', marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '0.72rem', color: changeToReturn > 0 ? 'var(--accent-emerald, #16a34a)' : 'var(--text-muted, #64748b)', textTransform: 'uppercase', fontWeight: 600 }}>Change to Return</div>
+            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: changeToReturn > 0 ? 'var(--accent-emerald, #16a34a)' : 'var(--text-light, #94a3b8)', marginTop: '0.2rem' }}>
               ₹{inr(changeToReturn)}
             </div>
           </div>
         </div>
 
         {/* Denomination Input Table */}
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', marginBottom: '1rem' }}>
+        <div style={{ border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '8px', overflow: 'hidden', marginBottom: '1rem' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
             <thead>
-              <tr style={{ background: '#f1f5f9', color: '#475569', textAlign: 'left' }}>
+              <tr style={{ background: 'var(--table-head-bg, #f1f5f9)', color: 'var(--text-secondary, #475569)', textAlign: 'left' }}>
                 <th style={{ padding: '0.45rem 0.75rem' }}>Note / Coin</th>
                 <th style={{ padding: '0.45rem 0.75rem', textAlign: 'center', width: '100px' }}>Count (Pcs)</th>
                 <th style={{ padding: '0.45rem 0.75rem', textAlign: 'right' }}>Total (₹)</th>
@@ -165,8 +168,8 @@ export default function CashDenominationModal({
                 const count = counts[d] || '';
                 const lineTotal = d * (Number(count) || 0);
                 return (
-                  <tr key={d} style={{ borderTop: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '0.4rem 0.75rem', fontWeight: 600, color: '#334155' }}>
+                  <tr key={d} style={{ borderTop: '1px solid var(--table-border, #f1f5f9)' }}>
+                    <td style={{ padding: '0.4rem 0.75rem', fontWeight: 600, color: 'var(--text-main, #334155)' }}>
                       ₹{d}
                     </td>
                     <td style={{ padding: '0.4rem 0.75rem', textAlign: 'center' }}>
@@ -180,14 +183,16 @@ export default function CashDenominationModal({
                           width: '70px',
                           padding: '0.3rem 0.4rem',
                           textAlign: 'center',
-                          border: '1px solid #cbd5e1',
+                          border: '1px solid var(--border-input, #cbd5e1)',
                           borderRadius: '4px',
                           fontSize: '0.85rem',
-                          fontWeight: 600
+                          fontWeight: 600,
+                          background: 'var(--bg-input, #fff)',
+                          color: 'var(--text-main, #0f172a)'
                         }}
                       />
                     </td>
-                    <td style={{ padding: '0.4rem 0.75rem', textAlign: 'right', fontWeight: 600, color: lineTotal > 0 ? '#0f172a' : '#94a3b8' }}>
+                    <td style={{ padding: '0.4rem 0.75rem', textAlign: 'right', fontWeight: 600, color: lineTotal > 0 ? 'var(--text-heading, #0f172a)' : 'var(--text-light, #94a3b8)' }}>
                       ₹{inr(lineTotal)}
                     </td>
                   </tr>
@@ -198,11 +203,9 @@ export default function CashDenominationModal({
         </div>
 
         {/* Quick direct tender input */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', background: '#f8fafc', padding: '0.65rem 0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-          <label style={{ fontSize: '0.8rem', color: '#475569', fontWeight: 600, flex: '0 0 auto' }}>
-            Or Direct Cash Tendered (₹):
-          </label>
-          <input
+        <div style={{ marginBottom: '1.25rem' }}>
+          <FloatingField
+            label="Or Direct Cash Tendered (₹)"
             type="number"
             min="0"
             step="any"
@@ -212,14 +215,7 @@ export default function CashDenominationModal({
               setDirectTendered(e.target.value);
               setIsDirectMode(true);
             }}
-            style={{
-              flex: 1,
-              padding: '0.35rem 0.5rem',
-              border: '1px solid #cbd5e1',
-              borderRadius: '4px',
-              fontSize: '0.88rem',
-              fontWeight: 700
-            }}
+            style={{ fontWeight: 700 }}
           />
         </div>
 
@@ -229,9 +225,9 @@ export default function CashDenominationModal({
             type="button"
             onClick={handleReset}
             style={{
-              background: '#f1f5f9',
-              color: '#64748b',
-              border: '1px solid #cbd5e1',
+              background: 'var(--bg-card-subtle, #f1f5f9)',
+              color: 'var(--text-muted, #64748b)',
+              border: '1px solid var(--border-card, #cbd5e1)',
               padding: '0.5rem 0.85rem',
               borderRadius: '6px',
               fontSize: '0.85rem',
@@ -246,9 +242,9 @@ export default function CashDenominationModal({
               type="button"
               onClick={onClose}
               style={{
-                background: '#fff',
-                color: '#475569',
-                border: '1px solid #cbd5e1',
+                background: 'var(--bg-card, #fff)',
+                color: 'var(--text-secondary, #475569)',
+                border: '1px solid var(--border-card, #cbd5e1)',
                 padding: '0.5rem 0.85rem',
                 borderRadius: '6px',
                 fontSize: '0.85rem',

@@ -3,9 +3,12 @@ import { amountTransactionReport } from '../../api/report.js';
 import { listCustomers } from '../../api/customer.js';
 import { listPaymentModes } from '../../api/paymentMode.js';
 import { listBanks } from '../../api/bank.js';
+import { openReceiptPdf } from '../../utils/printPdf.js';
+import FloatingField from '../../components/FloatingField.jsx';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const inr = (n) =>
   Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -20,7 +23,8 @@ const TRANSACTION_COLS = [
   { key: 'bank', label: 'Bank / UTR Ref', defaultVisible: true },
   { key: 'narration', label: 'Narration / Notes', defaultVisible: true },
   { key: 'income', label: 'Income (+₹)', defaultVisible: true },
-  { key: 'expense', label: 'Expense (-₹)', defaultVisible: true }
+  { key: 'expense', label: 'Expense (-₹)', defaultVisible: true },
+  { key: 'action', label: 'Action', defaultVisible: true }
 ];
 
 export default function AmountTransaction() {
@@ -41,6 +45,8 @@ export default function AmountTransaction() {
   // Sorting
   const [sortBy, setSortBy] = useState('entry_datetime');
   const [sortDir, setSortDir] = useState('desc');
+
+  const { canPrint, checkActionAllowed } = usePagePermissions('amount_transaction');
 
   // Filter States
   const [search, setSearch]                   = useState('');
@@ -243,6 +249,31 @@ export default function AmountTransaction() {
     document.body.removeChild(link);
   };
 
+  const handlePrint = (row) => {
+    if (!row) return;
+    if (row.print_uid && row.print_type) {
+      openReceiptPdf(row.print_uid, row.print_type);
+      return;
+    }
+    // Fallback based on transaction_type
+    let type = 'transaction';
+    let uid = row.source_uid || row.uid;
+    if (row.transaction_type === 'BILLING') {
+      type = 'bill';
+      uid = row.bill_uid || row.source_uid || row.uid;
+    } else if (row.transaction_type === 'ADVANCE') {
+      type = 'advance';
+      uid = row.source_uid || row.uid;
+    } else if (row.transaction_type === 'CREDIT_RECEIVED') {
+      type = 'credit';
+      uid = row.source_uid || row.uid;
+    } else if (row.transaction_type === 'EXPENSE') {
+      type = 'expense';
+      uid = row.source_uid || row.uid;
+    }
+    openReceiptPdf(uid, type);
+  };
+
   const totalPages = Math.max(Math.ceil(total / pageSize), 1);
   const startRecord = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endRecord = Math.min(page * pageSize, total);
@@ -411,12 +442,11 @@ export default function AmountTransaction() {
         {/* Row 1: Search & Date Presets */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
           <div style={{ flex: '1 1 280px' }}>
-            <input
+            <FloatingField
+              label="Search reference #, bill no, customer, category, narration, UTR…"
               type="text"
-              placeholder="Search reference #, bill no, customer, category, narration, UTR…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ width: '100%', boxSizing: 'border-box', padding: '0.5rem 0.75rem', fontSize: '0.9rem' }}
             />
           </div>
 
@@ -457,26 +487,20 @@ export default function AmountTransaction() {
           alignItems: 'flex-end'
         }}>
           {/* From Date */}
-          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
-            From Date
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              style={{ width: '100%', marginTop: '0.25rem', boxSizing: 'border-box' }}
-            />
-          </label>
+          <FloatingField
+            label="From Date"
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
 
           {/* To Date */}
-          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
-            To Date
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              style={{ width: '100%', marginTop: '0.25rem', boxSizing: 'border-box' }}
-            />
-          </label>
+          <FloatingField
+            label="To Date"
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
 
           {/* Transaction Type Filter */}
           <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
@@ -604,6 +628,11 @@ export default function AmountTransaction() {
                   Expense (-₹) {sortBy === 'amount' ? (sortDir === 'asc' ? '▲' : '▼') : ''}
                 </th>
               )}
+              {isVisible('action') && (
+                <th style={{ textAlign: 'center', minWidth: 90 }}>
+                  Action
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -635,7 +664,7 @@ export default function AmountTransaction() {
               }
 
               return (
-                <tr key={row.uid || row.id || idx} style={{ background: isExpense ? '#fff8f8' : '#fff' }}>
+                <tr key={row.uid || row.id || idx} style={{ background: isExpense ? 'rgba(239, 68, 68, 0.08)' : 'transparent' }}>
                   {isVisible('sno') && (
                     <td className="num-cell" style={{ textAlign: 'right', color: '#64748b', fontSize: '0.85rem' }}>
                       {(page - 1) * pageSize + idx + 1}
@@ -643,7 +672,7 @@ export default function AmountTransaction() {
                   )}
                   {isVisible('date_time') && (
                     <td style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
-                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{row.transaction_date}</div>
+                      <div style={{ fontWeight: 600, color: 'var(--text-heading)' }}>{row.transaction_date}</div>
                       <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
                         {row.entry_datetime ? new Date(row.entry_datetime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''}
                       </div>
@@ -669,15 +698,25 @@ export default function AmountTransaction() {
                   )}
                   {isVisible('ref_no') && (
                     <td>
-                      <code style={{
-                        background: '#f1f5f9',
-                        color: '#0f172a',
-                        padding: '0.15rem 0.4rem',
-                        borderRadius: 4,
-                        fontSize: '0.82rem',
-                        fontWeight: 700
-                      }}>
-                        {row.reference_number || '—'}
+                      <code
+                        onClick={() => handlePrint(row)}
+                        title="Click to print 58mm receipt / voucher"
+                        style={{
+                          background: '#f1f5f9',
+                          color: '#0284c7',
+                          padding: '0.2rem 0.45rem',
+                          borderRadius: 4,
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          textDecoration: 'underline',
+                          textDecorationColor: '#bae6fd'
+                        }}
+                      >
+                        <span>{row.reference_number || '—'}</span>
                       </code>
                     </td>
                   )}
@@ -745,6 +784,45 @@ export default function AmountTransaction() {
                       )}
                     </td>
                   )}
+                  {isVisible('action') && (
+                    <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                      {checkActionAllowed('print', row.entry_datetime) ? (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Print 58mm Thermal Receipt / Voucher (Opens in new tab)"
+                          onClick={() => handlePrint(row)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            background: '#f0f9ff',
+                            color: '#0284c7',
+                            border: '1px solid #bae6fd',
+                            padding: '0.28rem 0.6rem',
+                            borderRadius: 6,
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = '#0284c7';
+                            e.currentTarget.style.color = '#ffffff';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = '#f0f9ff';
+                            e.currentTarget.style.color = '#0284c7';
+                          }}
+                        >
+                          <span style={{ fontSize: '0.9rem' }}>🖨️</span>
+                          <span>Print</span>
+                        </button>
+                      ) : (
+                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      )}
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -761,61 +839,63 @@ export default function AmountTransaction() {
           </tbody>
 
           {rows.length > 0 && (
-            <tfoot style={{ background: '#f8fafc', borderTop: '2px solid #cbd5e1', fontWeight: 700 }}>
+            <tfoot style={{ background: 'var(--table-head-bg)', borderTop: '2px solid var(--border-card)', fontWeight: 700 }}>
               {/* Row 1: Current Page Total (First Total) */}
-              <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
+              <tr style={{ background: 'var(--table-head-bg)', borderBottom: '1px solid var(--table-border)' }}>
                 {isVisible('sno') && <td style={{ textAlign: 'center', color: '#64748b' }}>📄</td>}
-                {isVisible('date_time') && <td style={{ color: '#0f172a', fontWeight: 800 }}>PAGE TOTAL</td>}
+                {isVisible('date_time') && <td style={{ color: 'var(--text-heading)', fontWeight: 800 }}>PAGE TOTAL</td>}
                 {isVisible('type') && <td></td>}
                 {isVisible('ref_no') && <td></td>}
                 {isVisible('party') && <td style={{ fontSize: '0.82rem', color: '#64748b' }}>{pageTotals.count} on Page {page} of {totalPages}</td>}
                 {isVisible('payment_mode') && <td></td>}
                 {isVisible('bank') && <td></td>}
-                {isVisible('narration') && <td style={{ textAlign: 'right', fontWeight: 700, color: '#334155', fontSize: '0.85rem' }}>Page {page} Total:</td>}
+                {isVisible('narration') && <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--text-main)', fontSize: '0.85rem' }}>Page {page} Total:</td>}
                 {isVisible('income') && (
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: '#f0fdf4', borderLeft: '1px solid #bbf7d0', borderRight: '1px solid #bbf7d0' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: 'rgba(34, 197, 94, 0.14)', borderLeft: '1px solid rgba(34, 197, 94, 0.3)', borderRight: '1px solid rgba(34, 197, 94, 0.3)' }}>
                     <span style={{ fontSize: '0.98rem', fontWeight: 800, color: '#16a34a' }}>
                       +₹{inr(pageTotals.income)}
                     </span>
                   </td>
                 )}
                 {isVisible('expense') && (
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: '#fef2f2', borderLeft: '1px solid #fecaca', borderRight: '1px solid #fecaca' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: 'rgba(239, 68, 68, 0.14)', borderLeft: '1px solid rgba(239, 68, 68, 0.3)', borderRight: '1px solid rgba(239, 68, 68, 0.3)' }}>
                     <span style={{ fontSize: '0.98rem', fontWeight: 800, color: '#dc2626' }}>
                       -₹{inr(pageTotals.expense)}
                     </span>
                   </td>
                 )}
+                {isVisible('action') && <td></td>}
               </tr>
 
               {/* Row 2: Grand Total across all pages */}
-              <tr style={{ background: '#e2e8f0', borderBottom: '1px solid #cbd5e1' }}>
-                {isVisible('sno') && <td style={{ textAlign: 'center', color: '#0f172a' }}>Σ</td>}
-                {isVisible('date_time') && <td style={{ color: '#0f172a', fontWeight: 900 }}>GRAND TOTAL</td>}
+              <tr style={{ background: 'var(--bg-card-subtle, var(--table-head-bg))', borderBottom: '1px solid var(--table-border)' }}>
+                {isVisible('sno') && <td style={{ textAlign: 'center', color: 'var(--text-heading)' }}>Σ</td>}
+                {isVisible('date_time') && <td style={{ color: 'var(--text-heading)', fontWeight: 900 }}>GRAND TOTAL</td>}
                 {isVisible('type') && <td></td>}
                 {isVisible('ref_no') && <td></td>}
-                {isVisible('party') && <td style={{ fontSize: '0.82rem', color: '#334155', fontWeight: 700 }}>{total} Total Records</td>}
+                {isVisible('party') && <td style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 700 }}>{total} Total Records</td>}
                 {isVisible('payment_mode') && <td></td>}
                 {isVisible('bank') && <td></td>}
-                {isVisible('narration') && <td style={{ textAlign: 'right', fontWeight: 900, color: '#0f172a', fontSize: '0.88rem' }}>Grand Total (All Pages):</td>}
+                {isVisible('narration') && <td style={{ textAlign: 'right', fontWeight: 900, color: 'var(--text-heading)', fontSize: '0.88rem' }}>Grand Total (All Pages):</td>}
                 {isVisible('income') && (
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: '#dcfce7', borderLeft: '1.5px solid #86efac', borderRight: '1.5px solid #86efac' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: 'rgba(34, 197, 94, 0.22)', borderLeft: '1.5px solid rgba(34, 197, 94, 0.4)', borderRight: '1.5px solid rgba(34, 197, 94, 0.4)' }}>
                     <span style={{ fontSize: '1.05rem', fontWeight: 900, color: '#15803d' }}>
                       +₹{inr(totals.total_income)}
                     </span>
                   </td>
                 )}
                 {isVisible('expense') && (
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: '#fee2e2', borderLeft: '1.5px solid #fca5a5', borderRight: '1.5px solid #fca5a5' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', background: 'rgba(239, 68, 68, 0.22)', borderLeft: '1.5px solid rgba(239, 68, 68, 0.4)', borderRight: '1.5px solid rgba(239, 68, 68, 0.4)' }}>
                     <span style={{ fontSize: '1.05rem', fontWeight: 900, color: '#b91c1c' }}>
                       -₹{inr(totals.total_expenses)}
                     </span>
                   </td>
                 )}
+                {isVisible('action') && <td></td>}
               </tr>
 
               {/* Row 3: Net Cashflow Balance Summary */}
-              <tr style={{ background: '#0f172a', color: '#fff' }}>
+              <tr style={{ background: 'var(--table-head-bg, #0f172a)', color: 'var(--text-heading, #fff)' }}>
                 <td
                   colSpan={
                     (isVisible('sno') ? 1 : 0) +
@@ -846,6 +926,7 @@ export default function AmountTransaction() {
                     ₹{inr(totals.net_balance)}
                   </span>
                 </td>
+                {isVisible('action') && <td></td>}
               </tr>
             </tfoot>
           )}

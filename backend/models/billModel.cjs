@@ -2,55 +2,81 @@ const pool = require('../config/db.cjs');
 const { ACTIVE_FILTER, activeFilter, newUid, withTransaction, markSuperseded, markDeleted } = require('../utils/audit.cjs');
 const { syncTransaction, deleteTransaction } = require('./transactionModel.cjs');
 const accountingService = require('../services/accountingService.cjs');
+const settingsModel = require('./settingsModel.cjs');
 
 const BILL = 'bill_master';
 const ITEMS = 'bill_items';
 const PAYMENTS = 'bill_payments';
 
-async function list({ pageSize, offset, todayOnly = false }) {
+async function list({ pageSize = 20, offset = 0, page, todayOnly = false } = {}) {
+  const limit = Math.max(1, Number(pageSize) || 20);
+  const off = offset !== undefined ? Math.max(0, Number(offset) || 0) : (page ? Math.max(0, (Number(page) - 1) * limit) : 0);
   const dateFilter = todayOnly ? ` AND DATE(b.entry_datetime) = CURDATE()` : '';
   const [rows] = await pool.query(
-    `SELECT b.uid, b.customer_uid, c.customer_name, c.mobile_number, b.total_amount, b.discount, b.net_amount,
+    `SELECT b.id, b.uid, b.customer_uid, c.customer_name, c.mobile_number, b.total_amount, b.discount, b.net_amount,
             b.cgst_percent, b.sgst_percent, b.igst_percent, b.cgst_amount, b.sgst_amount, b.igst_amount,
             b.tax_amount, b.grand_total, b.is_home_bill, b.prebook_code, b.advance_uid, b.advance_amount,
             b.is_credit, b.due_amount, b.due_date, b.due_narration, b.credit_status, b.entry_datetime
      FROM ${BILL} b JOIN customer_master c ON c.uid = b.customer_uid AND ${activeFilter('c')}
      WHERE ${activeFilter('b')}${dateFilter} ORDER BY b.entry_datetime DESC LIMIT ? OFFSET ?`,
-    [Number(pageSize), Number(offset)]
+    [limit, off]
   );
   const countFilter = todayOnly ? ` AND DATE(entry_datetime) = CURDATE()` : '';
   const [[{ count }]] = await pool.query(`SELECT COUNT(*) AS count FROM ${BILL} WHERE ${ACTIVE_FILTER}${countFilter}`);
   const [[{ grandTotal }]] = await pool.query(`SELECT COALESCE(SUM(grand_total),0) AS grandTotal FROM ${BILL} WHERE ${ACTIVE_FILTER}${countFilter}`);
-  return { rows, total: count, grandTotal };
+
+  const prefixVal = await settingsModel.getSetting('bill_prefix', 'BILL-');
+  const prefix = (prefixVal ?? '').trim();
+  const formattedRows = rows.map((r) => {
+    const num = String(r.id || 1).padStart(4, '0');
+    const billNumber = prefix ? `${prefix}${num}` : num;
+    return { ...r, bill_number: billNumber, formatted_bill_no: billNumber };
+  });
+
+  return { rows: formattedRows, total: count, grandTotal };
 }
 
 async function findByUid(uid) {
-  const [[bill]] = await pool.query(
-    `SELECT b.uid, b.customer_uid, c.customer_name, c.mobile_number, c.state AS customer_state,
+  let [[bill]] = await pool.query(
+    `SELECT b.id, b.uid, b.customer_uid, c.customer_name, c.mobile_number, c.state AS customer_state,
             b.total_amount, b.discount, b.net_amount,
             b.cgst_percent, b.sgst_percent, b.igst_percent, b.cgst_amount, b.sgst_amount, b.igst_amount,
             b.tax_amount, b.grand_total, b.is_home_bill, b.prebook_code, b.advance_uid, b.advance_amount,
             b.is_credit, b.due_amount, b.due_date, b.due_narration, b.credit_status, b.entry_datetime
-     FROM ${BILL} b JOIN customer_master c ON c.uid = b.customer_uid AND ${activeFilter('c')}
+     FROM ${BILL} b JOIN customer_master c ON c.uid = b.customer_uid AND c.delete_datetime IS NULL
      WHERE b.uid = ? AND ${activeFilter('b')}`,
     [uid]
   );
+  if (!bill) {
+    [[bill]] = await pool.query(
+      `SELECT b.id, b.uid, b.customer_uid, c.customer_name, c.mobile_number, c.state AS customer_state,
+              b.total_amount, b.discount, b.net_amount,
+              b.cgst_percent, b.sgst_percent, b.igst_percent, b.cgst_amount, b.sgst_amount, b.igst_amount,
+              b.tax_amount, b.grand_total, b.is_home_bill, b.prebook_code, b.advance_uid, b.advance_amount,
+              b.is_credit, b.due_amount, b.due_date, b.due_narration, b.credit_status, b.entry_datetime
+       FROM ${BILL} b JOIN customer_master c ON c.uid = b.customer_uid AND c.delete_datetime IS NULL
+       WHERE b.uid = ? AND b.delete_datetime IS NULL
+       ORDER BY (b.update_datetime IS NULL) DESC, b.id DESC LIMIT 1`,
+      [uid]
+    );
+  }
   if (!bill) return null;
+  const billNumber = await settingsModel.formatBillNumber(bill.id);
   const [items] = await pool.query(
     `SELECT bi.uid, bi.stock_uid, sm.design_number, sm.image_filename, bi.pieces, bi.rate_per_piece, bi.line_amount, bi.is_home_bill
-     FROM ${ITEMS} bi JOIN stock_master sm ON sm.uid = bi.stock_uid AND ${activeFilter('sm')}
-     WHERE bi.bill_uid = ? AND ${activeFilter('bi')}`,
+     FROM ${ITEMS} bi JOIN stock_master sm ON sm.uid = bi.stock_uid AND sm.delete_datetime IS NULL
+     WHERE bi.bill_uid = ? AND bi.delete_datetime IS NULL`,
     [uid]
   );
   const [payments] = await pool.query(
     `SELECT bp.uid, bp.payment_mode, bp.amount, bp.transaction_date, bp.ref_number, bp.bank_uid,
             bm.bank_name, bm.bank_code, bp.denominations, bp.tendered_amount, bp.change_returned
      FROM ${PAYMENTS} bp
-     LEFT JOIN bank_master bm ON bm.uid = bp.bank_uid AND ${activeFilter('bm')}
-     WHERE bp.bill_uid = ? AND ${activeFilter('bp')}`,
+     LEFT JOIN bank_master bm ON bm.uid = bp.bank_uid AND bm.delete_datetime IS NULL
+     WHERE bp.bill_uid = ? AND bp.delete_datetime IS NULL`,
     [uid]
   );
-  return { ...bill, items, payments };
+  return { ...bill, bill_number: billNumber, formatted_bill_no: billNumber, items, payments };
 }
 
 async function create(data) {
@@ -153,23 +179,25 @@ async function create(data) {
     }
   }
 
+  const pageIdVal = data.page_id ? Number(data.page_id) : 13;
+
   const billUid = newUid();
   await withTransaction(pool, async (conn) => {
     const [billResult] = await conn.query(
       `INSERT INTO ${BILL}
        (uid, customer_uid, total_amount, discount, net_amount, cgst_percent, sgst_percent, igst_percent,
         cgst_amount, sgst_amount, igst_amount, tax_amount, grand_total, is_home_bill, prebook_code, advance_uid, advance_amount,
-        is_credit, due_amount, due_date, due_narration, credit_status, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+        is_credit, due_amount, due_date, due_narration, credit_status, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       [
         billUid, data.customer_uid, total_amount, discount, net_amount, cgst_percent, sgst_percent, igst_percent,
         cgst_amount, sgst_amount, igst_amount, tax_amount, grand_total_computed, is_home_bill, prebook_code, advance_uid, advance_amount,
-        is_credit, due_amount, due_date, due_narration, credit_status
+        is_credit, due_amount, due_date, due_narration, credit_status, pageIdVal
       ]
     );
 
     const billId = billResult.insertId;
-    const formattedBillNo = `BILL-${String(billId).padStart(4, '0')}`;
+    const formattedBillNo = await settingsModel.formatBillNumber(billId);
 
     const [[cust]] = await conn.query(`SELECT customer_name FROM customer_master WHERE uid = ?`, [data.customer_uid]);
     const customerName = cust?.customer_name || 'Customer';
@@ -178,9 +206,9 @@ async function create(data) {
       const line_amount = Number(item.pieces) * Number(item.rate_per_piece);
       const itemIsHomeBill = item.is_home_bill ? 1 : 0;
       await conn.query(
-        `INSERT INTO ${ITEMS} (uid, bill_uid, stock_uid, pieces, rate_per_piece, line_amount, is_home_bill, entry_datetime)
-         VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-        [newUid(), billUid, item.stock_uid, item.pieces, item.rate_per_piece, line_amount, itemIsHomeBill]
+        `INSERT INTO ${ITEMS} (uid, bill_uid, stock_uid, pieces, rate_per_piece, line_amount, is_home_bill, page_id, entry_datetime)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+        [newUid(), billUid, item.stock_uid, item.pieces, item.rate_per_piece, line_amount, itemIsHomeBill, pageIdVal]
       );
     }
 
@@ -192,8 +220,8 @@ async function create(data) {
       const txDate = payment.transaction_date || new Date().toISOString().slice(0, 10);
 
       await conn.query(
-        `INSERT INTO ${PAYMENTS} (uid, bill_uid, payment_mode, amount, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, entry_datetime)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+        `INSERT INTO ${PAYMENTS} (uid, bill_uid, payment_mode, amount, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, page_id, entry_datetime)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
         [
           paymentUid,
           billUid,
@@ -204,7 +232,8 @@ async function create(data) {
           payment.bank_uid || null,
           denomJson,
           tenderedVal,
-          changeVal
+          changeVal,
+          pageIdVal
         ]
       );
 
@@ -225,7 +254,8 @@ async function create(data) {
         denominations: denomJson,
         tendered_amount: tenderedVal,
         change_returned: changeVal,
-        narration: `Sale Bill #${formattedBillNo}`
+        narration: `Sale Bill #${formattedBillNo}`,
+        page_id: pageIdVal
       });
     }
 
@@ -391,7 +421,7 @@ async function edit(uid, data) {
 
     const [[existingBill]] = await conn.query(`SELECT id FROM ${BILL} WHERE uid = ?`, [uid]);
     const billId = existingBill?.id;
-    const formattedBillNo = `BILL-${String(billId || '').padStart(4, '0')}`;
+    const formattedBillNo = await settingsModel.formatBillNumber(billId || 1);
 
     const [[cust]] = await conn.query(`SELECT customer_name FROM customer_master WHERE uid = ?`, [data.customer_uid]);
     const customerName = cust?.customer_name || 'Customer';

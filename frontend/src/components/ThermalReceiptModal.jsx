@@ -201,7 +201,7 @@ export default function ThermalReceiptModal({ isOpen, onClose, type = 'bill', da
   // Determine Title & Document Numbers
   let docTitle = 'TAX INVOICE';
   let docNumberLabel = 'Bill No';
-  let docNumberValue = data.bill_number || (data.id ? `BILL-${String(data.id).padStart(4, '0')}` : '—');
+  let docNumberValue = data.bill_number || data.formatted_bill_no || (data.id ? String(data.id).padStart(4, '0') : '—');
 
   if (type === 'advance') {
     docTitle = data.is_prebook ? 'PRE-BOOKING VOUCHER' : 'ADVANCE RECEIPT';

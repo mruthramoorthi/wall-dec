@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { listRates, updateRates } from '../../api/rateMaster.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const RATE_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -29,7 +31,15 @@ function formatDate(dt) {
 const inr = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* ── Editable Sell Price Input (Table Cell) ── */
-function SellInput({ value, onSave }) {
+function SellInput({ value, onSave, disabled }) {
+  if (disabled) {
+    const num = Number(value || 0);
+    return (
+      <span style={{ fontWeight: 700, fontSize: '0.92rem', color: num > 0 ? '#16a34a' : '#94a3b8' }}>
+        {num > 0 ? `₹${inr(num)}` : '—'}
+      </span>
+    );
+  }
   const init = value === null || value === undefined || Number(value) === 0 ? '' : String(Number(value).toFixed(2));
   const [local, setLocal] = useState(init);
   const [changed, setChanged] = useState(false);
@@ -68,12 +78,12 @@ function SellInput({ value, onSave }) {
           textAlign: 'right',
           padding: '0.35rem 0.5rem',
           borderRadius: 5,
-          border: changed ? '2px solid #16a34a' : '1px solid #cbd5e1',
+          border: changed ? '2px solid #16a34a' : '1px solid var(--border-card, #cbd5e1)',
           fontWeight: 700,
           fontSize: '0.92rem',
-          color: local ? '#0f172a' : '#94a3b8',
+          color: local ? 'var(--text-heading, #0f172a)' : 'var(--text-muted, #94a3b8)',
           outline: 'none',
-          background: changed ? '#f0fdf4' : '#fafafa',
+          background: changed ? 'rgba(34, 197, 94, 0.15)' : 'var(--bg-input, #fafafa)',
         }}
       />
     </div>
@@ -81,8 +91,9 @@ function SellInput({ value, onSave }) {
 }
 
 /* ── Photo Preview & Swipe Modal ── */
-function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSave, flash }) {
+function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSave, flash, checkActionAllowed }) {
   const current = items[activeIndex];
+  const canEditItem = checkActionAllowed ? checkActionAllowed('edit', current?.entry_datetime) : true;
   const [localSell, setLocalSell] = useState('');
   const [sellChanged, setSellChanged] = useState(false);
   const [touchStart, setTouchStart] = useState(null);
@@ -432,28 +443,15 @@ function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSav
               borderRadius: 10,
               padding: '0.95rem',
             }}>
-              <label style={{ display: 'block', fontSize: '0.82rem', color: '#92400e', fontWeight: 700, marginBottom: '0.4rem', textTransform: 'uppercase' }}>
-                🏷 Selling Price (per pc)
-              </label>
-
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  background: '#fff',
-                  border: sellChanged ? '2px solid #16a34a' : '1px solid #cbd5e1',
-                  borderRadius: 8,
-                  padding: '0.45rem 0.75rem',
-                  flex: 1,
-                  boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.05)'
-                }}>
-                  <span style={{ color: '#475569', fontWeight: 700, fontSize: '1.1rem', marginRight: '0.35rem' }}>₹</span>
-                  <input
+                <div style={{ flex: 1 }}>
+                  <FloatingField
                     ref={inputRef}
-                    type="text"
-                    inputMode="decimal"
+                    label={canEditItem ? "Sell Price (₹ per pc)" : "Sell Price (Read-only)"}
                     value={localSell}
+                    disabled={!canEditItem}
                     onChange={(e) => {
+                      if (!canEditItem) return;
                       const v = e.target.value;
                       if (/^\d*\.?\d{0,2}$/.test(v) || v === '') {
                         setLocalSell(v);
@@ -464,41 +462,41 @@ function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSav
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        commitSell();
+                        if (canEditItem) commitSell();
                         goToNext(); // auto advance to next photo on Enter!
                       }
                     }}
-                    placeholder="e.g. 250.00"
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      width: '100%',
+                    prefix={<span style={{ color: '#475569', fontWeight: 700, fontSize: '1.1rem', marginRight: '0.35rem' }}>₹</span>}
+                    inputStyle={{
                       fontSize: '1.25rem',
                       fontWeight: 800,
                       color: '#0f172a',
-                      background: 'transparent',
+                      border: sellChanged ? '2px solid #16a34a' : undefined
                     }}
+                    style={{ marginBottom: 0 }}
                   />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => { commitSell(); }}
-                  style={{
-                    padding: '0.65rem 1.1rem',
-                    background: sellChanged ? '#16a34a' : '#0284c7',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 8,
-                    fontWeight: 700,
-                    fontSize: '0.9rem',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  }}
-                >
-                  {sellChanged ? '💾 Save' : '✓ Saved'}
-                </button>
+                {canEditItem && (
+                  <button
+                    type="button"
+                    onClick={() => { commitSell(); }}
+                    style={{
+                      padding: '0.65rem 1.1rem',
+                      background: sellChanged ? '#16a34a' : '#0284c7',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 8,
+                      fontWeight: 700,
+                      fontSize: '0.9rem',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                    }}
+                  >
+                    {sellChanged ? '💾 Save' : '✓ Saved'}
+                  </button>
+                )}
               </div>
 
               <div style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
@@ -621,6 +619,8 @@ export default function RateMaster() {
   const [error, setError]         = useState(null);
   const [search, setSearch]       = useState('');
   const [flash, setFlash]         = useState({});
+
+  const { canEdit, checkActionAllowed } = usePagePermissions('rate_master');
 
   const { visibleColumns, toggleColumn, resetColumns, isVisible } = useColumnVisibility(
     'rate_master_columns',
@@ -798,12 +798,12 @@ export default function RateMaster() {
               const rowFlash = flash[row.uid];
               const unpriced = row.is_unpriced === 1 || row.is_unpriced === true;
               const rowBg = rowFlash === 'saved'
-                ? '#f0fdf4'
+                ? 'rgba(34, 197, 94, 0.18)'
                 : rowFlash === 'error'
-                ? '#fef2f2'
+                ? 'rgba(239, 68, 68, 0.18)'
                 : unpriced
-                ? '#fffbeb'
-                : '#fff';
+                ? 'rgba(245, 158, 11, 0.14)'
+                : 'transparent';
 
               const purchaseRate = Number(row.purchase_rate_per_piece || row.avg_rate_per_piece || 0);
               const totalPaid    = Number(row.avg_total_rate || 0);
@@ -876,13 +876,14 @@ export default function RateMaster() {
                     </td>
                   )}
 
-                  {/* ── Sell Price (editable) ── */}
+                  {/* ── Sell Price (editable if permitted) ── */}
                   {isVisible('sell_price') && (
                     <td className="num-cell" style={{ textAlign: 'right' }}>
                       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <SellInput
                           value={row.selling_price_per_piece}
                           onSave={(v) => handleSave(row.uid, v)}
+                          disabled={!checkActionAllowed('edit', row.entry_datetime)}
                         />
                       </div>
                     </td>
@@ -941,6 +942,7 @@ export default function RateMaster() {
           onClose={() => setSwipeModalOpen(false)}
           onSave={handleSave}
           flash={flash}
+          checkActionAllowed={checkActionAllowed}
         />
       )}
     </div>

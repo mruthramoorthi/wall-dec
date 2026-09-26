@@ -136,13 +136,14 @@ async function create(data) {
   const tendered_amount = data.tendered_amount != null ? Number(data.tendered_amount) : null;
   const change_returned = data.change_returned != null ? Number(data.change_returned) : null;
   const narration = data.narration ? data.narration.trim() : null;
+  const pageIdVal = data.page_id ? Number(data.page_id) : 17;
 
   await withTransaction(pool, async (conn) => {
     const [result] = await conn.query(
       `INSERT INTO ${TABLE} 
-       (uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration]
+       (uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration, pageIdVal]
     );
 
     const expenseId = result.insertId;
@@ -164,7 +165,8 @@ async function create(data) {
       denominations,
       tendered_amount,
       change_returned,
-      narration: narration || `Expense: ${category}`
+      narration: narration || `Expense: ${category}`,
+      page_id: pageIdVal
     });
 
     // Post to Double-Entry Accounting General Ledger
@@ -176,7 +178,8 @@ async function create(data) {
       paymentMode: payment_mode,
       bankUid: bank_uid || null,
       expenseDate: expense_date,
-      narration: narration || `Expense: ${category}`
+      narration: narration || `Expense: ${category}`,
+      pageId: pageIdVal
     });
   });
 
@@ -197,14 +200,15 @@ async function edit(uid, data) {
   const tendered_amount = data.tendered_amount !== undefined ? (data.tendered_amount != null ? Number(data.tendered_amount) : null) : existing.tendered_amount;
   const change_returned = data.change_returned !== undefined ? (data.change_returned != null ? Number(data.change_returned) : null) : existing.change_returned;
   const narration = data.narration !== undefined ? (data.narration ? data.narration.trim() : null) : existing.narration;
+  const pageIdVal = data.page_id ? Number(data.page_id) : 17;
 
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
       `INSERT INTO ${TABLE}
-       (uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration]
+       (uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, expense_date, category, amount, payment_mode, bank_uid, ref_number, denominations, tendered_amount, change_returned, narration, pageIdVal]
     );
 
     const formattedRef = ref_number || `EXP-${String(existing.expense_id || '').padStart(4, '0')}`;
@@ -224,7 +228,8 @@ async function edit(uid, data) {
       denominations,
       tendered_amount,
       change_returned,
-      narration: narration || `Expense: ${category}`
+      narration: narration || `Expense: ${category}`,
+      page_id: pageIdVal
     });
 
     // Post to Double-Entry Accounting General Ledger
@@ -236,7 +241,8 @@ async function edit(uid, data) {
       paymentMode: payment_mode,
       bankUid: bank_uid || null,
       expenseDate: expense_date,
-      narration: narration || `Expense: ${category}`
+      narration: narration || `Expense: ${category}`,
+      pageId: pageIdVal
     });
   });
 

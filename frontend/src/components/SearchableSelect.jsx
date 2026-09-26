@@ -163,16 +163,16 @@ export default function SearchableSelect({
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0.5rem 0.75rem',
-          background: disabled ? '#f1f5f9' : '#ffffff',
-          border: isOpen ? '1.5px solid #2563eb' : '1px solid #cbd5e1',
+          background: disabled ? 'var(--bg-card-subtle, #f1f5f9)' : 'var(--bg-input, #ffffff)',
+          border: isOpen ? '1.5px solid var(--border-input-focus, #2563eb)' : '1px solid var(--border-input, #cbd5e1)',
           borderRadius: 6,
           cursor: disabled ? 'not-allowed' : 'pointer',
           fontSize: '0.9rem',
-          color: displayLabel ? '#0f172a' : '#94a3b8',
+          color: displayLabel ? 'var(--text-main, #0f172a)' : 'var(--text-light, #94a3b8)',
           userSelect: 'none',
-          boxShadow: isOpen ? '0 0 0 2px rgba(37,99,235,0.15)' : 'none',
+          boxShadow: isOpen ? '0 0 0 2px rgba(56, 189, 248, 0.25)' : 'none',
           opacity: disabled ? 0.7 : 1,
-          transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
+          transition: 'border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease'
         }}
       >
         <span style={{ fontWeight: displayLabel ? 500 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -183,7 +183,7 @@ export default function SearchableSelect({
           height="14"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#64748b"
+          stroke="var(--text-muted, #64748b)"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -226,15 +226,15 @@ export default function SearchableSelect({
             left: 0,
             right: 0,
             zIndex: 9999,
-            background: '#ffffff',
-            border: '1px solid #cbd5e1',
+            background: 'var(--bg-card, #ffffff)',
+            border: '1px solid var(--border-card, #cbd5e1)',
             borderRadius: 8,
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+            boxShadow: 'var(--card-shadow, 0 10px 25px -5px rgba(0, 0, 0, 0.35))',
             overflow: 'hidden'
           }}
         >
           {/* Top Search Input */}
-          <div style={{ padding: '0.45rem', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+          <div style={{ padding: '0.45rem', borderBottom: '1px solid var(--border-card, #e2e8f0)', background: 'var(--bg-card-subtle, #f8fafc)' }}>
             <input
               ref={searchInputRef}
               type="text"
@@ -247,12 +247,13 @@ export default function SearchableSelect({
               style={{
                 width: '100%',
                 padding: '0.4rem 0.65rem',
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--border-input, #cbd5e1)',
                 borderRadius: 5,
                 fontSize: '0.85rem',
                 outline: 'none',
                 boxSizing: 'border-box',
-                background: '#fff'
+                background: 'var(--bg-input, #fff)',
+                color: 'var(--text-main, #0f172a)'
               }}
             />
           </div>
@@ -267,7 +268,8 @@ export default function SearchableSelect({
               maxHeight: 220,
               overflowY: 'auto',
               fontSize: '0.88rem',
-              scrollBehavior: 'smooth'
+              scrollBehavior: 'smooth',
+              background: 'var(--bg-card, #ffffff)'
             }}
           >
             {allChoices.map((opt, idx) => {
@@ -283,8 +285,8 @@ export default function SearchableSelect({
                   style={{
                     padding: '0.5rem 0.75rem',
                     cursor: opt.disabled ? 'not-allowed' : 'pointer',
-                    background: isHighlighted ? '#eff6ff' : isSelected ? '#f8fafc' : 'transparent',
-                    color: opt.disabled ? '#94a3b8' : isHighlighted ? '#1d4ed8' : '#1e293b',
+                    background: isHighlighted ? 'var(--bg-card-hover, #eff6ff)' : isSelected ? 'var(--bg-card-subtle, #f8fafc)' : 'transparent',
+                    color: opt.disabled ? 'var(--text-light, #94a3b8)' : isHighlighted ? 'var(--accent-sky, #1d4ed8)' : 'var(--text-main, #1e293b)',
                     fontWeight: isSelected ? 700 : isHighlighted ? 600 : 400,
                     display: 'flex',
                     alignItems: 'center',
@@ -294,17 +296,17 @@ export default function SearchableSelect({
                 >
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <span>
-                      {isCustom && <span style={{ color: '#2563eb', fontWeight: 700, marginRight: 4 }}>+ Use:</span>}
+                      {isCustom && <span style={{ color: 'var(--accent-primary, #2563eb)', fontWeight: 700, marginRight: 4 }}>+ Use:</span>}
                       {opt.label}
                     </span>
                     {opt.sublabel && (
-                      <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>
                         {opt.sublabel}
                       </span>
                     )}
                   </div>
                   {isSelected && (
-                    <span style={{ color: '#16a34a', fontSize: '0.9rem', fontWeight: 900, marginLeft: '0.5rem' }}>
+                    <span style={{ color: 'var(--accent-emerald, #16a34a)', fontSize: '0.9rem', fontWeight: 900, marginLeft: '0.5rem' }}>
                       ✓
                     </span>
                   )}
@@ -313,7 +315,7 @@ export default function SearchableSelect({
             })}
 
             {allChoices.length === 0 && (
-              <li style={{ padding: '0.75rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>
+              <li style={{ padding: '0.75rem', textAlign: 'center', color: 'var(--text-muted, #94a3b8)', fontSize: '0.85rem' }}>
                 No matches found
               </li>
             )}

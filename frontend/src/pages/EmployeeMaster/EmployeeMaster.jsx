@@ -3,9 +3,11 @@ import { listEmployees, getEmployee, createEmployee, updateEmployee, deleteEmplo
 import { listRoles } from '../../api/role.js';
 import { sendOtp, verifyOtp } from '../../api/auth.js';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import { STATES, CITIES_BY_STATE, AREAS_BY_CITY, lookupPincode } from '../../data/locationData.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const EMPLOYEE_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -42,6 +44,8 @@ export default function EmployeeMaster() {
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole]             = useState('');
   const [rolesList, setRolesList]   = useState([]);
+
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('employee');
   const [address, setAddress]       = useState('');
   const [pincode, setPincode]       = useState('');
   const [state, setState]           = useState('Tamil Nadu');
@@ -305,25 +309,30 @@ export default function EmployeeMaster() {
 
           {/* Row 1: Basic Info */}
           <div className="form-grid" style={{ gridTemplateColumns: '1.2fr 1fr 1.2fr', marginBottom: '0.85rem' }}>
-            <label>
-              Employee Name <span style={{ color: '#ef4444' }}>*</span>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" />
-            </label>
-            <label>
-              Mobile Number <span style={{ color: '#ef4444' }}>*</span>
-              <input type="text" value={mobile} maxLength={10} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} placeholder="10-digit mobile" />
-            </label>
-            <label>
-              Role / Designation <span style={{ color: '#ef4444' }}>*</span>
-              <div style={{ marginTop: '0.3rem' }}>
-                <SearchableSelect
-                  options={rolesList.map((r) => r.role_name)}
-                  value={role}
-                  onChange={setRole}
-                  placeholder="Select employee role…"
-                />
-              </div>
-            </label>
+            <FloatingField
+              label="Employee Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+            <FloatingField
+              label="Mobile Number (10 Digits)"
+              maxLength={10}
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+              required
+            />
+            <div>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
+                Role / Designation <span style={{ color: '#ef4444' }}>*</span>
+              </label>
+              <SearchableSelect
+                options={rolesList.map((r) => r.role_name)}
+                value={role}
+                onChange={setRole}
+                placeholder="Select employee role…"
+              />
+            </div>
           </div>
 
           {/* Row 2: Software Login Credentials */}
@@ -343,81 +352,56 @@ export default function EmployeeMaster() {
             </div>
 
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
-              <label>
-                Login Username <span style={{ color: '#ef4444' }}>*</span>
-                <input
-                  type="text"
-                  name="emp_new_username"
-                  autoComplete="new-password"
-                  data-lpignore="true"
-                  data-form-type="other"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
-                  placeholder="e.g. john_billing"
-                  style={{ width: '100%', marginTop: '0.3rem', boxSizing: 'border-box' }}
-                />
-              </label>
-              <label>
-                {editingUid ? 'Change Password (Optional)' : 'Login Password *'}
-                <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.3rem' }}>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    name="emp_new_password"
-                    autoComplete="new-password"
-                    data-lpignore="true"
-                    data-form-type="other"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={editingUid ? 'Leave blank to keep existing password' : 'Enter login password'}
-                    style={{ flex: 1 }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      padding: '0 0.6rem',
-                      background: '#f1f5f9',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: 6,
-                      cursor: 'pointer',
-                      fontSize: '0.8rem'
-                    }}
-                    title="Toggle Password Visibility"
-                  >
-                    {showPassword ? '🙈' : '👁️'}
-                  </button>
-                </div>
-              </label>
+              <FloatingField
+                label="Login Username"
+                name="emp_new_username"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-form-type="other"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
+                required
+              />
+              <FloatingField
+                type="password"
+                label={editingUid ? 'Change Password (Optional)' : 'Login Password'}
+                name="emp_new_password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-form-type="other"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required={!editingUid}
+                helperText={editingUid ? 'Leave blank to keep existing password' : undefined}
+              />
             </div>
           </div>
 
           {/* Row 3: Email (with OTP verification) & Pincode */}
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem', marginBottom: '0.85rem' }}>
-            <label>
-              Email Address <span style={{ color: '#ef4444' }}>*</span> <span style={{ fontSize: '0.75rem', color: '#64748b' }}>(Used for password reset OTP)</span>
-              <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.3rem' }}>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (isEmailVerified && e.target.value.trim().toLowerCase() !== verifiedEmail) {
-                      setIsEmailVerified(false);
-                    }
-                  }}
-                  placeholder="employee@example.com"
-                  style={{ flex: 1, boxSizing: 'border-box' }}
-                />
-                {isEmailVerified && email.trim().toLowerCase() === verifiedEmail ? (
+            <FloatingField
+              type="email"
+              label="Email Address"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (isEmailVerified && e.target.value.trim().toLowerCase() !== verifiedEmail) {
+                  setIsEmailVerified(false);
+                }
+              }}
+              required
+              helperText="(Used for password reset OTP)"
+              suffix={
+                isEmailVerified && email.trim().toLowerCase() === verifiedEmail ? (
                   <span style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     background: '#f0fdf4',
                     color: '#16a34a',
                     border: '1px solid #bbf7d0',
-                    padding: '0 0.65rem',
-                    borderRadius: 6,
-                    fontSize: '0.82rem',
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: 4,
+                    fontSize: '0.78rem',
                     fontWeight: 600,
                     whiteSpace: 'nowrap'
                   }}>
@@ -432,9 +416,9 @@ export default function EmployeeMaster() {
                       background: '#0284c7',
                       color: '#fff',
                       border: 'none',
-                      padding: '0 0.75rem',
-                      borderRadius: 6,
-                      fontSize: '0.82rem',
+                      padding: '0.35rem 0.75rem',
+                      borderRadius: 4,
+                      fontSize: '0.8rem',
                       fontWeight: 600,
                       cursor: (otpSending || !email.trim()) ? 'not-allowed' : 'pointer',
                       whiteSpace: 'nowrap'
@@ -442,20 +426,26 @@ export default function EmployeeMaster() {
                   >
                     {otpSending ? 'Sending…' : 'Verify Email (OTP)'}
                   </button>
-                )}
-              </div>
-            </label>
-            <label>
-              Pincode
-              <input type="text" value={pincode} maxLength={6} onChange={(e) => handlePincodeChange(e.target.value)} placeholder="Auto-fills location" style={{ marginTop: '0.3rem', width: '100%', boxSizing: 'border-box', fontWeight: 600 }} />
-            </label>
+                )
+              }
+            />
+
+            <FloatingField
+              label="Pincode (6 Digits)"
+              maxLength={6}
+              value={pincode}
+              onChange={(e) => handlePincodeChange(e.target.value)}
+              helperText="Auto-fills location"
+            />
           </div>
 
           {/* Row 4: Address */}
-          <label style={{ display: 'block', marginBottom: '0.85rem' }}>
-            Address
-            <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Door No, Street name, Landmark" style={{ width: '100%', marginTop: '0.3rem', boxSizing: 'border-box' }} />
-          </label>
+          <FloatingField
+            label="Street Address (Door No, Street name, Landmark)"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            style={{ marginBottom: '0.85rem' }}
+          />
 
           {/* Row 5: State, City, Area */}
           <div className="form-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '0.85rem' }}>
@@ -468,9 +458,11 @@ export default function EmployeeMaster() {
           {success && <div className="success">✓ {success}</div>}
 
           <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
-            <button type="submit" disabled={saving} style={{ background: editingUid ? '#0284c7' : '#16a34a', color: '#fff', padding: '0.6rem 1.25rem', fontWeight: 700, fontSize: '0.92rem', borderRadius: 6, cursor: 'pointer' }}>
-              {saving ? 'Saving…' : editingUid ? '💾 Update Employee & Credentials' : '➕ Register Employee & Create Login'}
-            </button>
+            {(!editingUid || canEdit) && (
+              <button type="submit" disabled={saving || (editingUid && !canEdit)} style={{ background: editingUid ? '#0284c7' : '#16a34a', color: '#fff', padding: '0.6rem 1.25rem', fontWeight: 700, fontSize: '0.92rem', borderRadius: 6, cursor: 'pointer' }}>
+                {saving ? 'Saving…' : editingUid ? '💾 Update Employee & Credentials' : '➕ Register Employee & Create Login'}
+              </button>
+            )}
             {editingUid && <button type="button" onClick={resetForm} style={{ background: '#94a3b8', color: '#fff', padding: '0.6rem 1rem', borderRadius: 6, cursor: 'pointer' }}>Cancel</button>}
           </div>
         </form>
@@ -519,29 +511,20 @@ export default function EmployeeMaster() {
             )}
 
             <form onSubmit={handleVerifyEmployeeOtp} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-                  6-Digit OTP Code
-                </label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  placeholder="123456"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  required
-                  autoFocus
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    padding: '0.6rem',
-                    fontSize: '1.2rem',
-                    fontWeight: 800,
-                    letterSpacing: '4px',
-                    textAlign: 'center'
-                  }}
-                />
-              </div>
+              <FloatingField
+                label="6-Digit OTP Code"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                required
+                autoFocus
+                inputStyle={{
+                  fontSize: '1.2rem',
+                  fontWeight: 800,
+                  letterSpacing: '4px',
+                  textAlign: 'center'
+                }}
+              />
 
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
                 <button
@@ -633,8 +616,15 @@ export default function EmployeeMaster() {
                 {isVisible('registered') && <td style={{ fontSize: '0.82rem', color: '#64748b' }}>{formatDateTime(r.entry_datetime)}</td>}
                 {isVisible('actions') && (
                   <td className="action-cell">
-                    <button type="button" className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => startEdit(r.uid)}><IconEdit /></button>
-                    <button type="button" className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteTarget(r)}><IconTrash /></button>
+                    {checkActionAllowed('edit', r.entry_datetime) && (
+                      <button type="button" className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => startEdit(r.uid)}><IconEdit /></button>
+                    )}
+                    {checkActionAllowed('delete', r.entry_datetime) && (
+                      <button type="button" className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteTarget(r)}><IconTrash /></button>
+                    )}
+                    {!checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>

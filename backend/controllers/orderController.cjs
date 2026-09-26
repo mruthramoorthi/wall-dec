@@ -1,5 +1,6 @@
 const orderModel = require('../models/orderModel.cjs');
 const feedbackModel = require('../models/feedbackModel.cjs');
+const orderNotificationService = require('../services/orderNotificationService.cjs');
 
 // Customer: Place Order
 async function placeOrder(req, res, next) {
@@ -13,6 +14,14 @@ async function placeOrder(req, res, next) {
     }
 
     const result = await orderModel.createOrder({ userUid, shipping, items, paymentMethod });
+
+    // Asynchronously dispatch WhatsApp & Email order notifications (non-blocking)
+    if (result?.orderUid) {
+      orderNotificationService.sendOrderNotification(result.orderUid).catch(err => {
+        console.error('[OrderNotification] Failed to dispatch order notification:', err.message);
+      });
+    }
+
     res.status(201).json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -188,6 +197,31 @@ async function getDemandTrends(req, res, next) {
   }
 }
 
+// Customer / Admin: Cancel Order & Release Stock
+async function cancelOrder(req, res, next) {
+  try {
+    const { uid } = req.params;
+    const userUid = req.user?.uid || req.body?.userUid || null;
+    const isAdmin = Boolean(req.user?.role_id === 1 || req.body?.isAdmin);
+    const reason = req.body?.reason || '';
+
+    const updated = await orderModel.cancelOrder({
+      orderUid: uid,
+      userUid,
+      isAdmin,
+      reason
+    });
+
+    res.json({
+      success: true,
+      message: `Order #${updated.order_number} has been cancelled successfully. Reserved stock has been released.`,
+      data: updated
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   placeOrder,
   getMyOrders,
@@ -199,6 +233,7 @@ module.exports = {
   getProductReviews,
   confirmAndPay,
   revertOrder,
+  cancelOrder,
   reportIssue,
   updateIssueStatus,
   verifyCartStock,

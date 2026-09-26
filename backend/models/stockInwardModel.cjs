@@ -6,19 +6,25 @@ const accountingService = require('../services/accountingService.cjs');
 const TABLE = 'stock_inward';
 
 const COLS = `si.uid, si.is_opening, si.dealer_uid, d.dealer_name, si.stock_uid, si.size_uid, si.pieces,
-              si.avg_total_rate, si.avg_rate_per_piece, si.entry_datetime,
-              sm.design_number, sm.image_filename, sz.width_ft, sz.height_ft, sz.thickness_mm`;
+              si.avg_total_rate, si.avg_rate_per_piece, si.selling_price_per_piece, si.entry_datetime,
+              sm.design_number, sm.image_filename, sz.width_ft, sz.height_ft, sz.thickness_mm,
+              si.product_name_uid, si.design_name_uid,
+              p.product_name, p.product_code, dn.design_name, dn.design_code`;
 
 const JOIN = `
   FROM ${TABLE} si
   JOIN stock_master sm ON sm.uid = si.stock_uid AND ${activeFilter('sm')}
   JOIN size_master sz ON sz.uid = si.size_uid AND ${activeFilter('sz')}
   LEFT JOIN dealer_master d ON d.uid = si.dealer_uid AND ${activeFilter('d')}
+  LEFT JOIN product_name_master p ON p.uid = COALESCE(si.product_name_uid, sm.product_name_uid) AND ${activeFilter('p')}
+  LEFT JOIN design_name_master dn ON dn.uid = COALESCE(si.design_name_uid, sm.design_name_uid) AND ${activeFilter('dn')}
   WHERE ${activeFilter('si')}`;
 
 const SORT_COLUMNS = {
   design_number: 'sm.design_number',
   dealer_name: 'd.dealer_name',
+  product_name: 'p.product_name',
+  design_name: 'dn.design_name',
   pieces: 'si.pieces',
   avg_total_rate: 'si.avg_total_rate',
   avg_rate_per_piece: 'si.avg_rate_per_piece',
@@ -30,9 +36,9 @@ async function list({ pageSize, offset, search = '', sortColumn = 'si.entry_date
   const params = [];
   let where = JOIN;
   if (search) {
-    where += ` AND (CAST(sm.design_number AS CHAR) LIKE ? OR d.dealer_name LIKE ?)`;
+    where += ` AND (CAST(sm.design_number AS CHAR) LIKE ? OR d.dealer_name LIKE ? OR p.product_name LIKE ? OR dn.design_name LIKE ? OR dn.design_code LIKE ?)`;
     const like = `%${search}%`;
-    params.push(like, like);
+    params.push(like, like, like, like, like);
   }
   const [rows] = await pool.query(
     `SELECT ${COLS} ${where} ORDER BY ${sortColumn} ${sortDir} LIMIT ? OFFSET ?`,
@@ -84,13 +90,16 @@ async function createBatch(data) {
     const cleanRef = paymentsList[0]?.ref_number || (data.ref_number ? data.ref_number.trim() : null);
     const cleanDueDate = data.due_date || null;
     const cleanDueNarr = data.due_narration || null;
-    const overallCreditStatus = data.is_opening ? 'paid' : (totalDueAmt <= 0 ? 'paid' : (totalPaidAmt > 0 ? 'partially_paid' : 'unpaid'));
+    const pageIdVal = data.page_id ? Number(data.page_id) : 10;
 
     for (const item of data.items) {
       const stock = await stockModel.findOrCreateForInward({
         image_filename: item.image_filename || null,
         gallery_images: item.gallery_images || null,
         size_uid: item.size_uid,
+        product_name_uid: item.product_name_uid || null,
+        design_name_uid: item.design_name_uid || null,
+        page_id: pageIdVal
       }, conn);
       const uid = newUid();
       const avgRatePerPiece = Number(item.avg_total_rate) / Number(item.pieces);
@@ -106,13 +115,15 @@ async function createBatch(data) {
 
       await conn.query(
         `INSERT INTO ${TABLE}
-         (uid, is_opening, dealer_uid, stock_uid, size_uid, pieces, avg_total_rate, total_purchase_amount, paid_amount, due_amount, payment_mode, bank_uid, ref_number, due_date, due_narration, credit_status, avg_rate_per_piece, selling_price_per_piece, entry_datetime)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+         (uid, is_opening, dealer_uid, stock_uid, product_name_uid, design_name_uid, size_uid, pieces, avg_total_rate, total_purchase_amount, paid_amount, due_amount, payment_mode, bank_uid, ref_number, due_date, due_narration, credit_status, avg_rate_per_piece, selling_price_per_piece, page_id, entry_datetime)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
         [
           uid,
           data.is_opening ? 1 : 0,
           data.is_opening ? null : data.dealer_uid,
           stock.uid,
+          item.product_name_uid || null,
+          item.design_name_uid || null,
           item.size_uid,
           item.pieces,
           item.avg_total_rate,
@@ -126,7 +137,8 @@ async function createBatch(data) {
           cleanDueNarr,
           itemStatus,
           avgRatePerPiece,
-          sellingPricePerPiece
+          sellingPricePerPiece,
+          pageIdVal
         ]
       );
       createdUids.push(uid);
@@ -149,12 +161,32 @@ async function createBatch(data) {
         narration: `Stock Inward Batch (${data.items.length} items) from ${dealerName}${totalPaidAmt > 0 ? ` (Paid: ₹${totalPaidAmt})` : ' (Full Credit)'}`
       });
 
+function formatDateYMD(val) {
+  if (!val) return new Date().toISOString().slice(0, 10);
+  if (val instanceof Date) {
+    const year = val.getFullYear();
+    const month = String(val.getMonth() + 1).padStart(2, '0');
+    const day = String(val.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, '0');
+    const day = String(parsed.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
       // If immediate payments were made, record each payment split in dealer_payments ledger
       for (const p of paymentsList) {
         await conn.query(
           `INSERT INTO dealer_payments
-           (uid, inward_uid, dealer_uid, amount, payment_mode, bank_uid, ref_number, payment_date, narration, entry_datetime)
-           VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+           (uid, inward_uid, dealer_uid, amount, payment_mode, bank_uid, ref_number, payment_date, narration, page_id, entry_datetime)
+           VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
           [
             primaryUid,
             data.dealer_uid,
@@ -162,8 +194,9 @@ async function createBatch(data) {
             p.payment_mode || 'cash',
             p.bank_uid || null,
             p.ref_number || null,
-            p.transaction_date ? String(p.transaction_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
-            p.narration || `Upfront payment (${(p.payment_mode || 'cash').toUpperCase()}) on inward from ${dealerName}`
+            formatDateYMD(p.transaction_date),
+            p.narration || `Upfront payment (${(p.payment_mode || 'cash').toUpperCase()}) on inward from ${dealerName}`,
+            pageIdVal
           ]
         );
       }
@@ -174,11 +207,14 @@ async function createBatch(data) {
 }
 
 async function edit(uid, item) {
+  const pageIdVal = item.page_id ? Number(item.page_id) : 10;
   await withTransaction(pool, async (conn) => {
-    const [[current]] = await conn.query(`SELECT is_opening, dealer_uid, stock_uid, size_uid, pieces, avg_total_rate, selling_price_per_piece FROM ${TABLE} WHERE uid = ? AND ${ACTIVE_FILTER}`, [uid]);
+    const [[current]] = await conn.query(`SELECT is_opening, dealer_uid, stock_uid, product_name_uid, design_name_uid, size_uid, pieces, avg_total_rate, selling_price_per_piece FROM ${TABLE} WHERE uid = ? AND ${ACTIVE_FILTER}`, [uid]);
     if (!current) throw Object.assign(new Error('Not found'), { status: 404 });
     await markSuperseded(conn, TABLE, uid);
 
+    const productNameUid = item.product_name_uid || current.product_name_uid || null;
+    const designNameUid = item.design_name_uid || current.design_name_uid || null;
     const sizeUid = item.size_uid || current.size_uid;
     const pieces = Number(item.pieces ?? current.pieces ?? 0);
     const avgTotalRate = Number(item.avg_total_rate ?? current.avg_total_rate ?? 0);
@@ -189,9 +225,9 @@ async function edit(uid, item) {
 
     await conn.query(
       `INSERT INTO ${TABLE}
-       (uid, is_opening, dealer_uid, stock_uid, size_uid, pieces, avg_total_rate, avg_rate_per_piece, selling_price_per_piece, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, current.is_opening, current.dealer_uid, current.stock_uid, sizeUid, pieces, avgTotalRate, avgRatePerPiece, sellingPricePerPiece]
+       (uid, is_opening, dealer_uid, stock_uid, product_name_uid, design_name_uid, size_uid, pieces, avg_total_rate, avg_rate_per_piece, selling_price_per_piece, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, current.is_opening, current.dealer_uid, current.stock_uid, productNameUid, designNameUid, sizeUid, pieces, avgTotalRate, avgRatePerPiece, sellingPricePerPiece, pageIdVal]
     );
   });
   return findByUid(uid);

@@ -132,12 +132,14 @@ async function recordPayment(data) {
   const cleanBank = bank_uid || null;
   const denomJson = denominations ? (typeof denominations === 'string' ? denominations : JSON.stringify(denominations)) : null;
 
+  const pageIdVal = data.page_id ? Number(data.page_id) : 24;
+
   return await withTransaction(pool, async (conn) => {
     // 1. Insert into dealer_payments
     const [dpResult] = await conn.query(
       `INSERT INTO ${PAYMENTS}
-       (uid, inward_uid, dealer_uid, amount, payment_mode, bank_uid, ref_number, payment_date, denominations, tendered_amount, change_returned, narration, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+       (uid, inward_uid, dealer_uid, amount, payment_mode, bank_uid, ref_number, payment_date, denominations, tendered_amount, change_returned, narration, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       [
         paymentUid,
         inward.uid,
@@ -150,7 +152,8 @@ async function recordPayment(data) {
         denomJson,
         tendered_amount ? Number(tendered_amount) : null,
         change_returned ? Number(change_returned) : null,
-        narration || `Payment against Inward #INW-${String(inward.id).padStart(4, '0')}`
+        narration || `Payment against Inward #INW-${String(inward.id).padStart(4, '0')}`,
+        pageIdVal
       ]
     );
 

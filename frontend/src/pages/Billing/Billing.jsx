@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import FloatingField from '../../components/FloatingField.jsx';
 import NumericInput from '../../components/NumericInput.jsx';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import ImageMatchPicker from '../../components/ImageMatchPicker.jsx';
@@ -14,6 +15,7 @@ import { openReceiptPdf } from '../../utils/printPdf.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
 import { generateClientUid } from '../../utils/uid.js';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const BILLING_HISTORY_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -83,6 +85,8 @@ function DeleteModal({ customerName, onConfirm, onCancel }) {
 }
 
 export default function Billing() {
+  const { canEdit, canDelete, canPrint, checkActionAllowed } = usePagePermissions('billing');
+
   /* ── In-place Editing state ── */
   const [editingBillUid, setEditingBillUid] = useState(null);
 
@@ -651,9 +655,9 @@ export default function Billing() {
           cursor: 'pointer',
           padding: '0.45rem 0.95rem',
           borderRadius: 8,
-          border: isHomeBill ? '1.5px solid #7c3aed' : '1px solid #cbd5e1',
-          background: isHomeBill ? '#f5f3ff' : '#fff',
-          boxShadow: isHomeBill ? '0 0 0 3px rgba(124, 58, 237, 0.15)' : '0 1px 2px rgba(0,0,0,0.05)',
+          border: isHomeBill ? '1.5px solid #7c3aed' : '1px solid var(--border-card, #cbd5e1)',
+          background: isHomeBill ? 'rgba(124, 58, 237, 0.15)' : 'var(--bg-card, #fff)',
+          boxShadow: isHomeBill ? '0 0 0 3px rgba(124, 58, 237, 0.2)' : 'var(--card-shadow, 0 1px 2px rgba(0,0,0,0.05))',
           transition: 'all 0.15s ease',
           userSelect: 'none'
         }}>
@@ -663,7 +667,7 @@ export default function Billing() {
             onChange={(e) => setIsHomeBill(e.target.checked)}
             style={{ width: 17, height: 17, cursor: 'pointer', accentColor: '#7c3aed', margin: 0 }}
           />
-          <span style={{ fontWeight: 700, fontSize: '0.92rem', color: isHomeBill ? '#6d28d9' : '#334155' }}>
+          <span style={{ fontWeight: 700, fontSize: '0.92rem', color: isHomeBill ? 'var(--accent-purple, #a78bfa)' : 'var(--text-main, #334155)' }}>
             🏠 Home Bill {isHomeBill ? '(0-Stock Allowed)' : ''}
           </span>
         </label>
@@ -686,28 +690,30 @@ export default function Billing() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           
           {/* 🔖 Load from Pre-booking Card */}
-          <div className="card" style={{ marginBottom: 0, border: '1.5px solid #c4b5fd', background: '#faf5ff' }}>
+          <div className="card" style={{ marginBottom: 0, border: '1.5px solid var(--accent-purple, #a855f7)', background: 'var(--bg-card-subtle)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
-              <h3 style={{ margin: 0, color: '#6d28d9', fontSize: '0.95rem' }}>🔖 Load from Pre-booking</h3>
+              <h3 style={{ margin: 0, color: 'var(--accent-purple, #a855f7)', fontSize: '0.95rem' }}>🔖 Load from Pre-booking</h3>
               {loadedPrebook && (
                 <span style={{ fontSize: '0.78rem', color: '#15803d', fontWeight: 700, background: '#dcfce7', border: '1px solid #bbf7d0', padding: '0.15rem 0.5rem', borderRadius: 6 }}>
                   ✓ {loadedPrebook.code} Active (Advance ₹{inr(loadedPrebook.amount)})
                 </span>
               )}
             </div>
-            <div className="form-row" style={{ alignItems: 'center', margin: 0 }}>
-              <input
-                placeholder="Enter Pre-booking code (e.g. PB-1001)"
-                value={prebookCodeInput}
-                onChange={(e) => setPrebookCodeInput(e.target.value.toUpperCase())}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleLoadPrebooking(); }}
-                style={{ textTransform: 'uppercase', fontWeight: 600, flex: 1 }}
-              />
+            <div className="form-row" style={{ alignItems: 'center', margin: 0, display: 'flex', gap: '0.5rem' }}>
+              <div style={{ flex: 1 }}>
+                <FloatingField
+                  label="Pre-booking code (e.g. PB-1001)"
+                  value={prebookCodeInput}
+                  onChange={(e) => setPrebookCodeInput(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleLoadPrebooking(); }}
+                  style={{ textTransform: 'uppercase', fontWeight: 600 }}
+                />
+              </div>
               <button
                 type="button"
                 onClick={handleLoadPrebooking}
                 disabled={prebookLoading}
-                style={{ background: '#7c3aed', color: '#fff', fontWeight: 600, padding: '0.55rem 1.1rem', cursor: 'pointer' }}
+                style={{ background: '#7c3aed', color: '#fff', fontWeight: 600, padding: '0.55rem 1.1rem', cursor: 'pointer', height: '42px' }}
               >
                 {prebookLoading ? 'Loading…' : 'Load Pre-booking'}
               </button>
@@ -715,7 +721,7 @@ export default function Billing() {
                 <button
                   type="button"
                   onClick={() => { setLoadedPrebook(null); setPrebookCodeInput(''); }}
-                  style={{ background: '#94a3b8', color: '#fff', fontSize: '0.82rem', padding: '0.55rem 0.85rem' }}
+                  style={{ background: '#94a3b8', color: '#fff', fontSize: '0.82rem', padding: '0.55rem 0.85rem', height: '42px' }}
                 >
                   Clear
                 </button>
@@ -729,8 +735,8 @@ export default function Billing() {
             {customer ? (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.4rem 0' }}>
                 <div>
-                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{customer.customer_name}</strong>
-                  <span style={{ color: '#64748b', marginLeft: '0.5rem', fontSize: '0.85rem' }}>({customer.mobile_number})</span>
+                  <strong style={{ fontSize: '0.95rem', color: 'var(--text-heading)' }}>{customer.customer_name}</strong>
+                  <span style={{ color: 'var(--text-muted)', marginLeft: '0.5rem', fontSize: '0.85rem' }}>({customer.mobile_number})</span>
                 </div>
                 {!editingBillUid && (
                   <button type="button" style={{ background: '#0284c7', color: '#fff', fontSize: '0.8rem', padding: '0.3rem 0.65rem' }} onClick={() => setCustomer(null)}>
@@ -740,8 +746,8 @@ export default function Billing() {
               </div>
             ) : (
               <>
-                <input
-                  placeholder="Search by name or mobile…"
+                <FloatingField
+                  label="Search customer by name or mobile…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -796,10 +802,14 @@ export default function Billing() {
                   </button>
                 )}
                 {showNewCustomer && (
-                  <div className="form-row" style={{ marginTop: '0.75rem' }}>
-                    <input placeholder="Customer name *" value={newCustomerName} onChange={(e) => setNewCustomerName(e.target.value)} />
-                    <input placeholder="Mobile number *" value={newCustomerMobile} maxLength={10} onChange={(e) => setNewCustomerMobile(e.target.value.replace(/\D/g, ''))} />
-                    <button type="button" onClick={saveNewCustomer}>Save customer</button>
+                  <div className="form-row" style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
+                    <div style={{ flex: 1 }}>
+                      <FloatingField label="Customer name *" value={newCustomerName} onChange={(e) => setNewCustomerName(e.target.value)} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <FloatingField label="Mobile number *" value={newCustomerMobile} maxLength={10} onChange={(e) => setNewCustomerMobile(e.target.value.replace(/\D/g, ''))} />
+                    </div>
+                    <button type="button" onClick={saveNewCustomer} style={{ height: '42px' }}>Save customer</button>
                   </div>
                 )}
               </>
@@ -809,9 +819,11 @@ export default function Billing() {
           {/* Add stock item card */}
           <div className="card" style={{ marginBottom: 0 }}>
             <h3>Add stock item</h3>
-            <div className="form-row">
-              <input placeholder="Enter stock/design code" value={designCode} onChange={(e) => setDesignCode(e.target.value.replace(/\D/g, ''))} />
-              <button type="button" onClick={loadByCode}>Load by code</button>
+            <div className="form-row" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <div style={{ flex: 1 }}>
+                <FloatingField label="Enter stock / design code" value={designCode} onChange={(e) => setDesignCode(e.target.value.replace(/\D/g, ''))} />
+              </div>
+              <button type="button" onClick={loadByCode} style={{ height: '42px' }}>Load by code</button>
             </div>
             <ImageMatchPicker key={pickerKey} autoStartCamera={false} onResolved={handleImageResolved} />
             {pendingStock && (
@@ -827,7 +839,7 @@ export default function Billing() {
                       />
                     )}
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-heading)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                         <span>Design #{pendingStock.design_number}</span>
                         {pendingStock.is_home_bill_item ? (
                           <span style={{ background: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.72rem', fontWeight: 700 }}>
@@ -839,7 +851,7 @@ export default function Billing() {
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                         Size: {pendingStock.width_ft ? `${pendingStock.width_ft} x ${pendingStock.height_ft} x ${pendingStock.thickness_mm}mm` : 'Standard'}
                       </div>
                     </div>
@@ -848,7 +860,7 @@ export default function Billing() {
                   {/* Available Stock Badge */}
                   {!pendingStock.is_home_bill_item && (
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 500 }}>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 500 }}>
                         Physical: {Number(pendingStock.physical_stock_pcs ?? pendingStock.available_pcs ?? 0)} pcs {Number(pendingStock.total_prebooked_pcs || 0) > 0 ? `(${pendingStock.total_prebooked_pcs} pre-booked)` : ''}
                       </div>
                       <div style={{
@@ -914,19 +926,18 @@ export default function Billing() {
                 ))}
 
                 {/* Input Form Fields for Pieces and Rate */}
-                <div className="form-row" style={{ alignItems: 'flex-end' }}>
-                  <label>
-                    Pieces <span style={{ color: '#ef4444' }}>*</span>
-                    <NumericInput value={linePieces} onChange={setLinePieces} placeholder="Enter pieces to bill" />
-                  </label>
-                  <label>
-                    Rate / piece (₹) <span style={{ color: '#ef4444' }}>*</span>
-                    <NumericInput value={lineRate} onChange={setLineRate} placeholder="Rate per piece" />
-                  </label>
+                <div className="form-row" style={{ alignItems: 'flex-end', display: 'flex', gap: '0.75rem' }}>
+                  <div style={{ flex: 1 }}>
+                    <NumericInput label="Pieces *" value={linePieces} onChange={setLinePieces} placeholder="Enter pieces to bill" />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <NumericInput label="Rate / piece (₹) *" value={lineRate} onChange={setLineRate} placeholder="Rate per piece" />
+                  </div>
                   <button
                     type="button"
                     onClick={addItem}
                     style={{
+                      height: '42px',
                       background: (!pendingStock.is_home_bill_item && Number(pendingStock.available_pcs || 0) <= 0) ? '#94a3b8' : '#16a34a',
                       color: '#fff',
                       fontWeight: 600,
@@ -969,8 +980,8 @@ export default function Billing() {
           {items.length > 0 && (
             <div className="card" style={{ marginBottom: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
-                <h4 style={{ margin: 0, color: '#1e293b' }}>Added Bill Items ({items.length})</h4>
-                <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                <h4 style={{ margin: 0, color: 'var(--text-heading)' }}>Added Bill Items ({items.length})</h4>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                   Total: <strong>{totalPieces.toLocaleString('en-IN')} pcs</strong> • <strong>₹{inr(totalAmount)}</strong>
                 </span>
               </div>
@@ -1004,7 +1015,7 @@ export default function Billing() {
                       </td>
                       <td className="num-cell">{Number(i.pieces).toLocaleString('en-IN')}</td>
                       <td className="num-cell">₹{inr(i.rate_per_piece)}</td>
-                      <td className="num-cell" style={{ fontWeight: 600, color: '#1e293b' }}>₹{inr(i.pieces * i.rate_per_piece)}</td>
+                      <td className="num-cell" style={{ fontWeight: 600, color: 'var(--text-heading)' }}>₹{inr(i.pieces * i.rate_per_piece)}</td>
                       <td className="action-cell">
                         <button className="icon-btn delete-btn" title="Remove item" onClick={() => removeItem(i.key)}>
                           <IconTrash />
@@ -1014,11 +1025,11 @@ export default function Billing() {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr style={{ background: '#f8fafc', fontWeight: 700, borderTop: '2px solid #cbd5e1' }}>
+                  <tr style={{ background: 'var(--table-head-bg)', fontWeight: 700, borderTop: '2px solid var(--border-card)' }}>
                     <td colSpan={3} style={{ textAlign: 'right' }}>Total:</td>
-                    <td className="num-cell" style={{ color: '#0f172a' }}>{totalPieces.toLocaleString('en-IN')} pcs</td>
+                    <td className="num-cell" style={{ color: 'var(--text-heading)' }}>{totalPieces.toLocaleString('en-IN')} pcs</td>
                     <td></td>
-                    <td className="num-cell" style={{ color: '#0f172a', fontSize: '0.92rem' }}>₹{inr(totalAmount)}</td>
+                    <td className="num-cell" style={{ color: 'var(--text-heading)', fontSize: '0.92rem' }}>₹{inr(totalAmount)}</td>
                     <td></td>
                   </tr>
                 </tfoot>
@@ -1030,70 +1041,59 @@ export default function Billing() {
 
         {/* ── Right Column: Totals & Payments Summary Card (Sticky & Compact) ── */}
         <div className="billing-summary-sticky" style={{ position: 'sticky', top: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div className="card" style={{ marginBottom: 0, padding: '0.85rem 1rem', border: '1px solid #cbd5e1', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-            <h3 style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem', marginBottom: '0.65rem', fontSize: '1rem' }}>
+          <div className="card bill-summary-card" style={{ marginBottom: 0, padding: '0.85rem 1rem' }}>
+            <h3 style={{ borderBottom: '1px solid var(--border-card)', paddingBottom: '0.4rem', marginBottom: '0.65rem', fontSize: '1rem', color: 'var(--text-heading)' }}>
               Bill Summary
             </h3>
 
             {/* Totals Breakdown */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.84rem', marginBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                 <span>Items / Pieces:</span>
-                <strong style={{ color: '#1e293b' }}>{items.length} items ({totalPieces} pcs)</strong>
+                <strong style={{ color: 'var(--text-heading)' }}>{items.length} items ({totalPieces} pcs)</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                 <span>Total Amount:</span>
-                <strong style={{ color: '#1e293b' }}>₹{inr(totalAmount)}</strong>
+                <strong style={{ color: 'var(--text-heading)' }}>₹{inr(totalAmount)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: '#475569' }}>Discount (₹):</span>
+                <span style={{ color: 'var(--text-secondary)' }}>Discount (₹):</span>
                 <div style={{ width: 95 }}>
                   <NumericInput value={discount} onChange={setDiscount} placeholder="0.00" style={{ width: '100%', boxSizing: 'border-box', padding: '0.3rem 0.5rem', fontSize: '0.84rem' }} />
                 </div>
               </div>
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '0.45rem 0.65rem',
-                background: '#f0fdf4',
-                border: '1px solid #bbf7d0',
-                borderRadius: 6,
-                marginTop: '0.15rem',
-                fontSize: '0.88rem',
-                color: '#166534'
-              }}>
+              <div className="bill-summary-net-banner">
                 <span style={{ fontWeight: 600 }}>Net Amount:</span>
-                <strong style={{ fontSize: '1rem', color: '#15803d' }}>₹{inr(netAmount)}</strong>
+                <strong>₹{inr(netAmount)}</strong>
               </div>
 
               {/* ── Tax Section ── */}
               {isGstRegistered && (
-                <div style={{ marginTop: '0.5rem', padding: '0.5rem 0.65rem', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, fontSize: '0.83rem' }}>
-                  <div style={{ fontWeight: 700, color: '#78350f', marginBottom: '0.35rem', fontSize: '0.8rem' }}>
+                <div className="bill-summary-tax-box">
+                  <div className="bill-summary-tax-title">
                     {isInterState ? '🌐 IGST (Inter-state)' : '📋 GST (Intra-state)'}
                     {customerState && companyState && (
-                      <span style={{ fontWeight: 400, color: '#92400e', marginLeft: '0.3rem' }}>— {customerState}</span>
+                      <span style={{ fontWeight: 400, marginLeft: '0.3rem' }}>— {customerState}</span>
                     )}
                   </div>
                   {!isInterState ? (
                     <>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#92400e' }}>
+                      <div className="bill-summary-tax-row">
                         <span>CGST ({cgstPct}%):</span>
                         <strong>₹{inr(cgstAmt)}</strong>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#92400e', marginTop: '0.2rem' }}>
+                      <div className="bill-summary-tax-row" style={{ marginTop: '0.2rem' }}>
                         <span>SGST ({sgstPct}%):</span>
                         <strong>₹{inr(sgstAmt)}</strong>
                       </div>
                     </>
                   ) : (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#92400e' }}>
+                    <div className="bill-summary-tax-row">
                       <span>IGST ({igstPct}%):</span>
                       <strong>₹{inr(igstAmt)}</strong>
                     </div>
                   )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#78350f', borderTop: '1px solid #fde68a', marginTop: '0.35rem', paddingTop: '0.3rem' }}>
+                  <div className="bill-summary-tax-total">
                     <span>Tax Total:</span>
                     <span>₹{inr(taxTotal)}</span>
                   </div>
@@ -1101,28 +1101,17 @@ export default function Billing() {
               )}
 
               {/* Grand Total */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '0.5rem 0.65rem',
-                background: '#1e293b',
-                border: '1px solid #334155',
-                borderRadius: 6,
-                marginTop: '0.35rem',
-                fontSize: '0.92rem',
-                color: '#e2e8f0'
-              }}>
+              <div className="bill-summary-grand-total">
                 <span style={{ fontWeight: 700 }}>Grand Total:</span>
-                <strong style={{ fontSize: '1.1rem', color: '#fff' }}>₹{inr(grandTotal)}</strong>
+                <strong>₹{inr(grandTotal)}</strong>
               </div>
 
               {/* ── Credit / Due Option Card ── */}
               <div style={{
                 marginTop: '0.65rem',
                 padding: '0.65rem 0.75rem',
-                background: isCredit ? '#fffbeb' : '#f8fafc',
-                border: isCredit ? '1.5px solid #f59e0b' : '1px solid #e2e8f0',
+                background: isCredit ? 'rgba(245, 158, 11, 0.15)' : 'var(--bg-card-subtle)',
+                border: isCredit ? '1.5px solid #f59e0b' : '1px solid var(--border-card)',
                 borderRadius: 6,
                 transition: 'all 0.15s ease',
               }}>
@@ -1133,7 +1122,7 @@ export default function Billing() {
                   cursor: 'pointer',
                   fontWeight: 700,
                   fontSize: '0.85rem',
-                  color: isCredit ? '#92400e' : '#334155',
+                  color: isCredit ? '#f59e0b' : 'var(--text-main)',
                   userSelect: 'none',
                 }}>
                   <input
@@ -1146,45 +1135,35 @@ export default function Billing() {
                 </label>
 
                 {isCredit && (
-                  <div style={{ marginTop: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                    <div>
-                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#92400e', display: 'block', marginBottom: '0.2rem' }}>
-                        Payment Due Date <span style={{ color: '#ef4444' }}>*</span>
-                      </label>
-                      <input
-                        type="date"
-                        value={dueDate}
-                        onChange={(e) => setDueDate(e.target.value)}
-                        style={{ width: '100%', padding: '0.35rem 0.5rem', fontSize: '0.82rem', boxSizing: 'border-box' }}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#92400e', display: 'block', marginBottom: '0.2rem' }}>
-                        Due Narration / Reason <span style={{ color: '#ef4444' }}>*</span>
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Customer will pay balance on Friday"
-                        value={dueNarration}
-                        onChange={(e) => setDueNarration(e.target.value)}
-                        style={{ width: '100%', padding: '0.35rem 0.5rem', fontSize: '0.82rem', boxSizing: 'border-box' }}
-                      />
-                    </div>
+                  <div style={{ marginTop: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    <FloatingField
+                      label="Payment Due Date *"
+                      type="date"
+                      value={dueDate}
+                      onChange={(e) => setDueDate(e.target.value)}
+                    />
+                    <FloatingField
+                      label="Due Narration / Reason *"
+                      type="text"
+                      placeholder="e.g. Customer will pay balance on Friday"
+                      value={dueNarration}
+                      onChange={(e) => setDueNarration(e.target.value)}
+                    />
                     <div style={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '0.35rem 0.55rem',
-                      background: '#fff',
-                      border: '1px solid #fde68a',
+                      background: 'var(--bg-card-subtle)',
+                      border: '1px solid rgba(245, 158, 11, 0.4)',
                       borderRadius: 4,
                       fontSize: '0.82rem',
                       fontWeight: 700,
-                      color: '#b45309',
+                      color: '#fbbf24',
                       marginTop: '0.15rem'
                     }}>
                       <span>Remaining Due:</span>
-                      <span style={{ fontSize: '0.92rem', color: '#dc2626' }}>₹{inr(Math.max(0, grandTotal - paymentsSum))}</span>
+                      <span style={{ fontSize: '0.92rem', color: '#f87171' }}>₹{inr(Math.max(0, grandTotal - paymentsSum))}</span>
                     </div>
                   </div>
                 )}
@@ -1192,36 +1171,27 @@ export default function Billing() {
             </div>
 
             {/* Payments Section */}
-            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.65rem', marginBottom: '0.65rem' }}>
+            <div style={{ borderTop: '1px solid var(--border-card)', paddingTop: '0.65rem', marginBottom: '0.65rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                <h4 style={{ margin: 0, fontSize: '0.88rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <h4 style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-heading)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <span>💳</span> Payments
                 </h4>
                 {currentModeObj.is_cash ? (
                   <button
                     type="button"
+                    className="bill-denom-btn"
                     onClick={() => setShowDenomModal(true)}
-                    style={{
-                      padding: '0.2rem 0.5rem',
-                      background: '#fef3c7',
-                      color: '#b45309',
-                      border: '1px solid #fde68a',
-                      borderRadius: 4,
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
                   >
-                    💵 Cash Denominations & Change
+                    💵 Cash Denominations &amp; Change
                   </button>
                 ) : null}
               </div>
 
               {/* Payment Input Grid */}
-              <div style={{ background: '#f8fafc', padding: '0.55rem', borderRadius: 6, border: '1px solid #e2e8f0', marginBottom: '0.55rem' }}>
+              <div className="bill-payments-input-grid">
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem', marginBottom: '0.35rem' }}>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.15rem' }}>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.15rem' }}>
                       Payment Mode
                     </label>
                     <SearchableSelect
@@ -1238,14 +1208,11 @@ export default function Billing() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.15rem' }}>
-                      Txn Date <span style={{ color: '#ef4444' }}>*</span>
-                    </label>
-                    <input
+                    <FloatingField
+                      label="Txn Date *"
                       type="date"
                       value={paymentDate}
                       onChange={(e) => setPaymentDate(e.target.value)}
-                      style={{ width: '100%', padding: '0.45rem', fontSize: '0.8rem', boxSizing: 'border-box' }}
                     />
                   </div>
                 </div>
@@ -1253,7 +1220,7 @@ export default function Billing() {
                 {/* Bank Account Selection if Bank Linked */}
                 {(currentModeObj.is_bank_linked || banksList.length > 0) && (
                   <div style={{ marginBottom: '0.35rem' }}>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.15rem' }}>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.15rem' }}>
                       Bank Account {currentModeObj.is_bank_linked ? <span style={{ color: '#ef4444' }}>*</span> : '(Optional)'}
                     </label>
                     <SearchableSelect
@@ -1270,29 +1237,23 @@ export default function Billing() {
                   </div>
                 )}
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px auto', gap: '0.35rem', alignItems: 'flex-end' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 105px auto', gap: '0.35rem', alignItems: 'center' }}>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.15rem' }}>
-                      Ref / Txn No
-                    </label>
-                    <input
+                    <FloatingField
+                      label="Ref / Txn No"
                       type="text"
                       placeholder="e.g. UTR / Chq #"
                       value={paymentRef}
                       onChange={(e) => setPaymentRef(e.target.value)}
-                      style={{ width: '100%', padding: '0.3rem 0.45rem', fontSize: '0.8rem', boxSizing: 'border-box' }}
                     />
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.15rem' }}>
-                      Amount (₹)
-                    </label>
                     <NumericInput
+                      label="Amount (₹)"
                       value={paymentAmount}
                       onChange={setPaymentAmount}
                       placeholder={grandTotal > paymentsSum ? String(grandTotal - paymentsSum) : '0'}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '0.3rem 0.45rem', fontSize: '0.8rem' }}
                     />
                   </div>
 
@@ -1300,15 +1261,15 @@ export default function Billing() {
                     type="button"
                     onClick={addPayment}
                     style={{
-                      padding: '0.35rem 0.65rem',
+                      padding: '0.35rem 0.75rem',
                       background: '#0284c7',
                       color: '#fff',
                       fontWeight: 600,
                       fontSize: '0.82rem',
-                      borderRadius: 4,
+                      borderRadius: 6,
                       border: 'none',
                       cursor: 'pointer',
-                      height: '30px'
+                      height: '42px'
                     }}
                   >
                     + Add
@@ -1316,7 +1277,7 @@ export default function Billing() {
                 </div>
 
                 {activeChange !== null && activeChange > 0 && (
-                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#16a34a', fontWeight: 700, background: '#f0fdf4', padding: '0.2rem 0.45rem', borderRadius: 4, border: '1px solid #bbf7d0' }}>
+                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#16a34a', fontWeight: 700, background: 'rgba(34, 197, 94, 0.12)', padding: '0.2rem 0.45rem', borderRadius: 4, border: '1px solid rgba(34, 197, 94, 0.3)' }}>
                     💵 Cash Tendered: ₹{inr(activeTendered)} | Change to Return: ₹{inr(activeChange)}
                   </div>
                 )}
@@ -1327,37 +1288,31 @@ export default function Billing() {
                   {payments.map((p) => (
                     <li
                       key={p.key}
-                      style={{
-                        padding: '0.35rem 0.5rem',
-                        background: '#f8fafc',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: 5,
-                        fontSize: '0.8rem'
-                      }}
+                      className="bill-payment-item"
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div>
-                          <span style={{ fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
+                          <span className="mode-title">
                             {p.mode_name || p.payment_mode}
                           </span>
                           {p.bank_name && (
-                            <span style={{ marginLeft: '0.35rem', fontSize: '0.72rem', background: '#e0f2fe', color: '#0369a1', padding: '0.1rem 0.35rem', borderRadius: 3, fontWeight: 600 }}>
+                            <span className="bill-bank-badge">
                               🏦 {p.bank_name}
                             </span>
                           )}
                           {p.ref_number && (
-                            <span style={{ marginLeft: '0.35rem', fontSize: '0.72rem', color: '#64748b' }}>
+                            <span style={{ marginLeft: '0.35rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                               (Ref: {p.ref_number})
                             </span>
                           )}
                           {p.transaction_date && (
-                            <span style={{ marginLeft: '0.35rem', fontSize: '0.72rem', color: '#94a3b8' }}>
+                            <span style={{ marginLeft: '0.35rem', fontSize: '0.72rem', color: 'var(--text-light)' }}>
                               • {p.transaction_date}
                             </span>
                           )}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <span style={{ fontWeight: 700, color: '#0284c7' }}>
+                          <span style={{ fontWeight: 700, color: 'var(--accent-primary, #0284c7)' }}>
                             ₹{inr(p.amount)}
                           </span>
                           <button className="icon-btn delete-btn" style={{ width: 18, height: 18 }} title="Remove Payment" onClick={() => removePayment(p.key)}>
@@ -1374,25 +1329,14 @@ export default function Billing() {
                   ))}
                 </ul>
               ) : (
-                <div style={{ fontSize: '0.78rem', color: '#94a3b8', fontStyle: 'italic', marginBottom: '0.55rem' }}>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-light)', fontStyle: 'italic', marginBottom: '0.55rem' }}>
                   No payments added yet.
                 </div>
               )}
             </div>
 
             {/* Payment Status / Balance Due */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              padding: '0.4rem 0.55rem',
-              borderRadius: 6,
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              background: paymentsSum === grandTotal ? '#f0fdf4' : paymentsSum > grandTotal ? '#fff1f2' : '#fefce8',
-              border: paymentsSum === grandTotal ? '1px solid #bbf7d0' : paymentsSum > grandTotal ? '1px solid #fecdd3' : '1px solid #fef08a',
-              color: paymentsSum === grandTotal ? '#15803d' : paymentsSum > grandTotal ? '#e11d48' : '#854d0e',
-              marginBottom: '0.65rem'
-            }}>
+            <div className={`bill-payment-status-banner ${paymentsSum === grandTotal ? 'balanced' : paymentsSum > grandTotal ? 'overpaid' : 'due'}`}>
               <span>Paid: ₹{inr(paymentsSum)}</span>
               <span>
                 {paymentsSum === grandTotal
@@ -1477,7 +1421,7 @@ export default function Billing() {
           </thead>
           <tbody>
             {billRows.map((b, idx) => (
-              <tr key={b.uid} style={editingBillUid === b.uid ? { background: '#f0f9ff' } : {}}>
+              <tr key={b.uid} style={editingBillUid === b.uid ? { background: 'rgba(56, 189, 248, 0.15)' } : {}}>
                 {isVisible('sno') && <td className="num-cell">{(billPage - 1) * billPageSize + idx + 1}</td>}
                 {isVisible('customer') && (
                   <td>
@@ -1508,18 +1452,27 @@ export default function Billing() {
                 {isVisible('time') && <td>{new Date(b.entry_datetime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</td>}
                 {isVisible('actions') && (
                   <td className="action-cell">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      title="Print 58mm Thermal PDF (Opens in new tab)"
-                      disabled={loadingBills}
-                      onClick={() => openReceiptPdf(b.uid, 'bill')}
-                      style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
-                    >
-                      🖨️
-                    </button>
-                    <button className="icon-btn edit-btn" title="Edit" disabled={loadingBills} onClick={() => startEdit(b.uid)}><IconEdit /></button>
-                    <button className="icon-btn delete-btn" title="Delete" disabled={loadingBills} onClick={() => setDeleteTarget({ uid: b.uid, customer_name: b.customer_name })}><IconTrash /></button>
+                    {checkActionAllowed('print', b.entry_datetime) && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Print 58mm Thermal PDF (Opens in new tab)"
+                        disabled={loadingBills}
+                        onClick={() => openReceiptPdf(b.uid, 'bill')}
+                        style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                      >
+                        🖨️
+                      </button>
+                    )}
+                    {checkActionAllowed('edit', b.entry_datetime) && (
+                      <button className="icon-btn edit-btn" title="Edit" disabled={loadingBills} onClick={() => startEdit(b.uid)}><IconEdit /></button>
+                    )}
+                    {checkActionAllowed('delete', b.entry_datetime) && (
+                      <button className="icon-btn delete-btn" title="Delete" disabled={loadingBills} onClick={() => setDeleteTarget({ uid: b.uid, customer_name: b.customer_name })}><IconTrash /></button>
+                    )}
+                    {!checkActionAllowed('print', b.entry_datetime) && !checkActionAllowed('edit', b.entry_datetime) && !checkActionAllowed('delete', b.entry_datetime) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>
@@ -1531,12 +1484,12 @@ export default function Billing() {
           {/* ── Grand total footer ── */}
           {billTotal > 0 && (
             <tfoot>
-              <tr style={{ background: '#f1f5f9', fontWeight: 700 }}>
-                <td colSpan={Math.max(1, [isVisible('sno'), isVisible('customer'), isVisible('mobile'), isVisible('total'), isVisible('discount')].filter(Boolean).length)} style={{ padding: '0.5rem 0.6rem', textAlign: 'right', fontSize: '0.9rem', color: '#475569' }}>
+              <tr style={{ background: 'var(--table-head-bg)', fontWeight: 700 }}>
+                <td colSpan={Math.max(1, [isVisible('sno'), isVisible('customer'), isVisible('mobile'), isVisible('total'), isVisible('discount')].filter(Boolean).length)} style={{ padding: '0.5rem 0.6rem', textAlign: 'right', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                   Today's Grand Total (all {billTotal} bills):
                 </td>
                 {isVisible('net_amount') && (
-                  <td className="num-cell" style={{ padding: '0.5rem 0.6rem', fontSize: '0.95rem', color: '#1e293b' }}>
+                  <td className="num-cell" style={{ padding: '0.5rem 0.6rem', fontSize: '0.95rem', color: 'var(--text-heading)' }}>
                     ₹{inr(todayGrandTotal)}
                   </td>
                 )}

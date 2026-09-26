@@ -65,11 +65,12 @@ async function findByMobile(mobile_number) {
   return rows[0] || null;
 }
 
-async function create({ customer_name, mobile_number, email = null, address = null, pincode = null, state = null, city = null, area = null, country = 'India' }) {
+async function create({ customer_name, mobile_number, email = null, address = null, pincode = null, state = null, city = null, area = null, country = 'India', page_id = 9 }) {
   const uid = newUid();
+  const pageIdVal = page_id ? Number(page_id) : 9;
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, customer_name, mobile_number, email, address, pincode, state, city, area, country, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    `INSERT INTO ${TABLE} (uid, customer_name, mobile_number, email, address, pincode, state, city, area, country, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
     [
       uid,
       customer_name.trim(),
@@ -80,18 +81,20 @@ async function create({ customer_name, mobile_number, email = null, address = nu
       state ? state.trim() : null,
       city ? city.trim() : null,
       area ? area.trim() : null,
-      country ? country.trim() : 'India'
+      country ? country.trim() : 'India',
+      pageIdVal
     ]
   );
   return findByUid(uid);
 }
 
 async function edit(uid, data) {
+  const pageIdVal = data.page_id ? Number(data.page_id) : 9;
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, customer_name, mobile_number, email, address, pincode, state, city, area, country, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      `INSERT INTO ${TABLE} (uid, customer_name, mobile_number, email, address, pincode, state, city, area, country, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       [
         uid,
         data.customer_name.trim(),
@@ -102,7 +105,8 @@ async function edit(uid, data) {
         data.state ? data.state.trim() : null,
         data.city ? data.city.trim() : null,
         data.area ? data.area.trim() : null,
-        data.country ? data.country.trim() : 'India'
+        data.country ? data.country.trim() : 'India',
+        pageIdVal
       ]
     );
   });

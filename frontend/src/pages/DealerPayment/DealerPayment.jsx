@@ -9,6 +9,8 @@ import {
 import { listDealers } from '../../api/dealer.js';
 import { listBanks } from '../../api/bank.js';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 import './DealerPayment.css';
 
 const inr = (n) =>
@@ -19,6 +21,8 @@ export default function DealerPayment() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
+
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('dealer_payment');
 
   // Filter states
   const [search, setSearch] = useState('');
@@ -379,7 +383,7 @@ export default function DealerPayment() {
                         </span>
                       </td>
                       <td style={{ textAlign: 'center' }}>
-                        {!isCleared ? (
+                        {!isCleared && canEdit && (
                           <button
                             type="button"
                             className="dp-btn-pay"
@@ -387,9 +391,11 @@ export default function DealerPayment() {
                           >
                             💳 Pay Dues
                           </button>
-                        ) : (
-                          <span style={{ color: '#16a34a', fontWeight: 700, fontSize: '0.82rem' }}>✓ Settled</span>
                         )}
+                        {!isCleared && !canEdit && (
+                          <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                        )}
+                        {isCleared && <span style={{ color: '#16a34a', fontSize: '0.8rem', fontWeight: 600 }}>Cleared</span>}
                       </td>
                     </tr>
                   );
@@ -458,14 +464,18 @@ export default function DealerPayment() {
                     </td>
                     <td>{p.narration || '—'}</td>
                     <td style={{ textAlign: 'center' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePayment(p.payment_uid, p.payment_voucher_no, p.amount)}
-                        style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', padding: '0.35rem 0.65rem', borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontSize: '0.75rem' }}
-                        title="Delete voucher and restore outstanding balance"
-                      >
-                        🗑 Delete
-                      </button>
+                      {checkActionAllowed('delete', p.entry_datetime || p.payment_date) ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePayment(p.payment_uid, p.payment_voucher_no, p.amount)}
+                          style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', padding: '0.35rem 0.65rem', borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontSize: '0.75rem' }}
+                          title="Delete voucher and restore outstanding balance"
+                        >
+                          🗑 Delete
+                        </button>
+                      ) : (
+                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -516,23 +526,24 @@ export default function DealerPayment() {
             </div>
 
             <form onSubmit={handleRecordPayment}>
-              <div className="dp-form-group">
-                <label>Payment Amount (₹)</label>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    max={selectedInward.due_amount}
-                    className="dp-form-input"
-                    value={payAmount}
-                    onChange={(e) => setPayAmount(e.target.value)}
-                    required
-                    placeholder="Enter amount to pay"
-                  />
+              <div style={{ marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <div style={{ flex: 1 }}>
+                    <FloatingField
+                      label="Payment Amount (₹) *"
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      max={selectedInward.due_amount}
+                      value={payAmount}
+                      onChange={(e) => setPayAmount(e.target.value)}
+                      required
+                      placeholder="Enter amount to pay"
+                    />
+                  </div>
                   <button
                     type="button"
-                    style={{ background: '#e0e7ff', color: '#3730a3', border: 'none', padding: '0 0.85rem', borderRadius: 8, fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                    style={{ background: '#e0e7ff', color: '#3730a3', border: 'none', padding: '0 0.85rem', borderRadius: 8, fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', whiteSpace: 'nowrap', height: '42px' }}
                     onClick={() => setPayAmount(String(selectedInward.due_amount))}
                   >
                     Pay Full Due
@@ -574,11 +585,10 @@ export default function DealerPayment() {
               )}
 
               {payMode !== 'cash' && (
-                <div className="dp-form-group">
-                  <label>Cheque / UTR / Reference #</label>
-                  <input
+                <div style={{ marginBottom: '1rem' }}>
+                  <FloatingField
+                    label="Cheque / UTR / Reference #"
                     type="text"
-                    className="dp-form-input"
                     placeholder="e.g. UTR12345678 or Cheque #445511"
                     value={payRefNumber}
                     onChange={(e) => setPayRefNumber(e.target.value)}
@@ -586,22 +596,20 @@ export default function DealerPayment() {
                 </div>
               )}
 
-              <div className="dp-form-group">
-                <label>Payment Date</label>
-                <input
+              <div style={{ marginBottom: '1rem' }}>
+                <FloatingField
+                  label="Payment Date *"
                   type="date"
-                  className="dp-form-input"
                   value={payDate}
                   onChange={(e) => setPayDate(e.target.value)}
                   required
                 />
               </div>
 
-              <div className="dp-form-group">
-                <label>Narration / Notes</label>
-                <input
+              <div style={{ marginBottom: '1rem' }}>
+                <FloatingField
+                  label="Narration / Notes"
                   type="text"
-                  className="dp-form-input"
                   placeholder="e.g. Cleared 2nd installment of inward"
                   value={payNarration}
                   onChange={(e) => setPayNarration(e.target.value)}

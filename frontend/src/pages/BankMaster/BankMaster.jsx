@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import SortableHeader from '../../components/SortableHeader.jsx';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import { listBanks, createBank, updateBank, deleteBank } from '../../api/bank.js';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const BANK_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -56,6 +58,8 @@ export default function BankMaster() {
 
   const [editingUid, setEditingUid] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('bank_master');
 
   const { visibleColumns, toggleColumn, resetColumns, isVisible } = useColumnVisibility(
     'bank_master_columns',
@@ -188,8 +192,8 @@ export default function BankMaster() {
       </p>
 
       {/* Form Card */}
-      <form onSubmit={handleSubmit} style={{ background: '#fff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', marginBottom: '1.5rem' }}>
-        <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#334155', marginBottom: '1rem' }}>
+      <form onSubmit={handleSubmit} style={{ background: 'var(--bg-card)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--border-card)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', marginBottom: '1.5rem' }}>
+        <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-heading, #334155)', marginBottom: '1rem' }}>
           {editingUid ? 'Edit Bank Account' : 'Add New Bank Account'}
         </h3>
 
@@ -197,108 +201,72 @@ export default function BankMaster() {
         {success && <div className="success" style={{ marginBottom: '1rem' }}>✓ {success}</div>}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-              Bank Name <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. State Bank of India"
-              value={bankName}
-              onChange={(e) => setBankName(e.target.value)}
-              className="search-input"
-              style={{ width: '100%', boxSizing: 'border-box' }}
-            />
-          </div>
+          <FloatingField
+            label="Bank Name"
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            required
+          />
 
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-              Bank Code <span style={{ color: '#ef4444' }}>*</span> (User Reference)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. SBI-01, HDFC-CORP"
-              value={bankCode}
-              onChange={(e) => setBankCode(e.target.value.toUpperCase())}
-              className="search-input"
-              style={{ width: '100%', boxSizing: 'border-box', textTransform: 'uppercase' }}
-            />
-          </div>
+          <FloatingField
+            label="Bank Code (User Reference)"
+            value={bankCode}
+            onChange={(e) => setBankCode(e.target.value.toUpperCase())}
+            required
+            inputStyle={{ textTransform: 'uppercase' }}
+          />
 
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-              Account Number <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. 123456789012"
-              value={accountNumber}
-              onChange={(e) => setAccountNumber(e.target.value)}
-              className="search-input"
-              style={{ width: '100%', boxSizing: 'border-box' }}
-            />
-          </div>
+          <FloatingField
+            label="Account Number"
+            value={accountNumber}
+            onChange={(e) => setAccountNumber(e.target.value)}
+            required
+          />
 
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-              IFSC Code <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. SBIN0001234"
-              value={ifscCode}
-              onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
-              className="search-input"
-              style={{ width: '100%', boxSizing: 'border-box', textTransform: 'uppercase' }}
-            />
-          </div>
+          <FloatingField
+            label="IFSC Code"
+            value={ifscCode}
+            onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+            required
+            inputStyle={{ textTransform: 'uppercase' }}
+          />
 
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-              Branch <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Anna Nagar Branch"
-              value={branch}
-              onChange={(e) => setBranch(e.target.value)}
-              className="search-input"
-              style={{ width: '100%', boxSizing: 'border-box' }}
-            />
-          </div>
+          <FloatingField
+            label="Branch"
+            value={branch}
+            onChange={(e) => setBranch(e.target.value)}
+            required
+          />
 
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-              City <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Chennai"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="search-input"
-              style={{ width: '100%', boxSizing: 'border-box' }}
-            />
-          </div>
+          <FloatingField
+            label="City"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            required
+          />
         </div>
 
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button
-            type="submit"
-            disabled={saving}
-            style={{
-              padding: '0.5rem 1.25rem',
-              background: '#2563eb',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '6px',
-              fontWeight: 600,
-              fontSize: '0.88rem',
-              cursor: saving ? 'not-allowed' : 'pointer'
-            }}
-          >
-            {saving ? 'Saving…' : editingUid ? 'Update Bank Account' : 'Save Bank Account'}
-          </button>
+          {canEdit ? (
+            <button
+              type="submit"
+              disabled={saving}
+              style={{
+                padding: '0.5rem 1.25rem',
+                background: '#2563eb',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '6px',
+                fontWeight: 600,
+                fontSize: '0.88rem',
+                cursor: saving ? 'not-allowed' : 'pointer'
+              }}
+            >
+              {saving ? 'Saving…' : editingUid ? 'Update Bank Account' : 'Save Bank Account'}
+            </button>
+          ) : (
+            <span style={{ fontSize: '0.82rem', color: '#64748b', padding: '0.5rem' }}>🔒 View Only (Editing Disabled)</span>
+          )}
           {editingUid && (
             <button
               type="button"
@@ -357,7 +325,7 @@ export default function BankMaster() {
         />
       </div>
 
-      <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+      <div style={{ background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-card)', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
         <TableContainer loading={loading} text="Loading bank accounts…" subtext="Fetching bank master records">
           <table className="data-table" style={{ marginBottom: 0 }}>
             <thead>
@@ -390,12 +358,19 @@ export default function BankMaster() {
                   {isVisible('city') && <td>{r.city}</td>}
                   {isVisible('actions') && (
                     <td className="action-cell">
-                      <button className="icon-btn edit-btn" title="Edit Bank" disabled={loading} onClick={() => startEdit(r)}>
-                        <IconEdit />
-                      </button>
-                      <button className="icon-btn delete-btn" title="Delete Bank" disabled={loading} onClick={() => setDeleteTarget(r)}>
-                        <IconTrash />
-                      </button>
+                      {checkActionAllowed('edit', r.entry_datetime) && (
+                        <button className="icon-btn edit-btn" title="Edit Bank" disabled={loading} onClick={() => startEdit(r)}>
+                          <IconEdit />
+                        </button>
+                      )}
+                      {checkActionAllowed('delete', r.entry_datetime) && (
+                        <button className="icon-btn delete-btn" title="Delete Bank" disabled={loading} onClick={() => setDeleteTarget(r)}>
+                          <IconTrash />
+                        </button>
+                      )}
+                      {!checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
+                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      )}
                     </td>
                   )}
                 </tr>

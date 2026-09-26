@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { listCustomers, createCustomer, updateCustomer, deleteCustomer, getCustomer } from '../../api/customer.js';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import { STATES, CITIES_BY_STATE, AREAS_BY_CITY, lookupPincode } from '../../data/locationData.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const CUSTOMER_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -69,6 +71,8 @@ function DeleteModal({ customerInfo, onConfirm, onCancel }) {
 }
 
 export default function CustomerMaster() {
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('customer_master');
+
   /* ── Form State ── */
   const [editingUid, setEditingUid] = useState(null);
   const [name, setName]             = useState('');
@@ -300,66 +304,44 @@ export default function CustomerMaster() {
         <form onSubmit={handleSubmit}>
           {/* Row 1: Name, Mobile, Email */}
           <div className="form-grid" style={{ marginBottom: '0.85rem' }}>
-            <label>
-              Customer Name <span style={{ color: '#ef4444' }}>*</span>
-              <input
-                type="text"
-                placeholder="Enter customer name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </label>
+            <FloatingField
+              label="Customer Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
 
-            <label>
-              Mobile Number (10 Digits) <span style={{ color: '#ef4444' }}>*</span>
-              <input
-                type="text"
-                placeholder="10-digit mobile number"
-                value={mobile}
-                maxLength={10}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                required
-              />
-            </label>
+            <FloatingField
+              label="Mobile Number (10 Digits)"
+              value={mobile}
+              maxLength={10}
+              onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+              required
+            />
 
-            <label>
-              Email Address (Optional)
-              <input
-                type="email"
-                placeholder="customer@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
+            <FloatingField
+              type="email"
+              label="Email Address (Optional)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
 
           {/* Row 2: Address, Pincode (with Auto-lookup) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: '1rem', marginBottom: '0.85rem' }}>
-            <label>
-              Street Address (Optional)
-              <input
-                type="text"
-                placeholder="Door No, Street name, Landmark"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                style={{ width: '100%', marginTop: '0.3rem', boxSizing: 'border-box' }}
-              />
-            </label>
+            <FloatingField
+              label="Street Address (Optional)"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
 
-            <label>
-              Pincode (6 Digits)
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <input
-                  type="text"
-                  placeholder="e.g. 600001 (Auto-fills location)"
-                  value={pincode}
-                  maxLength={6}
-                  onChange={(e) => handlePincodeChange(e.target.value)}
-                  style={{ width: '100%', marginTop: '0.3rem', boxSizing: 'border-box', fontWeight: 600 }}
-                />
-              </div>
-            </label>
+            <FloatingField
+              label="Pincode (6 Digits)"
+              value={pincode}
+              maxLength={6}
+              onChange={(e) => handlePincodeChange(e.target.value)}
+              helperText="Auto-fills state, city & area"
+            />
           </div>
 
           {/* Row 3: State *, City *, Area * */}
@@ -407,21 +389,25 @@ export default function CustomerMaster() {
           {error && <div className="field-error">{error}</div>}
           {success && <div className="success">✓ {success}</div>}
 
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
-            <button
-              type="submit"
-              disabled={saving}
-              style={{
-                background: editingUid ? '#0284c7' : '#16a34a',
-                color: '#fff',
-                padding: '0.6rem 1.25rem',
-                fontWeight: 700,
-                fontSize: '0.92rem',
-                borderRadius: 6
-              }}
-            >
-              {saving ? 'Saving…' : editingUid ? 'Update Customer' : '+ Save Customer'}
-            </button>
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', alignItems: 'center' }}>
+            {canEdit ? (
+              <button
+                type="submit"
+                disabled={saving}
+                style={{
+                  background: editingUid ? '#0284c7' : '#16a34a',
+                  color: '#fff',
+                  padding: '0.6rem 1.25rem',
+                  fontWeight: 700,
+                  fontSize: '0.92rem',
+                  borderRadius: 6
+                }}
+              >
+                {saving ? 'Saving…' : editingUid ? 'Update Customer' : '+ Save Customer'}
+              </button>
+            ) : (
+              <span style={{ fontSize: '0.82rem', color: '#64748b', padding: '0.5rem' }}>🔒 View Only (Editing Disabled)</span>
+            )}
             {editingUid && (
               <button
                 type="button"
@@ -527,12 +513,19 @@ export default function CustomerMaster() {
                 )}
                 {isVisible('actions') && (
                   <td className="action-cell">
-                    <button className="icon-btn edit-btn" title="Edit Customer" disabled={loading} onClick={() => startEdit(c.uid)}>
-                      <IconEdit />
-                    </button>
-                    <button className="icon-btn delete-btn" title="Delete Customer" disabled={loading} onClick={() => setDeleteTarget(c)}>
-                      <IconTrash />
-                    </button>
+                    {checkActionAllowed('edit', c.entry_datetime) && (
+                      <button className="icon-btn edit-btn" title="Edit Customer" disabled={loading} onClick={() => startEdit(c.uid)}>
+                        <IconEdit />
+                      </button>
+                    )}
+                    {checkActionAllowed('delete', c.entry_datetime) && (
+                      <button className="icon-btn delete-btn" title="Delete Customer" disabled={loading} onClick={() => setDeleteTarget(c)}>
+                        <IconTrash />
+                      </button>
+                    )}
+                    {!checkActionAllowed('edit', c.entry_datetime) && !checkActionAllowed('delete', c.entry_datetime) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>

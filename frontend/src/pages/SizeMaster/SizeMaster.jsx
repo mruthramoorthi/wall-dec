@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import NumericInput from '../../components/NumericInput.jsx';
 import SortableHeader from '../../components/SortableHeader.jsx';
 import { listSizes, createSize, updateSize, deleteSize } from '../../api/size.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const SIZE_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -43,6 +45,22 @@ function DeleteModal({ onConfirm, onCancel }) {
 
 /* ─── Main Component ─────────────────────────────────────────── */
 export default function SizeMaster() {
+  const navigate = useNavigate();
+  const urlParams = new URLSearchParams(window.location.search);
+  const isFromStockInward = urlParams.get('from') === 'stock-inward' ||
+    Boolean(window.opener && !window.opener.closed);
+
+  const handleReturnToStockInward = () => {
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.focus();
+      } catch (err) {}
+      window.close();
+    } else {
+      navigate('/stock-inward');
+    }
+  };
+
   const [form, setForm]             = useState(EMPTY);
   const [editingUid, setEditingUid] = useState(null);
   const [rows, setRows]             = useState([]);
@@ -50,12 +68,15 @@ export default function SizeMaster() {
   const [pageSize, setPageSize]     = useState(10);
   const [total, setTotal]           = useState(0);
   const [error, setError]           = useState(null);
+  const [success, setSuccess]       = useState(null);
   const [saving, setSaving]         = useState(false);
   const [search, setSearch]         = useState('');
   const [sortBy, setSortBy]         = useState('entry_datetime');
   const [sortDir, setSortDir]       = useState('desc');
   const [deleteUid, setDeleteUid]   = useState(null);
   const [loading, setLoading]       = useState(false);
+
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('size_master');
 
   const { visibleColumns, toggleColumn, resetColumns, isVisible } = useColumnVisibility(
     'size_master_columns',
@@ -105,16 +126,61 @@ export default function SizeMaster() {
   const submit = async (e) => {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     if (!form.width_ft || !form.height_ft || !form.thickness_mm) {
       setError('All fields are mandatory.');
       return;
     }
     setSaving(true);
     try {
-      if (editingUid) { await updateSize(editingUid, form); }
-      else            { await createSize(form); }
+      let savedUid = editingUid;
+      if (editingUid) {
+        await updateSize(editingUid, form);
+        try {
+          const bc = new BroadcastChannel('erp_master_updates');
+          bc.postMessage({ type: 'SIZE_UPDATED', uid: editingUid });
+          bc.close();
+        } catch (e) {}
+        try {
+          localStorage.setItem('last_master_update', JSON.stringify({
+            type: 'SIZE_UPDATED',
+            uid: editingUid,
+            ts: Date.now()
+          }));
+        } catch (e) {}
+      } else {
+        const res = await createSize(form);
+        savedUid = res?.data?.uid;
+        try {
+          const bc = new BroadcastChannel('erp_master_updates');
+          bc.postMessage({ type: 'SIZE_CREATED', uid: savedUid });
+          bc.close();
+        } catch (e) {}
+        try {
+          localStorage.setItem('last_master_update', JSON.stringify({
+            type: 'SIZE_CREATED',
+            uid: savedUid,
+            ts: Date.now()
+          }));
+        } catch (e) {}
+      }
       resetForm();
       await load(1);
+
+      if (isFromStockInward) {
+        setSuccess('Size saved! Automatically returning to Stock Inward...');
+        if (window.opener && !window.opener.closed) {
+          try {
+            window.opener.focus();
+          } catch (e) {}
+        }
+        setTimeout(() => {
+          handleReturnToStockInward();
+        }, 500);
+      } else {
+        setSuccess('Size saved successfully!');
+        setTimeout(() => setSuccess(null), 4000);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -151,13 +217,60 @@ export default function SizeMaster() {
     <div className="page">
       <h1>Size Master</h1>
 
+      {isFromStockInward && (
+        <div style={{
+          background: 'rgba(56, 189, 248, 0.12)',
+          border: '1px solid rgba(56, 189, 248, 0.35)',
+          borderRadius: '8px',
+          padding: '0.65rem 1rem',
+          marginBottom: '1rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '0.75rem',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
+            <span>📦</span>
+            <span>Opened from <strong>Stock Inward</strong>. Saving will automatically return you to Stock Inward with this size selected.</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleReturnToStockInward}
+            className="btn btn-secondary"
+            style={{ padding: '0.35rem 0.8rem', fontSize: '0.82rem', cursor: 'pointer' }}
+          >
+            ← Return to Stock Inward
+          </button>
+        </div>
+      )}
+
+      {error && <div className="field-error" style={{ marginBottom: '1rem' }}>{error}</div>}
+      {success && (
+        <div style={{ background: '#dcfce7', border: '1px solid #86efac', color: '#15803d', padding: '0.6rem 1rem', borderRadius: 6, marginBottom: '1rem', fontWeight: 600, fontSize: '0.9rem' }}>
+          ✓ {success}
+        </div>
+      )}
+
       {/* ── Form ── */}
-      <form onSubmit={submit} className="form-row">
-        <label>Width (ft) <span style={{ color: '#ef4444' }}>*</span><NumericInput value={form.width_ft} onChange={set('width_ft')} required /></label>
-        <label>Height (ft) <span style={{ color: '#ef4444' }}>*</span><NumericInput value={form.height_ft} onChange={set('height_ft')} required /></label>
-        <label>Thickness (mm) <span style={{ color: '#ef4444' }}>*</span><NumericInput value={form.thickness_mm} onChange={set('thickness_mm')} required /></label>
-        <button type="submit" disabled={saving}>{editingUid ? 'Update' : 'Save'}</button>
-        {editingUid && <button type="button" onClick={resetForm}>Cancel</button>}
+      <form onSubmit={submit} className="form-row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.85rem' }}>
+        <div style={{ flex: '1 1 140px', minWidth: 120 }}>
+          <NumericInput label="Width (ft)" value={form.width_ft} onChange={set('width_ft')} required />
+        </div>
+        <div style={{ flex: '1 1 140px', minWidth: 120 }}>
+          <NumericInput label="Height (ft)" value={form.height_ft} onChange={set('height_ft')} required />
+        </div>
+        <div style={{ flex: '1 1 140px', minWidth: 120 }}>
+          <NumericInput label="Thickness (mm)" value={form.thickness_mm} onChange={set('thickness_mm')} required />
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', alignSelf: 'flex-start', marginTop: '0.2rem' }}>
+          {canEdit ? (
+            <button type="submit" disabled={saving} style={{ padding: '0.65rem 1.25rem' }}>{editingUid ? 'Update' : 'Save'}</button>
+          ) : (
+            <span style={{ fontSize: '0.82rem', color: '#64748b', alignSelf: 'center', padding: '0.65rem 0.5rem' }}>🔒 View Only (Editing Disabled)</span>
+          )}
+          {editingUid && <button type="button" onClick={resetForm} style={{ padding: '0.65rem 1rem' }}>Cancel</button>}
+        </div>
       </form>
       {error && <div className="field-error">{error}</div>}
 
@@ -207,35 +320,47 @@ export default function SizeMaster() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, idx) => (
-              <tr key={r.uid}>
-                {isVisible('sno') && <td className="num-cell">{(page - 1) * pageSize + idx + 1}</td>}
-                {isVisible('width_ft') && <td className="num-cell">{r.width_ft}</td>}
-                {isVisible('height_ft') && <td className="num-cell">{r.height_ft}</td>}
-                {isVisible('thickness_mm') && <td className="num-cell">{r.thickness_mm}</td>}
-                {isVisible('entry_date') && <td>{new Date(r.entry_datetime).toLocaleString()}</td>}
-                {isVisible('actions') && (
-                  <td className="action-cell">
-                    <button className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => editRow(r)}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                      </svg>
-                    </button>
-                    <button className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteUid(r.uid)}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                        <path d="M10 11v6"/><path d="M14 11v6"/>
-                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                      </svg>
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
+            {rows.map((r, idx) => {
+              const allowEdit = checkActionAllowed('edit', r.entry_datetime);
+              const allowDelete = checkActionAllowed('delete', r.entry_datetime);
+
+              return (
+                <tr key={r.uid}>
+                  {isVisible('sno') && <td className="num-cell">{(page - 1) * pageSize + idx + 1}</td>}
+                  {isVisible('width_ft') && <td className="num-cell">{r.width_ft}</td>}
+                  {isVisible('height_ft') && <td className="num-cell">{r.height_ft}</td>}
+                  {isVisible('thickness_mm') && <td className="num-cell">{r.thickness_mm}</td>}
+                  {isVisible('entry_date') && <td>{new Date(r.entry_datetime).toLocaleString()}</td>}
+                  {isVisible('actions') && (
+                    <td className="action-cell">
+                      {allowEdit && (
+                        <button className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => editRow(r)}>
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                          </svg>
+                        </button>
+                      )}
+                      {allowDelete && (
+                        <button className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteUid(r.uid)}>
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                            <path d="M10 11v6"/><path d="M14 11v6"/>
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                          </svg>
+                        </button>
+                      )}
+                      {!allowEdit && !allowDelete && (
+                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
             {rows.length === 0 && (
               <tr><td colSpan={6} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>{loading ? 'Loading sizes…' : 'No sizes found.'}</td></tr>
             )}

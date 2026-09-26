@@ -1,14 +1,30 @@
+import { getCurrentPageId } from '../utils/pageContext';
+
 // Thin fetch wrapper shared by every resource module in src/api/.
 const BASE = '/api';
 
 async function request(path, { method = 'GET', body, isForm } = {}) {
   const opts = { method, headers: {} };
+
+  // Automatically attach active screen / page ID
+  const pageId = getCurrentPageId();
+  if (pageId) {
+    opts.headers['X-Page-Id'] = String(pageId);
+  }
+
   if (body !== undefined) {
     if (isForm) {
+      if (pageId && body instanceof FormData && !body.has('page_id')) {
+        body.append('page_id', String(pageId));
+      }
       opts.body = body; // FormData - browser sets the multipart boundary header
     } else {
       opts.headers['Content-Type'] = 'application/json';
-      opts.body = JSON.stringify(body);
+      let payload = body;
+      if (pageId && payload && typeof payload === 'object' && !Array.isArray(payload) && payload.page_id === undefined) {
+        payload = { ...payload, page_id: pageId };
+      }
+      opts.body = JSON.stringify(payload);
     }
   }
   const res = await fetch(`${BASE}${path}`, opts);

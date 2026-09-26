@@ -1,11 +1,28 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CustomerTour from './CustomerTour.jsx';
+import { getActiveTheme, toggleTheme } from '../utils/themeManager.js';
 
 export default function CustomerNavbar({ cartCount = 0, onOpenCart, currentUser }) {
   const location = useLocation();
   const currentPath = location.pathname;
   const [tourOpen, setTourOpen] = useState(false);
+  const [currentTheme, setCurrentTheme] = useState(getActiveTheme);
+
+  useEffect(() => {
+    const handleThemeChange = (e) => {
+      if (e?.detail?.theme) {
+        setCurrentTheme(e.detail.theme);
+      }
+    };
+    window.addEventListener('app_theme_changed', handleThemeChange);
+    return () => window.removeEventListener('app_theme_changed', handleThemeChange);
+  }, []);
+
+  const handleToggle = () => {
+    const next = toggleTheme();
+    setCurrentTheme(next);
+  };
 
   return (
     <>
@@ -142,6 +159,20 @@ export default function CustomerNavbar({ cartCount = 0, onOpenCart, currentUser 
                 Sign In
               </Link>
             )}
+
+            {/* Theme Toggle Button (Dark / Light) */}
+            <button
+              type="button"
+              className="cust-theme-toggle"
+              onClick={handleToggle}
+              title={currentTheme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+              aria-label="Toggle Dark / Light Theme"
+            >
+              <span>{currentTheme === 'dark' ? '☀️' : '🌙'}</span>
+              <span className="cust-desktop-only" style={{ fontSize: '0.78rem' }}>
+                {currentTheme === 'dark' ? 'Light' : 'Dark'}
+              </span>
+            </button>
 
             {/* Cart Trigger Button */}
             <button

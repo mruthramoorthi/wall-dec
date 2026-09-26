@@ -6,7 +6,9 @@ import {
   deleteExpenseCategory
 } from '../../api/expenseCategory.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const CATEGORY_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -55,6 +57,8 @@ export default function ExpenseCategoryMaster() {
 
   // Delete Modal
   const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('expense_category');
 
   const { visibleColumns, toggleColumn, resetColumns, isVisible } = useColumnVisibility(
     'expense_category_columns',
@@ -164,23 +168,20 @@ export default function ExpenseCategoryMaster() {
       )}
 
       {/* ── Entry Form Card (Single Mandatory Input) ── */}
-      <form onSubmit={handleSave} className="form-card" style={{ marginBottom: '2rem', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <h2 style={{ fontSize: '1.05rem', margin: '0 0 1rem 0', color: '#1e293b', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+      <form onSubmit={handleSave} className="form-card" style={{ marginBottom: '2rem', background: 'var(--bg-card)', border: '1px solid var(--border-card)', borderRadius: 10, padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <h2 style={{ fontSize: '1.05rem', margin: '0 0 1rem 0', color: 'var(--text-heading, #1e293b)', borderBottom: '1px solid var(--border-card, #f1f5f9)', paddingBottom: '0.5rem' }}>
           {editingUid ? '✏️ Edit Expense Category' : '➕ Add New Expense Category'}
         </h2>
 
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <div className="form-group" style={{ flex: 1, minWidth: 260, margin: 0 }}>
-            <label style={{ fontWeight: 700, color: '#1e293b' }}>
-              Expense Category Name *
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Shop Rent, Tea & Snacks, Electricity, Office Supplies…"
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: 260 }}>
+            <FloatingField
+              label="Expense Category Name"
               value={categoryName}
               onChange={(e) => setCategoryName(e.target.value)}
               required
-              style={{ fontSize: '1rem', padding: '0.6rem 0.85rem' }}
+              autoFocus
+              style={{ marginBottom: 0 }}
             />
           </div>
 
@@ -196,14 +197,16 @@ export default function ExpenseCategoryMaster() {
                 Cancel
               </button>
             )}
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={saving}
-              style={{ padding: '0.6rem 1.5rem', fontWeight: 700 }}
-            >
-              {saving ? 'Saving…' : editingUid ? '✓ Update Category' : '+ Add Category'}
-            </button>
+            {(!editingUid || canEdit) && (
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={saving || (editingUid && !canEdit)}
+                style={{ padding: '0.6rem 1.5rem', fontWeight: 700 }}
+              >
+                {saving ? 'Saving…' : editingUid ? '✓ Update Category' : '+ Add Category'}
+              </button>
+            )}
           </div>
         </div>
       </form>
@@ -283,24 +286,31 @@ export default function ExpenseCategoryMaster() {
                 )}
                 {isVisible('actions') && (
                   <td className="action-cell">
-                    <button
-                      type="button"
-                      className="icon-btn edit-btn"
-                      title="Edit Category"
-                      disabled={loading}
-                      onClick={() => startEdit(cat)}
-                    >
-                      <IconEdit />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn delete-btn"
-                      title="Delete Category"
-                      disabled={loading}
-                      onClick={() => setDeleteTarget(cat)}
-                    >
-                      <IconTrash />
-                    </button>
+                    {checkActionAllowed('edit', cat.entry_datetime) && (
+                      <button
+                        type="button"
+                        className="icon-btn edit-btn"
+                        title="Edit Category"
+                        disabled={loading}
+                        onClick={() => startEdit(cat)}
+                      >
+                        <IconEdit />
+                      </button>
+                    )}
+                    {checkActionAllowed('delete', cat.entry_datetime) && (
+                      <button
+                        type="button"
+                        className="icon-btn delete-btn"
+                        title="Delete Category"
+                        disabled={loading}
+                        onClick={() => setDeleteTarget(cat)}
+                      >
+                        <IconTrash />
+                      </button>
+                    )}
+                    {!checkActionAllowed('edit', cat.entry_datetime) && !checkActionAllowed('delete', cat.entry_datetime) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>

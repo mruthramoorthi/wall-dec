@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import FloatingField from '../../components/FloatingField.jsx';
 import NumericInput from '../../components/NumericInput.jsx';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import CashDenominationModal from '../../components/CashDenominationModal.jsx';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
 import { openReceiptPdf } from '../../utils/printPdf.js';
+import usePagePermissions from '../../utils/permissionManager.js';
 import { listPaymentModes } from '../../api/paymentMode.js';
 import { listBanks } from '../../api/bank.js';
 import {
@@ -57,6 +59,8 @@ const IconTrash = () => (
 );
 
 export default function CreditReceived() {
+  const { canEdit, canDelete, canPrint, checkActionAllowed } = usePagePermissions('credit_received');
+
   const [searchParams] = useSearchParams();
   const preselectBillUid = searchParams.get('bill_uid');
 
@@ -362,15 +366,14 @@ export default function CreditReceived() {
           </h3>
 
           <div style={{ marginBottom: '0.75rem' }}>
-            <input
+            <FloatingField
+              label="Search by Bill No (e.g. BILL-0004), customer, mobile…"
               type="text"
-              placeholder="Search by Bill No (e.g. BILL-0004), customer, mobile…"
               value={billSearch}
               onChange={(e) => {
                 setBillSearch(e.target.value);
                 loadPendingBills(e.target.value);
               }}
-              style={{ width: '100%', boxSizing: 'border-box' }}
             />
           </div>
 
@@ -525,29 +528,23 @@ export default function CreditReceived() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-                    Receipt Date
-                  </label>
-                  <input
+                  <FloatingField
+                    label="Receipt Date"
                     type="date"
                     value={receiptDate}
                     onChange={(e) => setReceiptDate(e.target.value)}
-                    style={{ width: '100%', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: (currentModeObj.is_bank_linked || banksList.length > 0) ? '1fr 1fr' : '1fr', gap: '0.65rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-                    Ref / Txn No
-                  </label>
-                  <input
+                  <FloatingField
+                    label="Ref / Txn No"
                     type="text"
                     placeholder="e.g. UTR / Cheque #"
                     value={refNumber}
                     onChange={(e) => setRefNumber(e.target.value)}
-                    style={{ width: '100%', boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -577,16 +574,13 @@ export default function CreditReceived() {
               )}
 
               {/* Narration */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-                  Narration / Note
-                </label>
-                <input
+              <div style={{ marginTop: '0.65rem' }}>
+                <FloatingField
+                  label="Narration / Note"
                   type="text"
                   placeholder="e.g. Paid via GPay / Cheque #12345"
                   value={narration}
                   onChange={(e) => setNarration(e.target.value)}
-                  style={{ width: '100%', boxSizing: 'border-box' }}
                 />
               </div>
 
@@ -722,14 +716,11 @@ export default function CreditReceived() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-                    Receipt Date
-                  </label>
-                  <input
+                  <FloatingField
+                    label="Receipt Date"
                     type="date"
                     value={receiptDate}
                     onChange={(e) => setReceiptDate(e.target.value)}
-                    style={{ width: '100%', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
@@ -737,15 +728,12 @@ export default function CreditReceived() {
               {paymentMode !== 'advance' && (
                 <div style={{ display: 'grid', gridTemplateColumns: (currentModeObj.is_bank_linked || banksList.length > 0) ? '1fr 1fr' : '1fr', gap: '0.65rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-                      Ref / Txn No
-                    </label>
-                    <input
+                    <FloatingField
+                      label="Ref / Txn No"
                       type="text"
                       placeholder="e.g. UTR / Cheque #"
                       value={refNumber}
                       onChange={(e) => setRefNumber(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box' }}
                     />
                   </div>
 
@@ -922,16 +910,13 @@ export default function CreditReceived() {
               )}
 
               {/* Narration */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
-                  Receipt Narration / Note
-                </label>
-                <input
+              <div style={{ marginTop: '0.65rem' }}>
+                <FloatingField
+                  label="Receipt Narration / Note"
                   type="text"
                   placeholder={paymentMode === 'advance' ? `Adjusted from ${selectedAdvance?.prebook_code || 'Advance deposit'}` : 'e.g. Paid via GPay / Cheque #12345'}
                   value={narration}
                   onChange={(e) => setNarration(e.target.value)}
-                  style={{ width: '100%', boxSizing: 'border-box' }}
                 />
               </div>
 
@@ -1087,34 +1072,45 @@ export default function CreditReceived() {
                 )}
                 {isReceiptColVisible('actions') && (
                   <td className="action-cell">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      title="Print 58mm Thermal PDF (Opens in new tab)"
-                      disabled={loadingReceipts}
-                      onClick={() => openReceiptPdf(r.receipt_uid, 'credit')}
-                      style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
-                    >
-                      🖨️
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn edit-btn"
-                      title="Edit Receipt"
-                      disabled={loadingReceipts}
-                      onClick={() => startEditReceipt(r)}
-                    >
-                      <IconEdit />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn delete-btn"
-                      title="Delete Receipt (Revert Amount to Due & Advance)"
-                      disabled={loadingReceipts}
-                      onClick={() => setDeletingReceipt(r)}
-                    >
-                      <IconTrash />
-                    </button>
+                    {checkActionAllowed('print', r.entry_datetime || r.receipt_date) && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Print 58mm Thermal PDF (Opens in new tab)"
+                        disabled={loadingReceipts}
+                        onClick={() => openReceiptPdf(r.receipt_uid, 'credit')}
+                        style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                      >
+                        🖨️
+                      </button>
+                    )}
+                    {checkActionAllowed('edit', r.entry_datetime || r.receipt_date) && (
+                      <button
+                        type="button"
+                        className="icon-btn edit-btn"
+                        title="Edit Receipt"
+                        disabled={loadingReceipts}
+                        onClick={() => startEditReceipt(r)}
+                      >
+                        <IconEdit />
+                      </button>
+                    )}
+                    {checkActionAllowed('delete', r.entry_datetime || r.receipt_date) && (
+                      <button
+                        type="button"
+                        className="icon-btn delete-btn"
+                        title="Delete Receipt (Revert Amount to Due & Advance)"
+                        disabled={loadingReceipts}
+                        onClick={() => setDeletingReceipt(r)}
+                      >
+                        <IconTrash />
+                      </button>
+                    )}
+                    {!checkActionAllowed('print', r.entry_datetime || r.receipt_date) &&
+                     !checkActionAllowed('edit', r.entry_datetime || r.receipt_date) &&
+                     !checkActionAllowed('delete', r.entry_datetime || r.receipt_date) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>

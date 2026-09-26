@@ -16,11 +16,12 @@ exports.getPermissionsMatrix = async (req, res, next) => {
 
 exports.savePermissionsMatrix = async (req, res, next) => {
   try {
-    const { matrix } = req.body;
-    if (!matrix || typeof matrix !== 'object') {
-      return res.status(400).json({ error: 'Valid matrix object is required.' });
+    const { matrix, detailedMatrix } = req.body;
+    const payload = detailedMatrix || matrix;
+    if (!payload || typeof payload !== 'object') {
+      return res.status(400).json({ error: 'Valid matrix or detailedMatrix object is required.' });
     }
-    const data = await screenModel.savePermissionsMatrix(matrix);
+    const data = await screenModel.savePermissionsMatrix(matrix, detailedMatrix);
     res.json({ message: 'Permissions matrix saved successfully!', data });
   } catch (err) { next(err); }
 };

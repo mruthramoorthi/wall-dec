@@ -1,4 +1,5 @@
 const pool = require('../config/db.cjs');
+const settingsModel = require('./settingsModel.cjs');
 
 async function getStockCheckReport({ fromDate, toDate, searchDesign, sizeUid, statusFilter, pageSize = 10, offset = 0, sortBy = 'design_number', sortDir = 'ASC' }) {
   let whereClauses = ['sm.delete_datetime IS NULL'];
@@ -25,6 +26,9 @@ async function getStockCheckReport({ fromDate, toDate, searchDesign, sizeUid, st
     entry_datetime: 'design_created_at',
     inward_pcs: 'total_inward_pcs',
     billed_pcs: 'total_billed_pcs',
+    pending_orders: 'pending_orders_pcs',
+    shipped_orders: 'shipped_orders_pcs',
+    delivered_orders: 'delivered_orders_pcs',
     available_pcs: 'available_pcs',
     purchase_rate: 'avg_purchase_rate_per_piece',
     sales_rate: 'sales_price_per_piece',
@@ -49,8 +53,11 @@ async function getStockCheckReport({ fromDate, toDate, searchDesign, sizeUid, st
       COALESCE(si_summary.avg_purchase_rate_per_piece, 0) AS avg_purchase_rate_per_piece,
       COALESCE(si_summary.sales_price_per_piece, sm.selling_price_per_piece, 0) AS sales_price_per_piece,
       COALESCE(bi_summary.total_billed_pcs, 0) AS total_billed_pcs,
-      (COALESCE(si_summary.total_inward_pcs, 0) - COALESCE(bi_summary.total_billed_pcs, 0)) AS available_pcs,
-      ((COALESCE(si_summary.total_inward_pcs, 0) - COALESCE(bi_summary.total_billed_pcs, 0)) * COALESCE(si_summary.avg_purchase_rate_per_piece, 0)) AS stock_value
+      COALESCE(ord_summary.pending_orders_pcs, 0) AS pending_orders_pcs,
+      COALESCE(ord_summary.shipped_orders_pcs, 0) AS shipped_orders_pcs,
+      COALESCE(ord_summary.delivered_orders_pcs, 0) AS delivered_orders_pcs,
+      (COALESCE(si_summary.total_inward_pcs, 0) - COALESCE(bi_summary.total_billed_pcs, 0) - COALESCE(ord_summary.pending_orders_pcs, 0) - COALESCE(ord_summary.shipped_orders_pcs, 0)) AS available_pcs,
+      ((COALESCE(si_summary.total_inward_pcs, 0) - COALESCE(bi_summary.total_billed_pcs, 0) - COALESCE(ord_summary.pending_orders_pcs, 0) - COALESCE(ord_summary.shipped_orders_pcs, 0)) * COALESCE(si_summary.avg_purchase_rate_per_piece, 0)) AS stock_value
     FROM stock_master sm
     JOIN size_master sz ON sm.size_uid = sz.uid AND sz.delete_datetime IS NULL
     LEFT JOIN (
@@ -76,11 +83,26 @@ async function getStockCheckReport({ fromDate, toDate, searchDesign, sizeUid, st
         ${toDt ? 'AND bi.entry_datetime <= ?' : ''}
       GROUP BY bi.stock_uid
     ) bi_summary ON sm.uid = bi_summary.stock_uid
+    LEFT JOIN (
+      SELECT 
+        oi.stock_uid,
+        SUM(CASE WHEN om.status IN ('Pending', 'Placed', 'Processing') THEN oi.quantity ELSE 0 END) AS pending_orders_pcs,
+        SUM(CASE WHEN om.status IN ('Confirmed', 'Shipped') THEN oi.quantity ELSE 0 END) AS shipped_orders_pcs,
+        SUM(CASE WHEN om.status IN ('Delivered', 'Closed') THEN oi.quantity ELSE 0 END) AS delivered_orders_pcs
+      FROM order_items oi
+      JOIN orders_master om ON om.uid = oi.order_uid AND om.delete_datetime IS NULL
+      WHERE 1=1
+        ${fromDt ? 'AND om.entry_datetime >= ?' : ''}
+        ${toDt ? 'AND om.entry_datetime <= ?' : ''}
+      GROUP BY oi.stock_uid
+    ) ord_summary ON sm.uid = ord_summary.stock_uid
     WHERE ${whereSql}
   `;
 
   // Build params list for subqueries & outer query
   const queryParams = [];
+  if (fromDt) queryParams.push(fromDt);
+  if (toDt) queryParams.push(toDt);
   if (fromDt) queryParams.push(fromDt);
   if (toDt) queryParams.push(toDt);
   if (fromDt) queryParams.push(fromDt);
@@ -108,6 +130,9 @@ async function getStockCheckReport({ fromDate, toDate, searchDesign, sizeUid, st
     SELECT COUNT(*) AS total_count,
            SUM(total_inward_pcs) AS total_inward_all,
            SUM(total_billed_pcs) AS total_billed_all,
+           SUM(pending_orders_pcs) AS total_pending_orders_all,
+           SUM(shipped_orders_pcs) AS total_shipped_orders_all,
+           SUM(delivered_orders_pcs) AS total_delivered_orders_all,
            SUM(available_pcs) AS available_pcs_all,
            SUM(stock_value) AS stock_value_all
     FROM (${baseQuery}) AS report_data
@@ -124,6 +149,9 @@ async function getStockCheckReport({ fromDate, toDate, searchDesign, sizeUid, st
       total_designs: summary?.total_count || 0,
       total_inward_pcs: Number(summary?.total_inward_all || 0),
       total_billed_pcs: Number(summary?.total_billed_all || 0),
+      total_pending_orders_pcs: Number(summary?.total_pending_orders_all || 0),
+      total_shipped_orders_pcs: Number(summary?.total_shipped_orders_all || 0),
+      total_delivered_orders_pcs: Number(summary?.total_delivered_orders_all || 0),
       available_pcs: Number(summary?.available_pcs_all || 0),
       total_stock_value: Number(summary?.stock_value_all || 0)
     }
@@ -169,12 +197,17 @@ async function getDesignMovementHistory({ stock_uid, fromDate, toDate }) {
       bi.rate_per_piece AS sales_rate,
       bi.line_amount,
       bm.uid AS bill_uid,
+      bm.id AS bill_id,
+      CONCAT('BILL-', LPAD(bm.id, 4, '0')) AS bill_number,
       bm.is_home_bill,
       cm.customer_name,
-      cm.mobile_number
+      cm.mobile_number,
+      om.order_number,
+      om.uid AS order_uid
     FROM bill_items bi
     JOIN bill_master bm ON bi.bill_uid = bm.uid AND bm.delete_datetime IS NULL
     LEFT JOIN customer_master cm ON bm.customer_uid = cm.uid
+    LEFT JOIN orders_master om ON bm.order_uid = om.uid
     WHERE bi.stock_uid = ? AND bi.delete_datetime IS NULL
   `;
   const billParams = [stock_uid];
@@ -190,10 +223,18 @@ async function getDesignMovementHistory({ stock_uid, fromDate, toDate }) {
   const [inwards] = await pool.query(inwardSql, inwardParams);
   const [bills] = await pool.query(billSql, billParams);
 
+  const prefixVal = await settingsModel.getSetting('bill_prefix', 'BILL-');
+  const prefix = (prefixVal ?? '').trim();
+  const formattedBills = bills.map(b => {
+    const num = String(b.bill_id || 1).padStart(4, '0');
+    const bill_number = prefix ? `${prefix}${num}` : num;
+    return { ...b, bill_number, pieces: Number(b.pieces) };
+  });
+
   // Combine & sort chronologically descending (newest first)
   const combined = [
     ...inwards.map(i => ({ ...i, pieces: Number(i.pieces) })),
-    ...bills.map(b => ({ ...b, pieces: Number(b.pieces) }))
+    ...formattedBills
   ].sort((a, b) => new Date(b.entry_datetime) - new Date(a.entry_datetime));
 
   return combined;

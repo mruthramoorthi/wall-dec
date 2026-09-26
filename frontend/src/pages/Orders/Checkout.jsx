@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import FloatingField from '../../components/FloatingField.jsx';
 import { placeOrder } from '../../api/orders.js';
 import CustomerNavbar from '../../components/CustomerNavbar.jsx';
 import { getImageUrl } from '../../utils/apiConfig.js';
@@ -244,10 +245,10 @@ export default function Checkout({
         {/* Page Top Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.85rem', color: '#0f172a', fontWeight: 900 }}>
+            <h1 className="cust-text-title" style={{ margin: 0, fontSize: '1.85rem', fontWeight: 900 }}>
               🛍️ Secure Checkout
             </h1>
-            <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.9rem' }}>
+            <p className="cust-text-muted" style={{ margin: '0.25rem 0 0', fontSize: '0.9rem' }}>
               Complete your shipping address and confirm your luxury panel order
             </p>
           </div>
@@ -315,6 +316,7 @@ export default function Checkout({
         >
           {/* ── Left Column: Shipping & Payment Form ── */}
           <div
+            className="cust-checkout-card"
             style={{
               background: '#fff',
               padding: '1.75rem',
@@ -325,7 +327,7 @@ export default function Checkout({
           >
             <form onSubmit={handleSubmitOrder} id="checkout-form">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                <h2 style={{ fontSize: '1.25rem', margin: 0, color: '#0f172a', fontWeight: 800 }}>
+                <h2 className="cust-text-title" style={{ fontSize: '1.25rem', margin: 0, fontWeight: 800 }}>
                   📍 Shipping Address
                 </h2>
                 {currentUser && (
@@ -337,152 +339,77 @@ export default function Checkout({
 
               {/* Name & Phone */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
-                    Full Name *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    placeholder="Recipient's full name"
-                    value={shipping.name}
-                    onChange={(e) => setShipping({ ...shipping, name: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 8,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.92rem'
-                    }}
-                  />
-                </div>
+                <FloatingField
+                  required
+                  label="Full Name *"
+                  type="text"
+                  placeholder="Recipient's full name"
+                  value={shipping.name}
+                  onChange={(e) => setShipping({ ...shipping, name: e.target.value })}
+                />
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
-                    Phone Number (10 Digits) *
-                  </label>
-                  <input
-                    required
-                    type="tel"
-                    placeholder="e.g. 9876543210"
-                    value={shipping.phone}
-                    onChange={(e) => setShipping({ ...shipping, phone: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 8,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.92rem'
-                    }}
-                  />
-                </div>
+                <FloatingField
+                  required
+                  label="Phone Number (10 Digits) *"
+                  type="tel"
+                  placeholder="e.g. 9876543210"
+                  value={shipping.phone}
+                  onChange={(e) => setShipping({ ...shipping, phone: e.target.value })}
+                />
               </div>
 
               {/* Email Address */}
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
-                  Email Address (For Tracking Updates)
-                </label>
-                <input
+                <FloatingField
+                  label="Email Address (For Tracking Updates)"
                   type="email"
                   placeholder="your.email@example.com"
                   value={shipping.email}
                   onChange={(e) => setShipping({ ...shipping, email: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 8,
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.92rem'
-                  }}
                 />
               </div>
 
               {/* Street Address */}
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
-                  Street Address / Flat / Building / Landmark *
-                </label>
-                <textarea
+                <FloatingField
                   required
                   rows={3}
+                  label="Street Address / Flat / Building / Landmark *"
                   placeholder="Complete street address for courier delivery"
                   value={shipping.address}
                   onChange={(e) => setShipping({ ...shipping, address: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 8,
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.92rem',
-                    fontFamily: 'inherit',
-                    resize: 'vertical'
-                  }}
                 />
               </div>
 
               {/* City, State, Pincode */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
-                    City *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    placeholder="e.g. Mumbai"
-                    value={shipping.city}
-                    onChange={(e) => setShipping({ ...shipping, city: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 8,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.92rem'
-                    }}
-                  />
-                </div>
+                <FloatingField
+                  required
+                  label="City *"
+                  type="text"
+                  placeholder="e.g. Mumbai"
+                  value={shipping.city}
+                  onChange={(e) => setShipping({ ...shipping, city: e.target.value })}
+                />
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
-                    State *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    placeholder="e.g. Maharashtra"
-                    value={shipping.state}
-                    onChange={(e) => setShipping({ ...shipping, state: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 8,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.92rem'
-                    }}
-                  />
-                </div>
+                <FloatingField
+                  required
+                  label="State *"
+                  type="text"
+                  placeholder="e.g. Maharashtra"
+                  value={shipping.state}
+                  onChange={(e) => setShipping({ ...shipping, state: e.target.value })}
+                />
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
-                    Pincode *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    maxLength={6}
-                    placeholder="e.g. 400001"
-                    value={shipping.pincode}
-                    onChange={(e) => setShipping({ ...shipping, pincode: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 8,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.92rem'
-                    }}
-                  />
-                </div>
+                <FloatingField
+                  required
+                  label="Pincode *"
+                  type="text"
+                  maxLength={6}
+                  placeholder="e.g. 400001"
+                  value={shipping.pincode}
+                  onChange={(e) => setShipping({ ...shipping, pincode: e.target.value })}
+                />
               </div>
 
               {/* Save Address Toggle */}
@@ -504,6 +431,7 @@ export default function Checkout({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   {/* COD Card */}
                   <label
+                    className={`cust-payment-label ${paymentMethod === 'COD' ? 'active' : ''}`}
                     style={{
                       border: paymentMethod === 'COD' ? '2px solid #2563eb' : '1.5px solid #cbd5e1',
                       background: paymentMethod === 'COD' ? '#eff6ff' : '#fff',
@@ -525,10 +453,10 @@ export default function Checkout({
                       style={{ marginTop: '0.2rem' }}
                     />
                     <div>
-                      <strong style={{ display: 'block', color: '#0f172a', fontSize: '0.95rem' }}>
+                      <strong className="cust-text-title" style={{ display: 'block', fontSize: '0.95rem' }}>
                         💵 Cash On Delivery
                       </strong>
-                      <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                      <span className="cust-text-muted" style={{ fontSize: '0.78rem' }}>
                         Pay cash or UPI upon courier arrival at doorstep
                       </span>
                     </div>
@@ -536,6 +464,7 @@ export default function Checkout({
 
                   {/* Online / UPI Card */}
                   <label
+                    className={`cust-payment-label ${paymentMethod === 'ONLINE' ? 'active' : ''}`}
                     style={{
                       border: paymentMethod === 'ONLINE' ? '2px solid #2563eb' : '1.5px solid #cbd5e1',
                       background: paymentMethod === 'ONLINE' ? '#eff6ff' : '#fff',
@@ -557,10 +486,10 @@ export default function Checkout({
                       style={{ marginTop: '0.2rem' }}
                     />
                     <div>
-                      <strong style={{ display: 'block', color: '#0f172a', fontSize: '0.95rem' }}>
+                      <strong className="cust-text-title" style={{ display: 'block', fontSize: '0.95rem' }}>
                         ⚡ UPI / Cards / Netbanking
                       </strong>
-                      <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                      <span className="cust-text-muted" style={{ fontSize: '0.78rem' }}>
                         Instant automated warehouse priority processing
                       </span>
                     </div>
@@ -598,6 +527,7 @@ export default function Checkout({
           {/* ── Right Column: Live Order Summary & In-place Cart Editor ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div
+              className="cust-checkout-card"
               style={{
                 background: '#fff',
                 padding: '1.5rem',
@@ -607,7 +537,7 @@ export default function Checkout({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a', fontWeight: 800 }}>
+                <h3 className="cust-text-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
                   Order Summary ({cart.reduce((s, i) => s + (i.quantity || 1), 0)} items)
                 </h3>
               </div>
@@ -639,6 +569,7 @@ export default function Checkout({
                     return (
                       <div
                         key={item.uid}
+                        className="cust-item-row"
                         style={{
                           display: 'flex',
                           alignItems: 'center',

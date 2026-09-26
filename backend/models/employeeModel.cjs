@@ -92,13 +92,15 @@ async function create(data) {
     }
   }
 
+  const pageIdVal = data.page_id ? Number(data.page_id) : 2;
+
   await withTransaction(pool, async (conn) => {
     // 1. Insert into employee_master
     await conn.query(
       `INSERT INTO ${TABLE}
        (uid, employee_code, employee_name, mobile_number, email, username, password_hash, role_designation,
-        address, pincode, state, city, area, entry_datetime)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
+        address, pincode, state, city, area, page_id, entry_datetime)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
       [
         uid, employee_code,
         cleanName,
@@ -112,6 +114,7 @@ async function create(data) {
         data.state ? data.state.trim() : null,
         data.city ? data.city.trim() : null,
         data.area ? data.area.trim() : null,
+        pageIdVal
       ]
     );
 
@@ -119,15 +122,16 @@ async function create(data) {
     if (cleanUsername && password_hash) {
       await conn.query(
         `INSERT INTO ${USER_TABLE}
-         (uid, first_name, last_name, mobile_number, email, username, password_hash, role_position, is_email_verified, entry_datetime)
-         VALUES (?, ?, '', ?, ?, ?, ?, ?, 1, NOW())
+         (uid, first_name, last_name, mobile_number, email, username, password_hash, role_position, is_email_verified, page_id, entry_datetime)
+         VALUES (?, ?, '', ?, ?, ?, ?, ?, 1, ?, NOW())
          ON DUPLICATE KEY UPDATE
            first_name = VALUES(first_name),
            mobile_number = VALUES(mobile_number),
            email = VALUES(email),
            password_hash = VALUES(password_hash),
            role_position = VALUES(role_position),
-           is_email_verified = 1`,
+           is_email_verified = 1,
+           page_id = VALUES(page_id)`,
         [
           uid,
           cleanName,
@@ -135,7 +139,8 @@ async function create(data) {
           cleanEmail || `${cleanUsername}@local.erp`,
           cleanUsername,
           password_hash,
-          cleanRole
+          cleanRole,
+          pageIdVal
         ]
       );
     }
@@ -173,13 +178,15 @@ async function edit(uid, data) {
     const finalPasswordHash = password_hash !== undefined ? password_hash : (existing?.password_hash || null);
     const finalUsername = cleanUsername !== null ? cleanUsername : (existing?.username || null);
 
+    const pageIdVal = data.page_id ? Number(data.page_id) : 2;
+
     // soft-update: set update_datetime on old row
     await conn.query(`UPDATE ${TABLE} SET update_datetime = NOW() WHERE uid = ? AND update_datetime IS NULL AND delete_datetime IS NULL`, [uid]);
     await conn.query(
       `INSERT INTO ${TABLE}
        (uid, employee_code, employee_name, mobile_number, email, username, password_hash, role_designation,
-        address, pincode, state, city, area, entry_datetime)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
+        address, pincode, state, city, area, page_id, entry_datetime)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
       [
         uid, employee_code,
         cleanName,
@@ -193,6 +200,7 @@ async function edit(uid, data) {
         data.state ? data.state.trim() : null,
         data.city ? data.city.trim() : null,
         data.area ? data.area.trim() : null,
+        pageIdVal
       ]
     );
 
@@ -200,8 +208,8 @@ async function edit(uid, data) {
     if (finalUsername) {
       const [[existingUser]] = await conn.query(`SELECT uid FROM ${USER_TABLE} WHERE uid = ?`, [uid]);
       if (existingUser) {
-        let updateSql = `UPDATE ${USER_TABLE} SET first_name = ?, mobile_number = ?, email = ?, username = ?, role_position = ?`;
-        const updateParams = [cleanName, cleanMobile, cleanEmail || `${finalUsername}@local.erp`, finalUsername, cleanRole];
+        let updateSql = `UPDATE ${USER_TABLE} SET first_name = ?, mobile_number = ?, email = ?, username = ?, role_position = ?, page_id = COALESCE(?, page_id)`;
+        const updateParams = [cleanName, cleanMobile, cleanEmail || `${finalUsername}@local.erp`, finalUsername, cleanRole, pageIdVal];
         if (password_hash) {
           updateSql += `, password_hash = ?`;
           updateParams.push(password_hash);
@@ -212,8 +220,8 @@ async function edit(uid, data) {
       } else if (finalPasswordHash) {
         await conn.query(
           `INSERT INTO ${USER_TABLE}
-           (uid, first_name, last_name, mobile_number, email, username, password_hash, role_position, is_email_verified, entry_datetime)
-           VALUES (?, ?, '', ?, ?, ?, ?, ?, 1, NOW())`,
+           (uid, first_name, last_name, mobile_number, email, username, password_hash, role_position, is_email_verified, page_id, entry_datetime)
+           VALUES (?, ?, '', ?, ?, ?, ?, ?, 1, ?, NOW())`,
           [
             uid,
             cleanName,
@@ -221,7 +229,8 @@ async function edit(uid, data) {
             cleanEmail || `${finalUsername}@local.erp`,
             finalUsername,
             finalPasswordHash,
-            cleanRole
+            cleanRole,
+            pageIdVal
           ]
         );
       }

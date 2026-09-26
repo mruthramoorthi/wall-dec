@@ -7,7 +7,10 @@ async function get() {
   const [rows] = await pool.query(
     `SELECT uid, company_name, mobile_number, email, website, address, pincode, state, city, area,
             logo_filename, is_gst_registered, gstin, cgst_percent, sgst_percent, igst_percent,
-            smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, entry_datetime
+            smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name,
+            whatsapp_source_mobile, whatsapp_dest_mobile,
+            is_whatsapp_enabled, whatsapp_alert_last_sent, whatsapp_disconnect_email_sent,
+            entry_datetime
      FROM ${TABLE}
      WHERE ${ACTIVE_FILTER}
      ORDER BY entry_datetime ASC LIMIT 1`
@@ -17,6 +20,10 @@ async function get() {
 
 async function upsert(data) {
   const existing = await get();
+
+  const isEnabled = data.is_whatsapp_enabled !== undefined
+    ? (data.is_whatsapp_enabled ? 1 : 0)
+    : (existing?.is_whatsapp_enabled !== undefined ? existing.is_whatsapp_enabled : 1);
 
   const fields = {
     company_name: data.company_name?.trim() || '',
@@ -39,7 +46,12 @@ async function upsert(data) {
     smtp_user: data.smtp_user ? data.smtp_user.trim() : null,
     smtp_pass: data.smtp_pass ? data.smtp_pass.trim() : (existing?.smtp_pass || null),
     smtp_from_name: data.smtp_from_name ? data.smtp_from_name.trim() : null,
+    whatsapp_source_mobile: data.whatsapp_source_mobile ? data.whatsapp_source_mobile.trim() : null,
+    whatsapp_dest_mobile: data.whatsapp_dest_mobile ? data.whatsapp_dest_mobile.trim() : null,
+    is_whatsapp_enabled: isEnabled,
   };
+
+  const pageIdVal = data.page_id ? Number(data.page_id) : 1;
 
   if (existing) {
     await withTransaction(pool, async (conn) => {
@@ -48,9 +60,17 @@ async function upsert(data) {
         `INSERT INTO ${TABLE}
          (uid, company_name, mobile_number, email, website, address, pincode, state, city, area,
           logo_filename, is_gst_registered, gstin, cgst_percent, sgst_percent, igst_percent,
-          smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, entry_datetime)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
-        [existing.uid, ...Object.values(fields)]
+          smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name,
+          whatsapp_source_mobile, whatsapp_dest_mobile, is_whatsapp_enabled,
+          whatsapp_alert_last_sent, whatsapp_disconnect_email_sent, page_id, entry_datetime)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
+        [
+          existing.uid,
+          ...Object.values(fields),
+          existing.whatsapp_alert_last_sent || null,
+          existing.whatsapp_disconnect_email_sent || 0,
+          pageIdVal
+        ]
       );
     });
   } else {
@@ -59,12 +79,55 @@ async function upsert(data) {
       `INSERT INTO ${TABLE}
        (uid, company_name, mobile_number, email, website, address, pincode, state, city, area,
         logo_filename, is_gst_registered, gstin, cgst_percent, sgst_percent, igst_percent,
-        smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, entry_datetime)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
-      [uid, ...Object.values(fields)]
+        smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name,
+        whatsapp_source_mobile, whatsapp_dest_mobile, is_whatsapp_enabled, page_id, entry_datetime)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
+      [uid, ...Object.values(fields), pageIdVal]
     );
   }
   return get();
 }
 
-module.exports = { get, upsert };
+async function updateWhatsappToggle(enabled) {
+  const existing = await get();
+  if (!existing) return null;
+
+  const flagVal = enabled ? 1 : 0;
+  await pool.query(
+    `UPDATE ${TABLE} SET is_whatsapp_enabled = ? WHERE uid = ? AND ${ACTIVE_FILTER}`,
+    [flagVal, existing.uid]
+  );
+  return get();
+}
+
+async function updateWhatsappAlertTimestamps({ lastSent, disconnectSent }) {
+  const existing = await get();
+  if (!existing) return null;
+
+  const updates = [];
+  const params = [];
+
+  if (lastSent !== undefined) {
+    updates.push('whatsapp_alert_last_sent = ?');
+    params.push(lastSent);
+  }
+  if (disconnectSent !== undefined) {
+    updates.push('whatsapp_disconnect_email_sent = ?');
+    params.push(disconnectSent ? 1 : 0);
+  }
+
+  if (updates.length > 0) {
+    await pool.query(
+      `UPDATE ${TABLE} SET ${updates.join(', ')} WHERE uid = ? AND ${ACTIVE_FILTER}`,
+      [...params, existing.uid]
+    );
+  }
+  return get();
+}
+
+module.exports = {
+  get,
+  upsert,
+  updateWhatsappToggle,
+  updateWhatsappAlertTimestamps
+};

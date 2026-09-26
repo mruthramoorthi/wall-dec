@@ -78,7 +78,7 @@ function getEquivalentImageFilenames(image_filename) {
 
 async function findByUid(uid, conn = pool) {
   const [rows] = await conn.query(
-    `SELECT uid, design_number, image_filename, size_uid FROM ${TABLE} WHERE uid = ? AND ${ACTIVE_FILTER}`,
+    `SELECT uid, design_number, image_filename, size_uid, product_name_uid, design_name_uid FROM ${TABLE} WHERE uid = ? AND ${ACTIVE_FILTER}`,
     [uid]
   );
   return rows[0] || null;
@@ -175,7 +175,7 @@ async function findByDesignNumberAndSize(design_number, size_uid, conn = pool) {
 // Per SRS / business rules: A design number is tied to (PHOTO + SIZE).
 // If PHOTO matches AND SIZE matches -> reuse existing design_number.
 // If PHOTO matches BUT SIZE VARIES -> create a NEW design_number.
-async function findOrCreateForInward({ image_filename, gallery_images = null, size_uid }, conn = pool) {
+async function findOrCreateForInward({ image_filename, gallery_images = null, size_uid, product_name_uid = null, design_name_uid = null }, conn = pool) {
   const galleryJson = Array.isArray(gallery_images) && gallery_images.length > 0
     ? JSON.stringify(gallery_images)
     : (typeof gallery_images === 'string' ? gallery_images : null);
@@ -184,8 +184,13 @@ async function findOrCreateForInward({ image_filename, gallery_images = null, si
     /* 1. Check if an existing stock item matches ANY equivalent image (same photo / phash) AND exact size_uid */
     const existingByImageAndSize = await findByImageFilenameAndSize(image_filename, size_uid, conn);
     if (existingByImageAndSize) {
-      if (galleryJson) {
-        await conn.query(`UPDATE ${TABLE} SET gallery_images = ? WHERE uid = ?`, [galleryJson, existingByImageAndSize.uid]);
+      const updates = [];
+      const updateParams = [];
+      if (galleryJson) { updates.push('gallery_images = ?'); updateParams.push(galleryJson); }
+      if (product_name_uid) { updates.push('product_name_uid = COALESCE(product_name_uid, ?)'); updateParams.push(product_name_uid); }
+      if (design_name_uid) { updates.push('design_name_uid = COALESCE(design_name_uid, ?)'); updateParams.push(design_name_uid); }
+      if (updates.length > 0) {
+        await conn.query(`UPDATE ${TABLE} SET ${updates.join(', ')} WHERE uid = ?`, [...updateParams, existingByImageAndSize.uid]);
       }
       return existingByImageAndSize;
     }
@@ -196,8 +201,13 @@ async function findOrCreateForInward({ image_filename, gallery_images = null, si
       const design_number = parseInt(match[1], 10);
       const existingByDesignAndSize = await findByDesignNumberAndSize(design_number, size_uid, conn);
       if (existingByDesignAndSize) {
-        if (galleryJson) {
-          await conn.query(`UPDATE ${TABLE} SET gallery_images = ? WHERE uid = ?`, [galleryJson, existingByDesignAndSize.uid]);
+        const updates = [];
+        const updateParams = [];
+        if (galleryJson) { updates.push('gallery_images = ?'); updateParams.push(galleryJson); }
+        if (product_name_uid) { updates.push('product_name_uid = COALESCE(product_name_uid, ?)'); updateParams.push(product_name_uid); }
+        if (design_name_uid) { updates.push('design_name_uid = COALESCE(design_name_uid, ?)'); updateParams.push(design_name_uid); }
+        if (updates.length > 0) {
+          await conn.query(`UPDATE ${TABLE} SET ${updates.join(', ')} WHERE uid = ?`, [...updateParams, existingByDesignAndSize.uid]);
         }
         return existingByDesignAndSize;
       }
@@ -207,8 +217,8 @@ async function findOrCreateForInward({ image_filename, gallery_images = null, si
     const design_number = await nextDesignNumber(conn);
     const uid = newUid();
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, design_number, image_filename, gallery_images, size_uid, entry_datetime) VALUES (?, ?, ?, ?, ?, NOW())`,
-      [uid, design_number, image_filename, galleryJson, size_uid]
+      `INSERT INTO ${TABLE} (uid, design_number, image_filename, gallery_images, size_uid, product_name_uid, design_name_uid, entry_datetime) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, design_number, image_filename, galleryJson, size_uid, product_name_uid || null, design_name_uid || null]
     );
     return findByUid(uid, conn);
   }
@@ -217,8 +227,8 @@ async function findOrCreateForInward({ image_filename, gallery_images = null, si
   const design_number = await nextDesignNumber(conn);
   const uid = newUid();
   await conn.query(
-    `INSERT INTO ${TABLE} (uid, design_number, image_filename, gallery_images, size_uid, entry_datetime) VALUES (?, ?, NULL, ?, ?, NOW())`,
-    [uid, design_number, galleryJson, size_uid]
+    `INSERT INTO ${TABLE} (uid, design_number, image_filename, gallery_images, size_uid, product_name_uid, design_name_uid, entry_datetime) VALUES (?, ?, NULL, ?, ?, ?, ?, NOW())`,
+    [uid, design_number, galleryJson, size_uid, product_name_uid || null, design_name_uid || null]
   );
   return findByUid(uid, conn);
 }
@@ -264,9 +274,11 @@ async function findOrCreateForHomeBill({ image_filename, design_number, size_uid
   const finalDesignNumber = design_number ? parseInt(design_number, 10) : await nextDesignNumber(conn);
   const uid = newUid();
 
+  const pageIdVal = data.page_id ? Number(data.page_id) : 10;
+
   await conn.query(
-    `INSERT INTO ${TABLE} (uid, design_number, image_filename, size_uid, entry_datetime) VALUES (?, ?, ?, ?, NOW())`,
-    [uid, finalDesignNumber, image_filename || null, resolvedSizeUid]
+    `INSERT INTO ${TABLE} (uid, design_number, image_filename, size_uid, page_id, entry_datetime) VALUES (?, ?, ?, ?, ?, NOW())`,
+    [uid, finalDesignNumber, image_filename || null, resolvedSizeUid, pageIdVal]
   );
 
   return findByDesignNumber(finalDesignNumber, conn);
@@ -311,6 +323,13 @@ async function getCatalogList(conn = pool) {
        sz.width_ft, 
        sz.height_ft, 
        sz.thickness_mm,
+       sm.product_name_uid,
+       pnm.product_name,
+       pnm.product_code,
+       sm.design_name_uid,
+       dnm.design_name,
+       dnm.design_code,
+       dnm.color_tone,
        COALESCE(si_summary.total_inward_pcs, 0) AS total_inward_pcs,
        COALESCE(bi_summary.total_billed_pcs, 0) AS total_billed_pcs,
        COALESCE(pb_summary.total_prebooked_pcs, 0) AS total_prebooked_pcs,
@@ -323,6 +342,8 @@ async function getCatalogList(conn = pool) {
        sm.entry_datetime
      FROM ${TABLE} sm
      LEFT JOIN size_master sz ON sz.uid = sm.size_uid AND sz.delete_datetime IS NULL
+     LEFT JOIN product_name_master pnm ON pnm.uid = sm.product_name_uid AND pnm.delete_datetime IS NULL
+     LEFT JOIN design_name_master dnm ON dnm.uid = sm.design_name_uid AND dnm.delete_datetime IS NULL
      LEFT JOIN (
        SELECT stock_uid, MAX(selling_price_per_piece) AS selling_price_per_piece
        FROM stock_inward

@@ -79,22 +79,24 @@ async function create({ role_name, description = '' }) {
   }
 
   const uid = newUid();
+  const pageIdVal = data.page_id ? Number(data.page_id) : 20;
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, role_name, description, is_active, is_system, entry_datetime)
-     VALUES (?, ?, ?, 1, 0, NOW())`,
-    [uid, cleanName, description ? description.trim() : null]
+    `INSERT INTO ${TABLE} (uid, role_name, description, is_active, is_system, page_id, entry_datetime)
+     VALUES (?, ?, ?, 1, 0, ?, NOW())`,
+    [uid, cleanName, description ? description.trim() : null, pageIdVal]
   );
 
   return findByUid(uid);
 }
 
-async function update(uid, { role_name, description, is_active }) {
+async function update(uid, { role_name, description, is_active, page_id }) {
   const existing = await findByUid(uid);
   if (!existing) {
     throw Object.assign(new Error('Role not found.'), { status: 404 });
   }
 
   const cleanName = role_name ? role_name.trim() : existing.role_name;
+  const pageIdVal = page_id ? Number(page_id) : 20;
 
   if (existing.is_system && cleanName !== existing.role_name) {
     throw Object.assign(new Error('System default role names cannot be renamed.'), { status: 400 });
@@ -120,12 +122,13 @@ async function update(uid, { role_name, description, is_active }) {
 
     await conn.query(
       `UPDATE ${TABLE}
-       SET role_name = ?, description = ?, is_active = ?, update_datetime = NOW()
+       SET role_name = ?, description = ?, is_active = ?, page_id = COALESCE(?, page_id), update_datetime = NOW()
        WHERE uid = ?`,
       [
         cleanName,
         description !== undefined ? (description ? description.trim() : null) : existing.description,
         is_active !== undefined ? (is_active ? 1 : 0) : existing.is_active,
+        pageIdVal,
         uid
       ]
     );
