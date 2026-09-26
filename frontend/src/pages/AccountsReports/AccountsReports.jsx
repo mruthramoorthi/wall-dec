@@ -411,7 +411,7 @@ export default function AccountsReports() {
                   </thead>
                   <tbody>
                     {/* Opening balance row */}
-                    <tr style={{ background: '#f8fafc', fontWeight: 700 }}>
+                    <tr style={{ background: 'var(--table-head-bg)', fontWeight: 700 }}>
                       <td>{reportData.fromDate || today}</td>
                       <td>-</td>
                       <td>-</td>
@@ -419,7 +419,7 @@ export default function AccountsReports() {
                       <td>Opening Balance b/f</td>
                       <td style={{ textAlign: 'right' }}>-</td>
                       <td style={{ textAlign: 'right' }}>-</td>
-                      <td style={{ textAlign: 'right', color: '#0f172a' }}>
+                      <td style={{ textAlign: 'right', color: 'var(--text-heading)' }}>
                         {formatCurrency(reportData.openingBalance)}
                       </td>
                     </tr>
@@ -504,7 +504,7 @@ export default function AccountsReports() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr style={{ background: '#f8fafc', fontWeight: 700 }}>
+                    <tr style={{ background: 'var(--table-head-bg)', fontWeight: 700 }}>
                       <td>{reportData.ledger.fromDate || today}</td>
                       <td>-</td>
                       <td>OPENING</td>
@@ -742,7 +742,7 @@ export default function AccountsReports() {
                     <span style={{ fontWeight: 700 }}>{formatCurrency(r.balance)}</span>
                   </div>
                 ))}
-                <div className="ar-fs-row" style={{ background: '#f8fafc', fontWeight: 700 }}>
+                <div className="ar-fs-row" style={{ background: 'var(--table-head-bg)', fontWeight: 700 }}>
                   <span>Retained Net Earnings for Period</span>
                   <span style={{ color: reportData.equity?.netEarnings >= 0 ? '#16a34a' : '#dc2626' }}>
                     {formatCurrency(reportData.equity?.netEarnings)}

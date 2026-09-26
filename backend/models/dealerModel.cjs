@@ -58,21 +58,23 @@ async function findConflicts({ dealer_name, dealer_code, mobile_number, gstin },
 
 async function create(data) {
   const uid = newUid();
+  const pageIdVal = data.page_id ? Number(data.page_id) : 8;
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, dealer_name, dealer_code, mobile_number, gstin, city, state, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-    [uid, data.dealer_name, data.dealer_code, data.mobile_number, data.gstin || null, data.city, data.state]
+    `INSERT INTO ${TABLE} (uid, dealer_name, dealer_code, mobile_number, gstin, city, state, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [uid, data.dealer_name, data.dealer_code, data.mobile_number, data.gstin || null, data.city, data.state, pageIdVal]
   );
   return findByUid(uid);
 }
 
 async function edit(uid, data) {
+  const pageIdVal = data.page_id ? Number(data.page_id) : 8;
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, dealer_name, dealer_code, mobile_number, gstin, city, state, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, data.dealer_name, data.dealer_code, data.mobile_number, data.gstin || null, data.city, data.state]
+      `INSERT INTO ${TABLE} (uid, dealer_name, dealer_code, mobile_number, gstin, city, state, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, data.dealer_name, data.dealer_code, data.mobile_number, data.gstin || null, data.city, data.state, pageIdVal]
     );
   });
   return findByUid(uid);

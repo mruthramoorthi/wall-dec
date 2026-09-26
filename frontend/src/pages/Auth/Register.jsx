@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { sendOtp, verifyOtp, checkUsername, registerUser } from '../../api/auth.js';
 import ImageCropperModal from '../../components/ImageCropperModal.jsx';
 import PasswordInput from '../../components/PasswordInput.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 
 function checkPasswordStrength(p) {
   if (!p) return { score: 0, label: 'None', color: '#cbd5e1' };
@@ -242,62 +243,36 @@ export default function Register() {
 
           {/* First Name & Last Name */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                First Name <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. John"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                required
-                style={{ width: '100%', boxSizing: 'border-box' }}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Last Name <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Doe"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                required
-                style={{ width: '100%', boxSizing: 'border-box' }}
-              />
-            </div>
+            <FloatingField
+              label="First Name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              required
+            />
+            <FloatingField
+              label="Last Name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              required
+            />
           </div>
 
           {/* Mobile & DOB */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Mobile Number (10 digits) <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <input
-                type="text"
-                maxLength={10}
-                placeholder="9876543210"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                required
-                style={{ width: '100%', boxSizing: 'border-box' }}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Date of Birth <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <input
-                type="date"
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                required
-                style={{ width: '100%', boxSizing: 'border-box' }}
-              />
-            </div>
+            <FloatingField
+              label="Mobile Number (10 digits)"
+              maxLength={10}
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+              required
+            />
+            <FloatingField
+              type="date"
+              label="Date of Birth"
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              required
+            />
           </div>
 
           {/* Gender */}
@@ -324,56 +299,54 @@ export default function Register() {
 
           {/* Email Address with Send OTP / Verified Button */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-              Email Address <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <div style={{ display: 'flex', gap: '0.45rem' }}>
-              <input
-                type="email"
-                placeholder="user@example.com"
-                value={email}
-                disabled={isEmailVerified}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setIsEmailVerified(false);
-                  setEmailError(null);
-                  setOtpMessage(null);
-                }}
-                required
-                style={{ flex: 1, boxSizing: 'border-box' }}
-              />
-              {isEmailVerified ? (
-                <span style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  background: '#dcfce7',
-                  color: '#15803d',
-                  border: '1px solid #bbf7d0',
-                  padding: '0 0.85rem',
-                  borderRadius: 6,
-                  fontWeight: 700,
-                  fontSize: '0.84rem'
-                }}>
-                  ✓ Verified
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={otpSending || !email}
-                  style={{
-                    background: '#0284c7',
-                    color: '#fff',
-                    padding: '0.5rem 0.95rem',
+            <FloatingField
+              type="email"
+              label="Email Address"
+              value={email}
+              disabled={isEmailVerified}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setIsEmailVerified(false);
+                setEmailError(null);
+                setOtpMessage(null);
+              }}
+              required
+              suffix={
+                isEmailVerified ? (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    background: '#dcfce7',
+                    color: '#15803d',
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: 4,
                     fontWeight: 700,
-                    fontSize: '0.84rem',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  {otpSending ? 'Sending…' : 'Send Email OTP'}
-                </button>
-              )}
-            </div>
+                    fontSize: '0.78rem'
+                  }}>
+                    ✓ Verified
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSendOtp}
+                    disabled={otpSending || !email}
+                    style={{
+                      background: '#0284c7',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 4,
+                      padding: '0.35rem 0.75rem',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      cursor: otpSending || !email ? 'not-allowed' : 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {otpSending ? 'Sending…' : 'Send OTP'}
+                  </button>
+                )
+              }
+            />
             {emailError && (
               <div style={{ fontSize: '0.8rem', color: '#dc2626', marginTop: '0.3rem', fontWeight: 600 }}>
                 ✗ {emailError}
@@ -388,58 +361,38 @@ export default function Register() {
 
           {/* Username with real-time uniqueness validation */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-              <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
-                Username <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              {usernameStatus === 'checking' && <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Checking…</span>}
-              {usernameStatus === 'available' && <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 700 }}>✓ Username available</span>}
-              {usernameStatus === 'taken' && <span style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 700 }}>✗ Username not available / already taken</span>}
-            </div>
-            <input
-              type="text"
-              placeholder="e.g. johndoe2026"
+            <FloatingField
+              label="Username"
               value={username}
               onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
               required
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                borderColor: usernameStatus === 'taken' ? '#ef4444' : usernameStatus === 'available' ? '#16a34a' : '#cbd5e1',
-                background: usernameStatus === 'taken' ? '#fff5f5' : '#fff'
+              inputStyle={{
+                borderColor: usernameStatus === 'taken' ? '#ef4444' : usernameStatus === 'available' ? '#16a34a' : undefined
               }}
+              helperText={
+                usernameStatus === 'checking' ? 'Checking…' :
+                usernameStatus === 'available' ? '✓ Username available' : undefined
+              }
+              error={
+                usernameStatus === 'taken' ? 'This username is already taken. Please choose another.' : undefined
+              }
             />
-            {usernameStatus === 'taken' && (
-              <div style={{ fontSize: '0.76rem', color: '#dc2626', marginTop: '0.2rem', fontWeight: 600 }}>
-                This username is already taken by another user. Please choose a different username.
-              </div>
-            )}
           </div>
 
           {/* Password & Confirm Password */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Password <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <PasswordInput
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
-                Confirm Password <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <PasswordInput
-                placeholder="••••••••"
-                value={confirmPass}
-                onChange={(e) => setConfirmPass(e.target.value)}
-                required
-              />
-            </div>
+            <PasswordInput
+              label="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <PasswordInput
+              label="Confirm Password"
+              value={confirmPass}
+              onChange={(e) => setConfirmPass(e.target.value)}
+              required
+            />
           </div>
 
           {/* Password Strength Indicator (Informational) */}
@@ -516,24 +469,18 @@ export default function Register() {
             )}
 
             <form onSubmit={handleVerifyOtp}>
-              <input
-                type="text"
+              <FloatingField
+                label="6-Digit OTP Code"
                 maxLength={6}
-                placeholder="123456"
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                 autoFocus
-                style={{
-                  width: '100%',
+                style={{ marginBottom: '1rem' }}
+                inputStyle={{
                   textAlign: 'center',
                   fontSize: '1.6rem',
                   fontWeight: 800,
-                  letterSpacing: '8px',
-                  padding: '0.5rem',
-                  borderRadius: 8,
-                  border: '2px solid #2563eb',
-                  marginBottom: '1rem',
-                  boxSizing: 'border-box'
+                  letterSpacing: '8px'
                 }}
               />
 

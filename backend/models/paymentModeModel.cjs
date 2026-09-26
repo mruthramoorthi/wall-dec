@@ -90,10 +90,11 @@ async function create(data) {
   }
 
   const uid = newUid();
+  const pageIdVal = data.page_id ? Number(data.page_id) : 5;
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, mode_name, mode_code, is_bank_linked, is_cash, is_active, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-    [uid, mode_name, mode_code, is_bank_linked, is_cash, is_active]
+    `INSERT INTO ${TABLE} (uid, mode_name, mode_code, is_bank_linked, is_cash, is_active, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [uid, mode_name, mode_code, is_bank_linked, is_cash, is_active, pageIdVal]
   );
 
   return findByUid(uid);
@@ -111,6 +112,7 @@ async function edit(uid, data) {
   const is_bank_linked = data.is_bank_linked !== undefined ? (data.is_bank_linked ? 1 : 0) : existing.is_bank_linked;
   const is_cash = data.is_cash !== undefined ? (data.is_cash ? 1 : 0) : existing.is_cash;
   const is_active = data.is_active !== undefined ? (data.is_active ? 1 : 0) : existing.is_active;
+  const pageIdVal = data.page_id ? Number(data.page_id) : 5;
 
   if (!mode_name) {
     throw Object.assign(new Error('Payment mode name is required.'), { status: 400 });
@@ -127,9 +129,9 @@ async function edit(uid, data) {
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, mode_name, mode_code, is_bank_linked, is_cash, is_active, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, mode_name, mode_code, is_bank_linked, is_cash, is_active]
+      `INSERT INTO ${TABLE} (uid, mode_name, mode_code, is_bank_linked, is_cash, is_active, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, mode_name, mode_code, is_bank_linked, is_cash, is_active, pageIdVal]
     );
   });
 

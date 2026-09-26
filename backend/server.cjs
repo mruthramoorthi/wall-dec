@@ -6,9 +6,12 @@ const routes = require('./routes/index.cjs');
 const { errorHandler } = require('./middleware/errorHandler.cjs');
 const { serveOptimizedImage } = require('./middleware/imageOptimizer.cjs');
 
+const { pageContextMiddleware } = require('./middleware/pageContext.cjs');
+
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(pageContextMiddleware);
 
 // Serve optimized and resized WebP images from the image store with on-the-fly caching
 app.get('/images/*', serveOptimizedImage);
@@ -21,20 +24,29 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 4000;
-const server = app.listen(PORT, () => console.log(`Inventory ERP API listening on port ${PORT}`));
+let server;
 
-// Without this, `node --watch` (used by `npm run dev`) kills the process on
-// every file save but the OS doesn't always release the port fast enough
-// before the new instance tries to bind — causing an EADDRINUSE that looks
-// like "something else" is using the port, when it's actually this same
-// server's previous instance still shutting down. Closing the server
-// explicitly on SIGTERM/SIGINT lets the port free up immediately.
-function shutdown() {
-  server.close(() => process.exit(0));
-  // Force-exit if close() hangs (e.g. a lingering DB connection) so --watch
-  // isn't left waiting indefinitely.
-  setTimeout(() => process.exit(0), 2000).unref();
+if (require.main === module) {
+  const PORT = process.env.PORT || 4000;
+  server = app.listen(PORT, () => console.log(`Inventory ERP API listening on port ${PORT}`));
+
+  const whatsappService = require('./services/whatsappService.cjs');
+  const whatsappAlertMonitor = require('./services/whatsappAlertMonitor.cjs');
+
+  // Start WhatsApp background connection alert monitor
+  whatsappAlertMonitor.start(60000);
+
+  function shutdown() {
+    try {
+      whatsappAlertMonitor.stop();
+      whatsappService.destroy();
+    } catch (_) {}
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  }
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+
+module.exports = app;
+

@@ -53,6 +53,13 @@ export async function revertOrderStatus(orderUid, { targetStatus, reason }) {
   });
 }
 
+export async function cancelOrder(orderUid, { reason = '', userUid = null, isAdmin = false } = {}) {
+  return request(`/orders/${orderUid}/cancel`, {
+    method: 'POST',
+    body: { reason, userUid, isAdmin }
+  });
+}
+
 export async function reportOrderIssue(data) {
   return request('/orders/report-issue', {
     method: 'POST',

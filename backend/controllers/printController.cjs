@@ -4,6 +4,7 @@ const billModel = require('../models/billModel.cjs');
 const advanceModel = require('../models/advanceModel.cjs');
 const creditModel = require('../models/creditModel.cjs');
 const expenseModel = require('../models/expenseModel.cjs');
+const settingsModel = require('../models/settingsModel.cjs');
 const pool = require('../config/db.cjs');
 
 // Format Currency
@@ -75,13 +76,58 @@ async function generateReceiptPdf(req, res) {
     let narration = null;
     let againstBillNumber = null;
 
-    if (type === 'bill') {
-      const bill = await billModel.findByUid(uid);
+    let targetType = type;
+    let targetUid = uid;
+
+    if (type === 'transaction') {
+      const [[tx]] = await pool.query(
+        `SELECT t.*, bp.bill_uid 
+         FROM account_transactions t
+         LEFT JOIN bill_payments bp ON bp.uid = t.source_uid
+         WHERE (t.uid = ? OR t.id = ?) AND t.delete_datetime IS NULL`,
+        [uid, isNaN(Number(uid)) ? 0 : Number(uid)]
+      );
+      if (!tx) return res.status(404).send('Transaction record not found.');
+
+      if (tx.transaction_type === 'BILLING') {
+        targetType = 'bill';
+        targetUid = tx.bill_uid || tx.source_uid;
+      } else if (tx.transaction_type === 'ADVANCE') {
+        targetType = 'advance';
+        targetUid = tx.source_uid;
+      } else if (tx.transaction_type === 'CREDIT_RECEIVED') {
+        targetType = 'credit';
+        targetUid = tx.source_uid;
+      } else if (tx.transaction_type === 'EXPENSE') {
+        targetType = 'expense';
+        targetUid = tx.source_uid;
+      } else {
+        targetType = 'generic_tx';
+        docTitle = Number(tx.amount || 0) >= 0 ? 'PAYMENT RECEIPT' : 'EXPENSE VOUCHER';
+        docNumberLabel = 'Ref No';
+        docNumberValue = tx.reference_number || `TX-${String(tx.id || 1).padStart(4, '0')}`;
+        docDateTime = tx.entry_datetime || tx.transaction_date;
+        customerName = tx.party_name || 'Party / Payee';
+        grandTotal = Math.abs(Number(tx.amount || 0));
+        payments = [{
+          payment_mode: tx.payment_mode || 'cash',
+          amount: Math.abs(Number(tx.amount || 0)),
+          ref_number: tx.ref_number,
+          bank_name: tx.bank_name,
+          tendered_amount: tx.tendered_amount,
+          change_returned: tx.change_returned
+        }];
+        narration = tx.narration || null;
+      }
+    }
+
+    if (targetType === 'bill') {
+      const bill = await billModel.findByUid(targetUid);
       if (!bill) return res.status(404).send('Bill not found.');
 
       docTitle = bill.is_home_bill ? 'ESTIMATION INVOICE' : 'TAX INVOICE';
       docNumberLabel = 'Bill No';
-      docNumberValue = bill.bill_number || `BILL-${String(bill.id || 1).padStart(4, '0')}`;
+      docNumberValue = await settingsModel.formatBillNumber(bill.id || 1);
       docDateTime = bill.entry_datetime;
       customerName = bill.customer_name;
       mobileNumber = bill.mobile_number;
@@ -99,8 +145,8 @@ async function generateReceiptPdf(req, res) {
         creditStatus = bill.credit_status;
       }
       narration = bill.due_narration || null;
-    } else if (type === 'advance') {
-      const adv = await advanceModel.findByUid(uid);
+    } else if (targetType === 'advance') {
+      const adv = await advanceModel.findByUid(targetUid);
       if (!adv) return res.status(404).send('Advance voucher not found.');
 
       docTitle = adv.is_prebook ? 'PRE-BOOKING VOUCHER' : 'ADVANCE RECEIPT';
@@ -128,15 +174,15 @@ async function generateReceiptPdf(req, res) {
         change_returned: adv.change_returned
       }];
       narration = adv.notes || null;
-    } else if (type === 'credit' || type === 'credit_receipt') {
+    } else if (targetType === 'credit' || targetType === 'credit_receipt') {
       const [[receipt]] = await pool.query(
         `SELECT cr.*, c.customer_name, c.mobile_number, b.id AS bill_id, bm.bank_name, bm.bank_code
          FROM credit_receipts cr
          JOIN customer_master c ON c.uid = cr.customer_uid
          JOIN bill_master b ON b.uid = cr.bill_uid
          LEFT JOIN bank_master bm ON bm.uid = cr.bank_uid
-         WHERE cr.uid = ? AND cr.delete_datetime IS NULL`,
-        [uid]
+         WHERE (cr.uid = ? OR cr.id = ?) AND cr.delete_datetime IS NULL`,
+        [targetUid, isNaN(Number(targetUid)) ? 0 : Number(targetUid)]
       );
       if (!receipt) return res.status(404).send('Credit receipt not found.');
 
@@ -146,7 +192,7 @@ async function generateReceiptPdf(req, res) {
       docDateTime = receipt.receipt_date || receipt.entry_datetime;
       customerName = receipt.customer_name;
       mobileNumber = receipt.mobile_number;
-      againstBillNumber = `BILL-${String(receipt.bill_id || 1).padStart(4, '0')}`;
+      againstBillNumber = await settingsModel.formatBillNumber(receipt.bill_id || 1);
       grandTotal = Number(receipt.amount || 0);
 
       payments = [{
@@ -159,8 +205,8 @@ async function generateReceiptPdf(req, res) {
         change_returned: receipt.change_returned
       }];
       narration = receipt.narration || null;
-    } else if (type === 'expense') {
-      const exp = await expenseModel.findByUid(uid);
+    } else if (targetType === 'expense') {
+      const exp = await expenseModel.findByUid(targetUid);
       if (!exp) return res.status(404).send('Expense record not found.');
 
       docTitle = 'EXPENSE PAYMENT VOUCHER';

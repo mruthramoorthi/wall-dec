@@ -40,21 +40,23 @@ async function findByUid(uid) {
   return rows[0] || null;
 }
 
-async function create({ width_ft, height_ft, thickness_mm }) {
+async function create({ width_ft, height_ft, thickness_mm, page_id = 7 }) {
   const uid = newUid();
+  const pageIdVal = page_id ? Number(page_id) : 7;
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, width_ft, height_ft, thickness_mm, entry_datetime) VALUES (?, ?, ?, ?, NOW())`,
-    [uid, width_ft, height_ft, thickness_mm]
+    `INSERT INTO ${TABLE} (uid, width_ft, height_ft, thickness_mm, page_id, entry_datetime) VALUES (?, ?, ?, ?, ?, NOW())`,
+    [uid, width_ft, height_ft, thickness_mm, pageIdVal]
   );
   return findByUid(uid);
 }
 
-async function edit(uid, { width_ft, height_ft, thickness_mm }) {
+async function edit(uid, { width_ft, height_ft, thickness_mm, page_id = 7 }) {
+  const pageIdVal = page_id ? Number(page_id) : 7;
   return withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, width_ft, height_ft, thickness_mm, entry_datetime) VALUES (?, ?, ?, ?, NOW())`,
-      [uid, width_ft, height_ft, thickness_mm]
+      `INSERT INTO ${TABLE} (uid, width_ft, height_ft, thickness_mm, page_id, entry_datetime) VALUES (?, ?, ?, ?, ?, NOW())`,
+      [uid, width_ft, height_ft, thickness_mm, pageIdVal]
     );
   }).then(() => findByUid(uid));
 }

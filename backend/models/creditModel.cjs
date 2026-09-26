@@ -210,12 +210,13 @@ async function receivePayment(data, reqMeta = {}) {
   const denomJson = denominations ? (typeof denominations === 'string' ? denominations : JSON.stringify(denominations)) : null;
   const numTendered = tendered_amount !== undefined && tendered_amount !== '' && tendered_amount !== null ? Number(tendered_amount) : null;
   const numChange = change_returned !== undefined && change_returned !== '' && change_returned !== null ? Number(change_returned) : null;
+  const pageIdVal = data.page_id ? Number(data.page_id) : 14;
 
   await withTransaction(pool, async (conn) => {
     // 1. Insert credit receipt
     const [rcpResult] = await conn.query(
-      `INSERT INTO ${RECEIPTS} (uid, bill_uid, customer_uid, advance_uid, amount, payment_mode, ref_number, bank_uid, denominations, tendered_amount, change_returned, narration, receipt_date, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      `INSERT INTO ${RECEIPTS} (uid, bill_uid, customer_uid, advance_uid, amount, payment_mode, ref_number, bank_uid, denominations, tendered_amount, change_returned, narration, receipt_date, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       [
         receiptUid,
         bill.uid,
@@ -229,7 +230,8 @@ async function receivePayment(data, reqMeta = {}) {
         numTendered,
         numChange,
         narration || (advanceRecord ? `Adjusted from Advance ${advanceRecord.prebook_code || advanceRecord.uid.slice(0, 8)}` : null),
-        receiptDateVal
+        receiptDateVal,
+        pageIdVal
       ]
     );
 
@@ -238,9 +240,9 @@ async function receivePayment(data, reqMeta = {}) {
 
     // 2. Insert into bill_payments
     await conn.query(
-      `INSERT INTO ${PAYMENTS} (uid, bill_uid, payment_mode, amount, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [receiptUid, bill.uid, payment_mode, payAmt, receiptDateVal, cleanRef, cleanBank, denomJson, numTendered, numChange]
+      `INSERT INTO ${PAYMENTS} (uid, bill_uid, payment_mode, amount, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [receiptUid, bill.uid, payment_mode, payAmt, receiptDateVal, cleanRef, cleanBank, denomJson, numTendered, numChange, pageIdVal]
     );
 
     // Sync into account_transactions as CREDIT_RECEIVED
@@ -260,7 +262,8 @@ async function receivePayment(data, reqMeta = {}) {
       denominations: denomJson,
       tendered_amount: numTendered,
       change_returned: numChange,
-      narration: narration || `Credit Received against Bill #${bill.bill_number || bill.uid.slice(0, 8)}`
+      narration: narration || `Credit Received against Bill #${bill.bill_number || bill.uid.slice(0, 8)}`,
+      page_id: pageIdVal
     });
 
     // Post to Double-Entry Accounting General Ledger and AR Subledger

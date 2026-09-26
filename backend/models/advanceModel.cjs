@@ -260,12 +260,13 @@ async function create(data) {
   const denomJson = data.denominations ? (typeof data.denominations === 'string' ? data.denominations : JSON.stringify(data.denominations)) : null;
   const tendered_amount = data.tendered_amount !== undefined && data.tendered_amount !== '' && data.tendered_amount !== null ? Number(data.tendered_amount) : null;
   const change_returned = data.change_returned !== undefined && data.change_returned !== '' && data.change_returned !== null ? Number(data.change_returned) : null;
+  const pageIdVal = data.page_id ? Number(data.page_id) : 16;
 
   await withTransaction(pool, async (conn) => {
     const [advResult] = await conn.query(
-      `INSERT INTO ${TABLE} (uid, customer_uid, amount, is_prebook, prebook_code, is_converted_to_bill, payment_mode, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, notes, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, data.customer_uid, amount, is_prebook, prebook_code, payment_mode, transaction_date, ref_number, bank_uid, denomJson, tendered_amount, change_returned, notes]
+      `INSERT INTO ${TABLE} (uid, customer_uid, amount, is_prebook, prebook_code, is_converted_to_bill, payment_mode, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, notes, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, data.customer_uid, amount, is_prebook, prebook_code, payment_mode, transaction_date, ref_number, bank_uid, denomJson, tendered_amount, change_returned, notes, pageIdVal]
     );
 
     const advId = advResult.insertId;
@@ -291,7 +292,8 @@ async function create(data) {
         denominations: denomJson,
         tendered_amount,
         change_returned,
-        narration: notes || (is_prebook ? 'Customer Pre-booking Advance' : 'Customer Advance Payment')
+        narration: notes || (is_prebook ? 'Customer Pre-booking Advance' : 'Customer Advance Payment'),
+        page_id: pageIdVal
       });
 
       // Post to Double-Entry Accounting General Ledger
@@ -305,7 +307,8 @@ async function create(data) {
         bankUid: bank_uid,
         transactionDate: transaction_date || new Date().toISOString().slice(0, 10),
         notes: notes || (is_prebook ? 'Customer Pre-booking Advance' : 'Customer Advance Payment'),
-        createdBy: data.created_by || null
+        createdBy: data.created_by || null,
+        pageId: pageIdVal
       });
     }
 
@@ -313,9 +316,9 @@ async function create(data) {
       for (const item of items) {
         const line_amount = Number(item.pieces) * Number(item.rate_per_piece);
         await conn.query(
-          `INSERT INTO ${ITEMS_TABLE} (uid, advance_uid, stock_uid, pieces, rate_per_piece, line_amount, entry_datetime)
-           VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-          [newUid(), uid, item.stock_uid, Number(item.pieces), Number(item.rate_per_piece), line_amount]
+          `INSERT INTO ${ITEMS_TABLE} (uid, advance_uid, stock_uid, pieces, rate_per_piece, line_amount, page_id, entry_datetime)
+           VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+          [newUid(), uid, item.stock_uid, Number(item.pieces), Number(item.rate_per_piece), line_amount, pageIdVal]
         );
       }
     }
@@ -381,6 +384,8 @@ async function edit(uid, data) {
     }
   }
 
+  const pageIdVal = data.page_id ? Number(data.page_id) : 16;
+
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     for (const row of existingItems[0]) {
@@ -388,9 +393,9 @@ async function edit(uid, data) {
     }
 
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, customer_uid, amount, is_prebook, prebook_code, is_converted_to_bill, bill_uid, payment_mode, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, notes, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, data.customer_uid, amount, is_prebook, prebook_code, existing?.is_converted_to_bill || 0, existing?.bill_uid || null, payment_mode, transaction_date, ref_number, bank_uid, denomJson, tendered_amount, change_returned, notes]
+      `INSERT INTO ${TABLE} (uid, customer_uid, amount, is_prebook, prebook_code, is_converted_to_bill, bill_uid, payment_mode, transaction_date, ref_number, bank_uid, denominations, tendered_amount, change_returned, notes, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, data.customer_uid, amount, is_prebook, prebook_code, existing?.is_converted_to_bill || 0, existing?.bill_uid || null, payment_mode, transaction_date, ref_number, bank_uid, denomJson, tendered_amount, change_returned, notes, pageIdVal]
     );
 
     const [[cust]] = await conn.query(`SELECT customer_name FROM customer_master WHERE uid = ?`, [data.customer_uid]);
@@ -414,7 +419,8 @@ async function edit(uid, data) {
         denominations: denomJson,
         tendered_amount,
         change_returned,
-        narration: notes || (is_prebook ? 'Customer Pre-booking Advance' : 'Customer Advance Payment')
+        narration: notes || (is_prebook ? 'Customer Pre-booking Advance' : 'Customer Advance Payment'),
+        page_id: pageIdVal
       });
 
       // Post to Double-Entry Accounting General Ledger
@@ -428,7 +434,8 @@ async function edit(uid, data) {
         bankUid: bank_uid,
         transactionDate: transaction_date || new Date().toISOString().slice(0, 10),
         notes: notes || (is_prebook ? 'Customer Pre-booking Advance' : 'Customer Advance Payment'),
-        createdBy: data.created_by || null
+        createdBy: data.created_by || null,
+        pageId: pageIdVal
       });
     } else {
       await deleteTransaction(conn, TABLE, uid);
@@ -439,9 +446,9 @@ async function edit(uid, data) {
       for (const item of items) {
         const line_amount = Number(item.pieces) * Number(item.rate_per_piece);
         await conn.query(
-          `INSERT INTO ${ITEMS_TABLE} (uid, advance_uid, stock_uid, pieces, rate_per_piece, line_amount, entry_datetime)
-           VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-          [newUid(), uid, item.stock_uid, Number(item.pieces), Number(item.rate_per_piece), line_amount]
+          `INSERT INTO ${ITEMS_TABLE} (uid, advance_uid, stock_uid, pieces, rate_per_piece, line_amount, page_id, entry_datetime)
+           VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+          [newUid(), uid, item.stock_uid, Number(item.pieces), Number(item.rate_per_piece), line_amount, pageIdVal]
         );
       }
     }

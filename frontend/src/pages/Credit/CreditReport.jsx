@@ -258,7 +258,7 @@ export default function CreditReport() {
               const isCleared = Number(b.due_amount || 0) <= 0;
 
               return (
-                <tr key={b.bill_uid} style={{ background: isOverdue ? '#fff5f5' : isCleared ? '#f0fdf4' : '#fff' }}>
+                <tr key={b.bill_uid} style={{ background: isOverdue ? 'rgba(239, 68, 68, 0.12)' : isCleared ? 'rgba(34, 197, 94, 0.12)' : 'transparent' }}>
                   {isVisible('sno') && <td className="num-cell" style={{ textAlign: 'right', color: '#94a3b8' }}>{(page - 1) * pageSize + idx + 1}</td>}
                   {isVisible('bill_number') && (
                     <td>
@@ -268,7 +268,7 @@ export default function CreditReport() {
                     </td>
                   )}
                   {isVisible('bill_date') && <td>{new Date(b.bill_datetime).toLocaleDateString('en-IN')}</td>}
-                  {isVisible('customer_name') && <td style={{ fontWeight: 700, color: '#0f172a' }}>{b.customer_name}</td>}
+                  {isVisible('customer_name') && <td style={{ fontWeight: 700, color: 'var(--text-heading)' }}>{b.customer_name}</td>}
                   {isVisible('mobile_number') && <td>{b.mobile_number}</td>}
                   {isVisible('grand_total') && <td className="num-cell">₹{inr(b.grand_total)}</td>}
                   {isVisible('total_paid') && <td className="num-cell" style={{ color: '#15803d', fontWeight: 600 }}>₹{inr(b.total_paid_so_far)}</td>}

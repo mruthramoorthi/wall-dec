@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getCustomerOrders, submitProductFeedback, updateOrderStatus, reportOrderIssue } from '../../api/orders.js';
+import { getCustomerOrders, submitProductFeedback, updateOrderStatus, reportOrderIssue, cancelOrder } from '../../api/orders.js';
 import CustomerNavbar from '../../components/CustomerNavbar.jsx';
 import { getImageUrl } from '../../utils/apiConfig.js';
+import { openReceiptPdf } from '../../utils/printPdf.js';
+import FloatingField from '../../components/FloatingField.jsx';
 
 /* ── Interactive Star Rating Picker ── */
 function StarRatingPicker({ value, onChange }) {
@@ -38,7 +40,7 @@ function StarRatingPicker({ value, onChange }) {
 export default function OrderTracker({ currentUser }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'IN_TRANSIT' | 'DELIVERED' | 'PROCESSING'
+  const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'IN_TRANSIT' | 'DELIVERED' | 'PROCESSING' | 'CANCELLED'
   const [feedbackModal, setFeedbackModal] = useState(null); // { orderUid, stockUid, designNumber, existingRating, existingFeedback }
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
@@ -51,6 +53,12 @@ export default function OrderTracker({ currentUser }) {
   const [issueType, setIssueType] = useState('Defect / Damaged Panels');
   const [issueDescription, setIssueDescription] = useState('');
   const [submittingIssue, setSubmittingIssue] = useState(false);
+
+  // Cancel Order Modal State
+  const [cancelModalOrder, setCancelModalOrder] = useState(null);
+  const [cancelReasonPreset, setCancelReasonPreset] = useState('Changed my mind / No longer needed');
+  const [cancelCustomNotes, setCancelCustomNotes] = useState('');
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (currentUser?.uid) {
@@ -79,6 +87,36 @@ export default function OrderTracker({ currentUser }) {
       loadOrders();
     } catch (e) {
       alert(e.message || 'Failed to update order status.');
+    }
+  };
+
+  const handleOpenCancelModal = (order) => {
+    setCancelModalOrder(order);
+    setCancelReasonPreset('Changed my mind / No longer needed');
+    setCancelCustomNotes('');
+  };
+
+  const handleConfirmCancel = async (e) => {
+    e.preventDefault();
+    if (!cancelModalOrder) return;
+    setCancelling(true);
+    try {
+      const fullReason = cancelReasonPreset === 'Other reason (specify below)'
+        ? (cancelCustomNotes.trim() || 'Other reason')
+        : (cancelCustomNotes.trim() ? `${cancelReasonPreset}: ${cancelCustomNotes.trim()}` : cancelReasonPreset);
+
+      await cancelOrder(cancelModalOrder.uid, {
+        reason: fullReason,
+        userUid: currentUser?.uid
+      });
+
+      alert(`✓ Order #${cancelModalOrder.order_number} has been cancelled successfully. Reserved panels have been released.`);
+      setCancelModalOrder(null);
+      loadOrders();
+    } catch (err) {
+      alert(err.message || 'Failed to cancel order.');
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -181,8 +219,9 @@ export default function OrderTracker({ currentUser }) {
   // Filter orders by status
   const filteredOrders = orders.filter((o) => {
     if (statusFilter === 'IN_TRANSIT') return o.status === 'Shipped';
-    if (statusFilter === 'DELIVERED') return o.status === 'Delivered';
-    if (statusFilter === 'PROCESSING') return o.status === 'Pending' || o.status === 'Placed';
+    if (statusFilter === 'DELIVERED') return o.status === 'Delivered' || o.status === 'Closed';
+    if (statusFilter === 'PROCESSING') return o.status === 'Pending' || o.status === 'Placed' || o.status === 'Processing' || o.status === 'Confirmed';
+    if (statusFilter === 'CANCELLED') return o.status === 'Cancelled';
     return true;
   });
 
@@ -194,16 +233,17 @@ export default function OrderTracker({ currentUser }) {
         {/* Page Top Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.85rem', color: '#0f172a', fontWeight: 900 }}>
+            <h1 className="cust-text-title" style={{ margin: 0, fontSize: '1.85rem', fontWeight: 900 }}>
               📦 My Orders & Tracking
             </h1>
-            <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.9rem' }}>
+            <p className="cust-text-muted" style={{ margin: '0.25rem 0 0', fontSize: '0.9rem' }}>
               Track live courier progress, shipment transit numbers, and verified product reviews
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <Link
               to="/track-advances"
+              className="cust-header-link-secondary"
               style={{
                 padding: '0.6rem 1.15rem',
                 borderRadius: 10,
@@ -219,6 +259,7 @@ export default function OrderTracker({ currentUser }) {
             </Link>
             <Link
               to="/catalog"
+              className="cust-header-link-primary"
               style={{
                 padding: '0.6rem 1.25rem',
                 borderRadius: 10,
@@ -256,14 +297,21 @@ export default function OrderTracker({ currentUser }) {
             className={`cust-pill ${statusFilter === 'DELIVERED' ? 'active' : ''}`}
             onClick={() => setStatusFilter('DELIVERED')}
           >
-            ✓ Delivered ({orders.filter((o) => o.status === 'Delivered').length})
+            ✓ Delivered ({orders.filter((o) => o.status === 'Delivered' || o.status === 'Closed').length})
           </button>
           <button
             type="button"
             className={`cust-pill ${statusFilter === 'PROCESSING' ? 'active' : ''}`}
             onClick={() => setStatusFilter('PROCESSING')}
           >
-            ⏳ Processing ({orders.filter((o) => o.status === 'Pending' || o.status === 'Placed').length})
+            ⏳ Processing ({orders.filter((o) => o.status === 'Pending' || o.status === 'Placed' || o.status === 'Processing' || o.status === 'Confirmed').length})
+          </button>
+          <button
+            type="button"
+            className={`cust-pill ${statusFilter === 'CANCELLED' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('CANCELLED')}
+          >
+            ✕ Cancelled ({orders.filter((o) => o.status === 'Cancelled').length})
           </button>
         </div>
 
@@ -312,10 +360,13 @@ export default function OrderTracker({ currentUser }) {
               const isShipped = o.status === 'Shipped' || isDelivered;
               const isConfirmed = o.status === 'Confirmed' || isShipped;
               const isPending = o.status === 'Pending' || o.status === 'Placed';
+              const isCancelled = o.status === 'Cancelled';
+              const isCancellable = ['Pending', 'Placed', 'Processing', 'Confirmed'].includes(o.status);
 
               return (
                 <div
                   key={o.uid}
+                  className="cust-order-card"
                   style={{
                     border: '1px solid #e2e8f0',
                     borderRadius: 16,
@@ -338,23 +389,16 @@ export default function OrderTracker({ currentUser }) {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        <span style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a' }}>
+                        <span className="cust-text-title" style={{ fontSize: '1.25rem', fontWeight: 900 }}>
                           Order #{o.order_number}
                         </span>
                         <span
-                          style={{
-                            padding: '0.25rem 0.75rem',
-                            borderRadius: 20,
-                            fontSize: '0.78rem',
-                            fontWeight: 800,
-                            background: isDelivered ? '#dcfce7' : o.status === 'Shipped' ? '#e0f2fe' : o.status === 'Confirmed' ? '#e0e7ff' : '#fef9c3',
-                            color: isDelivered ? '#166534' : o.status === 'Shipped' ? '#0369a1' : o.status === 'Confirmed' ? '#3730a3' : '#854d0e'
-                          }}
+                          className={`cust-status-badge ${isCancelled ? 'badge-cancelled' : isDelivered ? 'badge-delivered' : o.status === 'Shipped' ? 'badge-shipped' : o.status === 'Confirmed' ? 'badge-confirmed' : 'badge-pending'}`}
                         >
-                          ● {o.status === 'Confirmed' ? 'Confirmed (Stock Ready)' : o.status === 'Shipped' ? 'In Transit' : o.status}
+                          ● {isCancelled ? 'Cancelled' : o.status === 'Confirmed' ? 'Confirmed (Stock Ready)' : o.status === 'Shipped' ? 'In Transit' : o.status}
                         </span>
                       </div>
-                      <div style={{ color: '#64748b', fontSize: '0.82rem', marginTop: '0.25rem' }}>
+                      <div className="cust-text-muted" style={{ fontSize: '0.82rem', marginTop: '0.25rem' }}>
                         Placed on{' '}
                         {new Date(o.entry_datetime).toLocaleDateString('en-IN', {
                           day: 'numeric',
@@ -366,68 +410,147 @@ export default function OrderTracker({ currentUser }) {
                       </div>
                     </div>
 
-                    <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Total Paid</span>
-                      <strong style={{ fontSize: '1.35rem', color: '#0f172a', fontWeight: 900 }}>
-                        ₹{Number(o.net_amount).toFixed(2)}
-                      </strong>
+                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
+                      <div>
+                        <span className="cust-text-muted" style={{ fontSize: '0.75rem', display: 'block' }}>Total Paid</span>
+                        <strong className="cust-text-title" style={{ fontSize: '1.35rem', fontWeight: 900 }}>
+                          ₹{Number(o.net_amount).toFixed(2)}
+                        </strong>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        {isCancellable && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenCancelModal(o)}
+                            style={{
+                              background: '#fff1f2',
+                              border: '1.5px solid #fecdd3',
+                              color: '#e11d48',
+                              padding: '0.35rem 0.85rem',
+                              borderRadius: 8,
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              transition: 'all 0.15s ease'
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.background = '#ffe4e6';
+                              e.currentTarget.style.borderColor = '#fda4af';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.background = '#fff1f2';
+                              e.currentTarget.style.borderColor = '#fecdd3';
+                            }}
+                            title="Cancel this order and release reserved stock"
+                          >
+                            ✕ Cancel Order
+                          </button>
+                        )}
+
+                        {isDelivered && o.bill_uid && (
+                          <button
+                            type="button"
+                            onClick={() => openReceiptPdf(o.bill_uid, 'bill')}
+                            style={{
+                              background: '#f0fdf4',
+                              border: '1.5px solid #16a34a',
+                              color: '#15803d',
+                              padding: '0.35rem 0.8rem',
+                              borderRadius: 8,
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                            }}
+                            title="Download / View Tax Invoice Receipt"
+                          >
+                            🧾 Download Receipt {o.formatted_bill_no ? `(${o.formatted_bill_no})` : ''}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* ── Visual 4-Step Delivery Timeline Stepper ── */}
-                  <div style={{ margin: '1.5rem 0 1.25rem' }}>
-                    <div className="cust-stepper" style={{ margin: '0.75rem 0 1rem' }}>
-                      {/* Step 1: Placed */}
-                      <div className="cust-step-node completed">
-                        <div className="cust-step-icon">✓</div>
-                        <span className="cust-step-label">Order Placed</span>
-                      </div>
-
-                      {/* Step 2: Confirmed (Stock Verified & Packing) */}
-                      <div className={`cust-step-node ${isConfirmed ? 'completed' : isPending ? 'active' : ''}`}>
-                        <div className="cust-step-icon">{isConfirmed ? '✓' : '⏳'}</div>
-                        <span className="cust-step-label">Stock Confirmed</span>
-                      </div>
-
-                      {/* Step 3: In Transit (Parcel Moved) */}
-                      <div className={`cust-step-node ${isDelivered ? 'completed' : o.status === 'Shipped' ? 'active' : ''}`}>
-                        <div className="cust-step-icon">{isDelivered ? '✓' : '🚚'}</div>
-                        <span className="cust-step-label">In Transit</span>
-                      </div>
-
-                      {/* Step 4: Delivered */}
-                      <div className={`cust-step-node ${isDelivered ? 'completed' : ''}`}>
-                        <div className="cust-step-icon">{isDelivered ? '✓' : '🏠'}</div>
-                        <span className="cust-step-label">Delivered</span>
+                  {/* If Cancelled: Show dedicated cancellation card */}
+                  {isCancelled ? (
+                    <div className="cust-cancel-card">
+                      <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>🚫</span>
+                      <div>
+                        <div className="cust-cancel-title">Order Cancelled</div>
+                        <div className="cust-cancel-text">
+                          {o.cancellation_reason ? <span><strong>Reason:</strong> {o.cancellation_reason}. </span> : null}
+                          This order was cancelled and all reserved wall decor panel sheets have been released back into available inventory.
+                          {o.cancelled_at && (
+                            <span className="cust-cancel-date">
+                              Cancelled on {new Date(o.cancelled_at).toLocaleString('en-IN')}.
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
+                  ) : (
+                    /* ── Visual 4-Step Delivery Timeline Stepper ── */
+                    <div style={{ margin: '1.5rem 0 1.25rem' }}>
+                      <div className="cust-stepper" style={{ margin: '0.75rem 0 1rem' }}>
+                        {/* Step 1: Placed */}
+                        <div className="cust-step-node completed">
+                          <div className="cust-step-icon">✓</div>
+                          <span className="cust-step-label">Order Placed</span>
+                        </div>
 
-                    {/* Context Status Banner */}
-                    <div style={{
-                      marginTop: '0.85rem',
-                      padding: '0.65rem 1rem',
-                      borderRadius: 10,
-                      fontSize: '0.86rem',
-                      fontWeight: 600,
-                      background: isDelivered ? '#f0fdf4' : o.status === 'Shipped' ? '#f0f9ff' : o.status === 'Confirmed' ? '#eef2ff' : '#fefce8',
-                      color: isDelivered ? '#166534' : o.status === 'Shipped' ? '#0369a1' : o.status === 'Confirmed' ? '#3730a3' : '#854d0e',
-                      border: `1px solid ${isDelivered ? '#bbf7d0' : o.status === 'Shipped' ? '#bae6fd' : o.status === 'Confirmed' ? '#c7d2fe' : '#fef08a'}`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem'
-                    }}>
-                      <span>{isDelivered ? '🎉' : o.status === 'Shipped' ? '🚚' : o.status === 'Confirmed' ? '📋' : '⏳'}</span>
-                      <span>
-                        {isDelivered
-                          ? 'Product Delivered! Thank you for shopping with us. Please rate your wall decor panels below.'
-                          : o.status === 'Shipped'
-                          ? `Order is In Transit via ${o.courier_details || 'Courier Partner'}. Use tracking number below to follow delivery.`
-                          : o.status === 'Confirmed'
-                          ? 'Order Confirmed: Stock is available in warehouse and package is moving to parcel dispatch.'
-                          : 'Order Placed: Awaiting stock verification and admin confirmation.'}
-                      </span>
+                        {/* Step 2: Confirmed (Stock Verified & Packing) */}
+                        <div className={`cust-step-node ${isConfirmed ? 'completed' : isPending ? 'active' : ''}`}>
+                          <div className="cust-step-icon">{isConfirmed ? '✓' : '⏳'}</div>
+                          <span className="cust-step-label">Stock Confirmed</span>
+                        </div>
+
+                        {/* Step 3: In Transit (Parcel Moved) */}
+                        <div className={`cust-step-node ${isDelivered ? 'completed' : o.status === 'Shipped' ? 'active' : ''}`}>
+                          <div className="cust-step-icon">{isDelivered ? '✓' : '🚚'}</div>
+                          <span className="cust-step-label">In Transit</span>
+                        </div>
+
+                        {/* Step 4: Delivered */}
+                        <div className={`cust-step-node ${isDelivered ? 'completed' : ''}`}>
+                          <div className="cust-step-icon">{isDelivered ? '✓' : '🏠'}</div>
+                          <span className="cust-step-label">Delivered</span>
+                        </div>
+                      </div>
+
+                      {/* Context Status Banner */}
+                      <div style={{
+                        marginTop: '0.85rem',
+                        padding: '0.65rem 1rem',
+                        borderRadius: 10,
+                        fontSize: '0.86rem',
+                        fontWeight: 600,
+                        background: isDelivered ? '#f0fdf4' : o.status === 'Shipped' ? '#f0f9ff' : o.status === 'Confirmed' ? '#eef2ff' : '#fefce8',
+                        color: isDelivered ? '#166534' : o.status === 'Shipped' ? '#0369a1' : o.status === 'Confirmed' ? '#3730a3' : '#854d0e',
+                        border: `1px solid ${isDelivered ? '#bbf7d0' : o.status === 'Shipped' ? '#bae6fd' : o.status === 'Confirmed' ? '#c7d2fe' : '#fef08a'}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem'
+                      }}>
+                        <span>{isDelivered ? '🎉' : o.status === 'Shipped' ? '🚚' : o.status === 'Confirmed' ? '📋' : '⏳'}</span>
+                        <span>
+                          {isDelivered
+                            ? 'Product Delivered! Thank you for shopping with us. Please rate your wall decor panels below.'
+                            : o.status === 'Shipped'
+                            ? `Order is In Transit via ${o.courier_details || 'Courier Partner'}. Use tracking number below to follow delivery.`
+                            : o.status === 'Confirmed'
+                            ? 'Order Confirmed: Stock is available in warehouse and package is moving to parcel dispatch.'
+                            : 'Order Placed: Awaiting stock verification and admin confirmation.'}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Courier Tracking Banner */}
                   {o.shipment_number ? (
@@ -477,20 +600,7 @@ export default function OrderTracker({ currentUser }) {
                       </button>
                     </div>
                   ) : (
-                    <div
-                      style={{
-                        background: '#f8fafc',
-                        padding: '0.85rem 1.25rem',
-                        borderRadius: 10,
-                        margin: '1rem 0',
-                        color: '#64748b',
-                        fontSize: '0.85rem',
-                        border: '1px solid #e2e8f0',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem'
-                      }}
-                    >
+                    <div className="cust-queue-notice">
                       <span>ℹ️</span>
                       <span>Order received in warehouse queue. Courier tracking number will be assigned upon dispatch.</span>
                     </div>
@@ -505,6 +615,7 @@ export default function OrderTracker({ currentUser }) {
                       {o.items?.map((it) => (
                         <div
                           key={it.uid}
+                          className="cust-item-row"
                           style={{
                             display: 'flex',
                             justifyContent: 'space-between',
@@ -543,17 +654,17 @@ export default function OrderTracker({ currentUser }) {
                               )}
                             </div>
                             <div>
-                              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f172a' }}>
+                              <div className="cust-text-title" style={{ fontWeight: 800, fontSize: '0.95rem' }}>
                                 Design #{it.design_number}
                               </div>
-                              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                              <div className="cust-text-muted" style={{ fontSize: '0.8rem' }}>
                                 Qty: {it.quantity} × ₹{Number(it.unit_price).toFixed(2)}
                               </div>
                             </div>
                           </div>
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                            <span style={{ fontWeight: 800, fontSize: '1rem', color: '#0f172a' }}>
+                            <span className="cust-text-title" style={{ fontWeight: 800, fontSize: '1rem' }}>
                               ₹{Number(it.total_price).toFixed(2)}
                             </span>
 
@@ -656,8 +767,8 @@ export default function OrderTracker({ currentUser }) {
                       gap: '0.75rem'
                     }}
                   >
-                    <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
-                      Delivering to: <strong style={{ color: '#0f172a' }}>{o.shipping_name}</strong> ({o.shipping_city}, {o.shipping_state} - {o.shipping_pincode})
+                    <div className="cust-delivering-box">
+                      Delivering to: <strong className="cust-text-title">{o.shipping_name}</strong> ({o.shipping_city}, {o.shipping_state} - {o.shipping_pincode})
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
@@ -734,6 +845,7 @@ export default function OrderTracker({ currentUser }) {
             onClick={() => setIssueModalOrder(null)}
           >
             <div
+              className="cust-modal-box"
               style={{
                 background: '#fff',
                 padding: '1.75rem',
@@ -881,6 +993,7 @@ export default function OrderTracker({ currentUser }) {
             onClick={() => setFeedbackModal(null)}
           >
             <div
+              className="cust-modal-box"
               style={{
                 background: '#fff',
                 padding: '2rem',
@@ -932,42 +1045,22 @@ export default function OrderTracker({ currentUser }) {
                 </div>
 
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                    Review Headline
-                  </label>
-                  <input
+                  <FloatingField
+                    label="Review Headline"
                     type="text"
                     placeholder="e.g. Gorgeous finish and quick shipping"
                     value={reviewTitle}
                     onChange={(e) => setReviewTitle(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.6rem 0.75rem',
-                      borderRadius: 8,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.9rem'
-                    }}
                   />
                 </div>
 
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                    Your Experience & Comments
-                  </label>
-                  <textarea
+                  <FloatingField
                     rows={3}
+                    label="Your Experience & Comments"
                     placeholder="Describe how the panel looks on your wall..."
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.6rem 0.75rem',
-                      borderRadius: 8,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.9rem',
-                      fontFamily: 'inherit',
-                      resize: 'vertical'
-                    }}
                   />
                 </div>
 
@@ -1006,6 +1099,164 @@ export default function OrderTracker({ currentUser }) {
                     }}
                   >
                     {submittingReview ? 'Submitting...' : 'Post Review'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ── Cancel Order Modal ── */}
+        {cancelModalOrder && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(15, 23, 42, 0.75)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1150,
+              padding: '1rem'
+            }}
+            onClick={() => !cancelling && setCancelModalOrder(null)}
+          >
+            <div
+              className="cust-modal-box"
+              style={{
+                background: '#fff',
+                padding: '1.75rem',
+                borderRadius: 16,
+                maxWidth: 480,
+                width: '100%',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                boxShadow: '0 20px 40px rgba(0,0,0,0.25)'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ fontSize: '1.35rem', color: '#e11d48' }}>✕</span>
+                  <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#0f172a', fontWeight: 800 }}>
+                    Cancel Order #{cancelModalOrder.order_number}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !cancelling && setCancelModalOrder(null)}
+                  style={{
+                    background: '#f1f5f9',
+                    border: '1.5px solid #cbd5e1',
+                    color: '#0f172a',
+                    borderRadius: '50%',
+                    width: 34,
+                    height: 34,
+                    cursor: 'pointer',
+                    fontSize: '1rem',
+                    fontWeight: 900,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                  title="Close"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div style={{ background: '#fff1f2', border: '1px solid #fecdd3', color: '#9f1239', padding: '0.65rem 0.85rem', borderRadius: 8, fontSize: '0.84rem', marginBottom: '1.25rem', lineHeight: 1.45 }}>
+                ⚠️ Are you sure you want to cancel this order? Once cancelled, reserved wall decor panels will be released back into available inventory.
+              </div>
+
+              <form onSubmit={handleConfirmCancel}>
+                <div style={{ marginBottom: '1rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                    Reason for Cancellation *
+                  </label>
+                  <select
+                    value={cancelReasonPreset}
+                    onChange={(e) => setCancelReasonPreset(e.target.value)}
+                    disabled={cancelling}
+                    style={{
+                      width: '100%',
+                      padding: '0.65rem 0.85rem',
+                      borderRadius: 8,
+                      border: '1.5px solid #cbd5e1',
+                      fontSize: '0.9rem',
+                      background: '#fff',
+                      outline: 'none'
+                    }}
+                  >
+                    <option value="Changed my mind / No longer needed">Changed my mind / No longer needed</option>
+                    <option value="Ordered wrong design or quantity">Ordered wrong design or quantity</option>
+                    <option value="Found alternative / better deal">Found alternative / better deal</option>
+                    <option value="Delivery time is taking too long">Delivery time is taking too long</option>
+                    <option value="Shipping address is incorrect">Shipping address is incorrect</option>
+                    <option value="Other reason (specify below)">Other reason (specify below)</option>
+                  </select>
+                </div>
+
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                    Additional Remarks / Notes (Optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={cancelCustomNotes}
+                    onChange={(e) => setCancelCustomNotes(e.target.value)}
+                    placeholder="Provide any additional comments about why you are cancelling..."
+                    disabled={cancelling}
+                    style={{
+                      width: '100%',
+                      padding: '0.65rem 0.85rem',
+                      borderRadius: 8,
+                      border: '1.5px solid #cbd5e1',
+                      fontSize: '0.9rem',
+                      resize: 'vertical',
+                      boxSizing: 'border-box',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9' }}>
+                  <button
+                    type="button"
+                    onClick={() => setCancelModalOrder(null)}
+                    disabled={cancelling}
+                    style={{
+                      padding: '0.65rem 1.35rem',
+                      borderRadius: 8,
+                      border: '1.5px solid #94a3b8',
+                      background: '#f1f5f9',
+                      color: '#1e293b',
+                      fontWeight: 800,
+                      fontSize: '0.88rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Keep My Order
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={cancelling}
+                    style={{
+                      padding: '0.65rem 1.4rem',
+                      borderRadius: 8,
+                      border: 'none',
+                      background: '#e11d48',
+                      color: '#fff',
+                      fontWeight: 800,
+                      fontSize: '0.88rem',
+                      cursor: cancelling ? 'wait' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6
+                    }}
+                  >
+                    {cancelling ? 'Cancelling…' : '✕ Confirm Cancellation'}
                   </button>
                 </div>
               </form>

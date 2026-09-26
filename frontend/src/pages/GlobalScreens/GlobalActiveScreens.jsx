@@ -110,9 +110,9 @@ export default function GlobalActiveScreens() {
 
       {/* ── Summary Stats ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '0.9rem 1.1rem' }}>
+        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', borderRadius: 10, padding: '0.9rem 1.1rem' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Total ERP Screens</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', marginTop: '0.2rem' }}>{totalCount}</div>
+          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-heading)', marginTop: '0.2rem' }}>{totalCount}</div>
         </div>
         <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '0.9rem 1.1rem' }}>
           <div style={{ fontSize: '0.78rem', color: '#16a34a', fontWeight: 600, textTransform: 'uppercase' }}>Globally Active</div>
@@ -182,19 +182,19 @@ export default function GlobalActiveScreens() {
               const isSelf = s.screen_key === 'global_screens';
 
               return (
-                <tr key={s.screen_key} style={{ opacity: isActive ? 1 : 0.65, background: isActive ? '#fff' : '#f8fafc' }}>
+                <tr key={s.screen_key} style={{ opacity: isActive ? 1 : 0.65, background: isActive ? 'transparent' : 'var(--bg-card-subtle, rgba(255,255,255,0.02))' }}>
                   <td style={{ color: '#64748b', fontSize: '0.85rem' }}>{idx + 1}</td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <span style={{ fontSize: '1.2rem' }}>{s.icon || '📄'}</span>
                       <div>
-                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.92rem' }}>{s.screen_name}</div>
+                        <div style={{ fontWeight: 700, color: 'var(--text-heading)', fontSize: '0.92rem' }}>{s.screen_name}</div>
                         <div style={{ fontSize: '0.75rem', color: '#64748b', fontFamily: 'monospace' }}>key: {s.screen_key}</div>
                       </div>
                     </div>
                   </td>
                   <td>
-                    <code style={{ background: '#f1f5f9', padding: '0.15rem 0.4rem', borderRadius: 4, fontSize: '0.82rem', color: '#2563eb' }}>
+                    <code style={{ background: 'var(--bg-card-subtle, #f1f5f9)', padding: '0.15rem 0.4rem', borderRadius: 4, fontSize: '0.82rem', color: 'var(--accent-sky, #2563eb)' }}>
                       {s.route_path}
                     </code>
                   </td>

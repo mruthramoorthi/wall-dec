@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import SortableHeader from '../../components/SortableHeader.jsx';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import { listDealers, createDealer, updateDealer, deleteDealer } from '../../api/dealer.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const DEALER_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
@@ -37,6 +39,8 @@ export default function DealerMaster() {
   const [sortDir, setSortDir]       = useState('desc');
   const [deleteUid, setDeleteUid]   = useState(null);
   const [loading, setLoading]       = useState(false);
+
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('dealer_master');
 
   const { visibleColumns, toggleColumn, resetColumns, isVisible } = useColumnVisibility(
     'dealer_master_columns',
@@ -152,31 +156,42 @@ export default function DealerMaster() {
       <h1>Dealer Master</h1>
 
       <form onSubmit={submit} className="form-grid">
-        <label>
-          Dealer Name <span style={{ color: '#ef4444' }}>*</span>
-          <input value={form.dealer_name} onChange={set('dealer_name', (v) => v.replace(/[^A-Za-z]/g, ''))} required />
-          {fieldError.dealer_name && <span className="field-error">{fieldError.dealer_name}</span>}
-        </label>
-        <label>
-          Dealer Code (5 chars) <span style={{ color: '#ef4444' }}>*</span>
-          <input value={form.dealer_code} maxLength={5} onChange={set('dealer_code')} required />
-          {fieldError.dealer_code && <span className="field-error">{fieldError.dealer_code}</span>}
-        </label>
-        <label>
-          Mobile Number <span style={{ color: '#ef4444' }}>*</span>
-          <input value={form.mobile_number} maxLength={10} onChange={set('mobile_number', (v) => v.replace(/\D/g, ''))} required />
-          {fieldError.mobile_number && <span className="field-error">{fieldError.mobile_number}</span>}
-        </label>
-        <label>
-          GSTIN (optional)
-          <input value={form.gstin} onChange={set('gstin', (v) => v.toUpperCase())} />
-          {fieldError.gstin && <span className="field-error">{fieldError.gstin}</span>}
-        </label>
-        <label>
-          City <span style={{ color: '#ef4444' }}>*</span>
-          <input value={form.city} onChange={set('city')} required />
-          {fieldError.city && <span className="field-error">{fieldError.city}</span>}
-        </label>
+        <FloatingField
+          label="Dealer Name"
+          value={form.dealer_name}
+          onChange={set('dealer_name', (v) => v.replace(/[^A-Za-z\s]/g, ''))}
+          required
+          error={fieldError.dealer_name}
+        />
+        <FloatingField
+          label="Dealer Code (5 chars)"
+          value={form.dealer_code}
+          maxLength={5}
+          onChange={set('dealer_code')}
+          required
+          error={fieldError.dealer_code}
+        />
+        <FloatingField
+          label="Mobile Number (10 Digits)"
+          value={form.mobile_number}
+          maxLength={10}
+          onChange={set('mobile_number', (v) => v.replace(/\D/g, ''))}
+          required
+          error={fieldError.mobile_number}
+        />
+        <FloatingField
+          label="GSTIN (optional)"
+          value={form.gstin}
+          onChange={set('gstin', (v) => v.toUpperCase())}
+          error={fieldError.gstin}
+        />
+        <FloatingField
+          label="City"
+          value={form.city}
+          onChange={set('city')}
+          required
+          error={fieldError.city}
+        />
         <div>
           <label style={{ display: 'block', marginBottom: '0.25rem' }}>
             State <span style={{ color: '#ef4444' }}>*</span>
@@ -194,7 +209,11 @@ export default function DealerMaster() {
           {fieldError.state && <span className="field-error">{fieldError.state}</span>}
         </div>
         <div>
-          <button type="submit" disabled={saving}>{editingUid ? 'Update' : 'Save'}</button>
+          {canEdit ? (
+            <button type="submit" disabled={saving}>{editingUid ? 'Update' : 'Save'}</button>
+          ) : (
+            <span style={{ fontSize: '0.82rem', color: '#64748b', padding: '0.5rem' }}>🔒 View Only (Editing Disabled)</span>
+          )}
           {editingUid && <button type="button" onClick={resetForm}>Cancel</button>}
         </div>
       </form>
@@ -259,22 +278,29 @@ export default function DealerMaster() {
                 {isVisible('state') && <td>{r.state}</td>}
                 {isVisible('actions') && (
                   <td className="action-cell">
-                    <button className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => editRow(r)}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                      </svg>
-                    </button>
-                    <button className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteUid(r.uid)}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                        <path d="M10 11v6"/><path d="M14 11v6"/>
-                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                      </svg>
-                    </button>
+                    {checkActionAllowed('edit', r.entry_datetime) && (
+                      <button className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => editRow(r)}>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                      </button>
+                    )}
+                    {checkActionAllowed('delete', r.entry_datetime) && (
+                      <button className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteUid(r.uid)}>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
+                          <polyline points="3 6 5 6 21 6"/>
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                          <path d="M10 11v6"/><path d="M14 11v6"/>
+                          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                        </svg>
+                      </button>
+                    )}
+                    {!checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>

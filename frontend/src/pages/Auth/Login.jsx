@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { loginUser, sendForgotPasswordOtp, verifyForgotPasswordOtp, resetPasswordWithOtp } from '../../api/auth.js';
 import PasswordInput from '../../components/PasswordInput.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 
 export default function Login({ onLoginSuccess }) {
   const navigate = useNavigate();
@@ -161,27 +162,23 @@ export default function Login({ onLoginSuccess }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-              Username or Email
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. johndoe or user@example.com"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              required
-              autoFocus
-              style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.8rem', fontSize: '0.95rem' }}
-            />
-          </div>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <FloatingField
+            label="Username or Email"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            required
+            autoFocus
+          />
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-              <label style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-                Password
-              </label>
+            <PasswordInput
+              label="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem' }}>
               <button
                 type="button"
                 onClick={() => {
@@ -205,12 +202,6 @@ export default function Login({ onLoginSuccess }) {
                 Forgot Password?
               </button>
             </div>
-            <PasswordInput
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
           </div>
 
           <button
@@ -310,20 +301,13 @@ export default function Login({ onLoginSuccess }) {
                 <p style={{ margin: '0 0 0.25rem 0', color: '#475569', fontSize: '0.86rem', lineHeight: 1.5 }}>
                   Enter your registered username or email address. We will send a 6-digit OTP to your verified email to reset your password.
                 </p>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-                    Username or Email
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. priya_billing or user@example.com"
-                    value={forgotIdentifier}
-                    onChange={(e) => setForgotIdentifier(e.target.value)}
-                    required
-                    autoFocus
-                    style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.8rem', fontSize: '0.95rem' }}
-                  />
-                </div>
+                <FloatingField
+                  label="Username or Email"
+                  value={forgotIdentifier}
+                  onChange={(e) => setForgotIdentifier(e.target.value)}
+                  required
+                  autoFocus
+                />
 
                 <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
                   <button
@@ -361,58 +345,39 @@ export default function Login({ onLoginSuccess }) {
                 </div>
               </form>
             ) : (
-              <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <p style={{ margin: '0 0 0.25rem 0', color: '#475569', fontSize: '0.86rem', lineHeight: 1.5 }}>
                   Enter the 6-digit code sent to <strong>{maskedEmail}</strong> and your new password.
                 </p>
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-                    6-Digit OTP Code
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={6}
-                    placeholder="123456"
-                    value={forgotOtp}
-                    onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ''))}
-                    required
-                    autoFocus
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '0.6rem 0.8rem',
-                      fontSize: '1.2rem',
-                      fontWeight: 800,
-                      letterSpacing: '4px',
-                      textAlign: 'center'
-                    }}
-                  />
-                </div>
+                <FloatingField
+                  label="6-Digit OTP Code"
+                  maxLength={6}
+                  value={forgotOtp}
+                  onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ''))}
+                  required
+                  autoFocus
+                  inputStyle={{
+                    fontSize: '1.2rem',
+                    fontWeight: 800,
+                    letterSpacing: '4px',
+                    textAlign: 'center'
+                  }}
+                />
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-                    New Password
-                  </label>
-                  <PasswordInput
-                    placeholder="Min 4 characters"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                  />
-                </div>
+                <PasswordInput
+                  label="New Password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-                    Confirm New Password
-                  </label>
-                  <PasswordInput
-                    placeholder="Re-enter new password"
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    required
-                  />
-                </div>
+                <PasswordInput
+                  label="Confirm New Password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  required
+                />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
                   <button

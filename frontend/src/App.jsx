@@ -1,8 +1,19 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, NavLink, Navigate, Link } from 'react-router-dom';
+import { useState, useEffect, useCallback, lazy, Suspense, useRef } from 'react';
+import { BrowserRouter, Routes, Route, NavLink, Navigate, Link, useLocation } from 'react-router-dom';
 import ProtectedRoute, { AccessRestrictedView } from './components/ProtectedRoute.jsx';
+import SearchBasisNav from './components/SearchBasisNav.jsx';
+import CommandPaletteModal from './components/CommandPaletteModal.jsx';
+import TopAppHeader from './components/TopAppHeader.jsx';
+import AppDrawerLauncher from './components/AppDrawerLauncher.jsx';
+import InternetSpeedBadge from './components/InternetSpeedBadge.jsx';
+import { useShortcut } from './hooks/useShortcut.js';
 import { getMyScreens } from './api/screen.js';
+import { getSettings } from './api/settings.js';
+import { logScreenVisit } from './api/launcher.js';
+import { applyFontFamily } from './utils/fontManager.js';
+import { applyTheme, getActiveTheme } from './utils/themeManager.js';
 import { getImageUrl } from './utils/apiConfig.js';
+import { setCurrentPageId, resolvePageIdFromPath } from './utils/pageContext';
 import './customer.css';
 
 // Public & Customer E-Commerce Pages (Lazy Loaded)
@@ -41,6 +52,11 @@ const Profile = lazy(() => import('./pages/Profile/Profile.jsx'));
 const AdminOrders = lazy(() => import('./pages/Orders/AdminOrders.jsx'));
 const AccountsReports = lazy(() => import('./pages/AccountsReports/AccountsReports.jsx'));
 const DealerPayment = lazy(() => import('./pages/DealerPayment/DealerPayment.jsx'));
+const ControlPanel = lazy(() => import('./pages/ControlPanel/ControlPanel.jsx'));
+const ProductNameMaster = lazy(() => import('./pages/ProductNameMaster/ProductNameMaster.jsx'));
+const DesignNameMaster = lazy(() => import('./pages/DesignNameMaster/DesignNameMaster.jsx'));
+const OfferMaster = lazy(() => import('./pages/OfferMaster/OfferMaster.jsx'));
+const WhatsAppControl = lazy(() => import('./pages/WhatsAppControl/WhatsAppControl.jsx'));
 
 function PageLoadingFallback() {
   return (
@@ -77,12 +93,70 @@ function PageLoadingFallback() {
   );
 }
 
+function PageTracker({ allowedScreens, currentUser }) {
+  const location = useLocation();
+  const lastPathRef = useRef(null);
+
+  useEffect(() => {
+    const path = location.pathname;
+    if (!path) return;
+
+    // Track active page ID for every route (authenticated and public)
+    const matched = allowedScreens.find((s) => s.route_path === path);
+    const resolvedId = matched ? matched.id : resolvePageIdFromPath(path);
+    if (resolvedId) {
+      setCurrentPageId(resolvedId);
+    }
+
+    if (!currentUser) return;
+    if (path === '/' || path === '/login' || path === '/register') return;
+    if (lastPathRef.current === path) return;
+    lastPathRef.current = path;
+
+    if (matched) {
+      logScreenVisit({
+        screen_key: matched.screen_key,
+        route_path: matched.route_path,
+        screen_name: matched.screen_name,
+        category: matched.category,
+        user_uid: currentUser.uid,
+        user_name: currentUser.username || `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim()
+      })
+        .then(() => {
+          window.dispatchEvent(
+            new CustomEvent('app_screen_visited', { detail: { screen_key: matched.screen_key } })
+          );
+        })
+        .catch((err) => {
+          console.warn('Could not log screen visit:', err.message);
+        });
+    }
+  }, [location.pathname, allowedScreens, currentUser]);
+
+  return null;
+}
+
 export default function App() {
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [cart, setCart] = useState(() => {
     try {
       const stored = localStorage.getItem('user_cart');
-      return stored ? JSON.parse(stored) : [];
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) return [];
+      const deduped = [];
+      const seen = new Set();
+      for (const it of parsed) {
+        if (!it || !it.uid) continue;
+        if (seen.has(it.uid)) {
+          const existing = deduped.find((d) => d.uid === it.uid);
+          if (existing) existing.quantity = (existing.quantity || 1) + (it.quantity || 1);
+        } else {
+          seen.add(it.uid);
+          deduped.push({ ...it });
+        }
+      }
+      return deduped;
     } catch {
       return [];
     }
@@ -92,12 +166,11 @@ export default function App() {
     const qty = Math.max(1, Number(quantity) || 1);
     setCart((prev) => {
       const existing = prev.find((p) => p.uid === item.uid);
-      let updated;
       if (existing) {
-        updated = prev.map((p) => (p.uid === item.uid ? { ...p, quantity: (p.quantity || 1) + qty } : p));
-      } else {
-        updated = [...prev, { ...item, quantity: qty }];
+        // Item is already in the cart; do not add duplicate item
+        return prev;
       }
+      const updated = [...prev, { ...item, quantity: qty }];
       localStorage.setItem('user_cart', JSON.stringify(updated));
       return updated;
     });
@@ -171,7 +244,78 @@ export default function App() {
       setAllowedScreens([]);
       localStorage.removeItem('cached_screens');
     }
+
+    const handlePermissionsUpdated = () => {
+      fetchAllowedScreens();
+    };
+    window.addEventListener('app_permissions_updated', handlePermissionsUpdated);
+    return () => {
+      window.removeEventListener('app_permissions_updated', handlePermissionsUpdated);
+    };
   }, [currentUser, fetchAllowedScreens]);
+
+  const [theme, setTheme] = useState(() => getActiveTheme());
+  const [launcherMode, setLauncherMode] = useState(() => {
+    try {
+      return localStorage.getItem('app_launcher_mode') || 'default';
+    } catch {
+      return 'default';
+    }
+  });
+  const [isCmdOpen, setIsCmdOpen] = useState(false);
+
+  useEffect(() => {
+    // Listen for launcher mode changes
+    const handleLauncherChange = (e) => {
+      if (e?.detail?.launcher_mode) {
+        setLauncherMode(e.detail.launcher_mode);
+        localStorage.setItem('app_launcher_mode', e.detail.launcher_mode);
+      }
+    };
+    window.addEventListener('app_launcher_mode_changed', handleLauncherChange);
+    return () => window.removeEventListener('app_launcher_mode_changed', handleLauncherChange);
+  }, []);
+
+  // Centralized keyboard shortcut bindings via shortcutManager.js
+  useShortcut('TOGGLE_COMMAND_PALETTE', () => {
+    setIsCmdOpen((prev) => !prev);
+  });
+
+  useShortcut('CLOSE_ALL_DRAWERS', () => {
+    setIsCmdOpen(false);
+  });
+
+  useEffect(() => {
+    // Listen for theme changes from ControlPanel or elsewhere
+    const handleThemeChange = (e) => {
+      if (e?.detail?.theme) {
+        setTheme(e.detail.theme);
+      }
+    };
+    window.addEventListener('app_theme_changed', handleThemeChange);
+    return () => window.removeEventListener('app_theme_changed', handleThemeChange);
+  }, []);
+
+  useEffect(() => {
+    // Sync backend font family, theme, and launcher settings on mount
+    getSettings()
+      .then((res) => {
+        if (res && res.data) {
+          if (res.data.font_family) {
+            applyFontFamily(res.data.font_family);
+          }
+          if (res.data.theme_mode) {
+            applyTheme(res.data.theme_mode);
+            setTheme(res.data.theme_mode);
+          }
+          if (res.data.launcher_mode) {
+            setLauncherMode(res.data.launcher_mode);
+            localStorage.setItem('app_launcher_mode', res.data.launcher_mode);
+          }
+        }
+      })
+      .catch((err) => console.warn('Could not sync app settings:', err.message));
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('auth_user');
@@ -189,6 +333,13 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <PageTracker allowedScreens={allowedScreens} currentUser={currentUser} />
+      <CommandPaletteModal
+        isOpen={isCmdOpen}
+        onClose={() => setIsCmdOpen(false)}
+        allowedScreens={allowedScreens}
+        currentUser={currentUser}
+      />
       <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
         {/* Public Catalog & E-Commerce Routes */}
@@ -265,14 +416,51 @@ export default function App() {
             !currentUser ? (
               <Navigate to="/login" replace />
             ) : (
-              <div className="app-shell">
-                {/* Mobile Header (Hidden on PC via mobile.css) */}
-                <header className="mobile-header">
+              <div className={`app-shell ${launcherMode === 'app_drawer' ? 'app-drawer-layout' : ''}`}>
+                {launcherMode === 'app_drawer' ? (
+                  <TopAppHeader
+                    currentUser={currentUser}
+                    theme={theme}
+                    onToggleTheme={() => {
+                      const next = theme === 'dark' ? 'light' : 'dark';
+                      setTheme(next);
+                      applyTheme(next);
+                    }}
+                    onLogout={handleLogout}
+                    onOpenSearch={() => setIsCmdOpen(true)}
+                    allowedScreens={allowedScreens}
+                  />
+                ) : (
+                  <>
+                    {/* Mobile Header (Hidden on PC via mobile.css) */}
+                    <header className="mobile-header">
                   <div className="mobile-brand">
                     <span style={{ fontSize: '1.25rem' }}>📦</span>
                     <span className="mobile-brand-title">Inventory ERP</span>
+                    <InternetSpeedBadge compact />
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setIsCmdOpen(true)}
+                      style={{
+                        background: '#334155',
+                        border: 'none',
+                        color: '#38bdf8',
+                        borderRadius: 6,
+                        padding: '0.42rem 0.6rem',
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        lineHeight: 1
+                      }}
+                      title="Quick Search (Ctrl+K)"
+                      aria-label="Quick Search Screens"
+                    >
+                      🔍
+                    </button>
                     <Link to="/profile" style={{ textDecoration: 'none' }}>
                       <div style={{
                         width: 32, height: 32, borderRadius: '50%',
@@ -310,9 +498,12 @@ export default function App() {
 
                 {/* Dynamic Navigation Sidebar (Loaded from DB) */}
                 <nav className={`app-nav ${isNavOpen ? 'mobile-nav-open' : ''}`}>
-                  <div className="app-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span>📦</span>
-                    <span>Inventory ERP</span>
+                  <div className="app-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span>📦</span>
+                      <span>Inventory ERP</span>
+                    </div>
+                    <InternetSpeedBadge compact alignRight />
                   </div>
 
                   {/* User Profile Card in Sidebar */}
@@ -375,6 +566,31 @@ export default function App() {
                     </Link>
                     <button
                       type="button"
+                      onClick={() => {
+                        const next = theme === 'dark' ? 'light' : 'dark';
+                        setTheme(next);
+                        applyTheme(next);
+                      }}
+                      title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+                      style={{
+                        background: '#334155',
+                        color: theme === 'dark' ? '#fbbf24' : '#94a3b8',
+                        border: 'none',
+                        borderRadius: 6,
+                        padding: '0.4rem 0.5rem',
+                        fontSize: '0.85rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        lineHeight: 1
+                      }}
+                    >
+                      {theme === 'dark' ? '☀️' : '🌙'}
+                    </button>
+                    <button
+                      type="button"
                       onClick={handleLogout}
                       title="Log Out"
                       style={{
@@ -399,27 +615,41 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* Dynamically loaded DB screens */}
-                  {allowedScreens.map((s) => (
-                    <NavLink
-                      key={s.route_path}
-                      to={s.route_path}
-                      onClick={() => setIsNavOpen(false)}
-                      className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
-                    >
-                      <span style={{ marginRight: '0.45rem' }}>{s.icon}</span>
-                      <span>{s.screen_name}</span>
-                    </NavLink>
-                  ))}
+                  {/* Mode-specific Launcher Rendering */}
+                  {launcherMode === 'search_basis' ? (
+                    <SearchBasisNav
+                      allowedScreens={allowedScreens}
+                      currentUser={currentUser}
+                      onNavigate={() => setIsNavOpen(false)}
+                      onOpenSettings={() => setIsNavOpen(false)}
+                    />
+                  ) : (
+                    <>
+                      {/* Default Launcher: Classic all left menus shown */}
+                      {allowedScreens.map((s) => (
+                        <NavLink
+                          key={s.route_path}
+                          to={s.route_path}
+                          onClick={() => setIsNavOpen(false)}
+                          className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+                        >
+                          <span style={{ marginRight: '0.45rem' }}>{s.icon}</span>
+                          <span>{s.screen_name}</span>
+                        </NavLink>
+                      ))}
 
-                  {allowedScreens.length === 0 && !loadingScreens && (
-                    <div style={{ padding: '1rem', color: '#94a3b8', fontSize: '0.82rem', textAlign: 'center' }}>
-                      No active screens assigned.
-                    </div>
+                      {allowedScreens.length === 0 && !loadingScreens && (
+                        <div style={{ padding: '1rem', color: '#94a3b8', fontSize: '0.82rem', textAlign: 'center' }}>
+                          No active screens assigned.
+                        </div>
+                      )}
+                    </>
                   )}
                 </nav>
+              </>
+            )}
 
-                <main className="app-main">
+            <main className={`app-main ${launcherMode === 'app_drawer' ? 'app-main-fullwidth' : ''}`}>
                   <Routes>
                     <Route path="/" element={<Navigate to="/dashboard" replace />} />
                     
@@ -624,11 +854,67 @@ export default function App() {
                         </ProtectedRoute>
                       }
                     />
+                    <Route
+                      path="/control-panel"
+                      element={
+                        <ProtectedRoute screenKey="control_panel" allowedScreens={allowedScreens} loading={loadingScreens} currentUser={currentUser}>
+                          <ControlPanel />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/product-name-master"
+                      element={
+                        <ProtectedRoute screenKey="product_name_master" allowedScreens={allowedScreens} loading={loadingScreens} currentUser={currentUser}>
+                          <ProductNameMaster />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/design-name-master"
+                      element={
+                        <ProtectedRoute screenKey="design_name_master" allowedScreens={allowedScreens} loading={loadingScreens} currentUser={currentUser}>
+                          <DesignNameMaster />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/offer-master"
+                      element={
+                        <ProtectedRoute screenKey="offer_master" allowedScreens={allowedScreens} loading={loadingScreens} currentUser={currentUser}>
+                          <OfferMaster />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/whatsapp-control"
+                      element={
+                        <ProtectedRoute screenKey="whatsapp_control" allowedScreens={allowedScreens} loading={loadingScreens} currentUser={currentUser}>
+                          <WhatsAppControl />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/whatsapp"
+                      element={<Navigate to="/whatsapp-control" replace />}
+                    />
+                    <Route
+                      path="/settings"
+                      element={<Navigate to="/control-panel" replace />}
+                    />
 
                     {/* Catch-all for any unmatched/unrelated routes */}
                     <Route path="*" element={<AccessRestrictedView />} />
                   </Routes>
                 </main>
+
+                {/* Bottom 9-Dots App Drawer Launcher */}
+                {launcherMode === 'app_drawer' && (
+                  <AppDrawerLauncher
+                    allowedScreens={allowedScreens}
+                    currentUser={currentUser}
+                  />
+                )}
               </div>
             )
           }

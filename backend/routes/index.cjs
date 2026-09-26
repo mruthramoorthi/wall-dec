@@ -25,5 +25,12 @@ router.use('/roles', require('./roleRoutes.cjs'));
 router.use('/orders', require('./orderRoutes.cjs'));
 router.use('/accounting', require('./accountingRoutes.cjs'));
 router.use('/dealer-payments', require('./dealerPaymentRoutes.cjs'));
+router.use('/settings', require('./settingsRoutes.cjs'));
+router.use('/control-panel', require('./settingsRoutes.cjs'));
+router.use('/launcher', require('./launcherRoutes.cjs'));
+router.use('/product-name', require('./productNameRoutes.cjs'));
+router.use('/design-name', require('./designNameRoutes.cjs'));
+router.use('/offers', require('./offerRoutes.cjs'));
+router.use('/whatsapp', require('./whatsappRoutes.cjs'));
 
 module.exports = router;

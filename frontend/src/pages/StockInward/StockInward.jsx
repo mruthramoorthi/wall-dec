@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import FloatingField from '../../components/FloatingField.jsx';
 import NumericInput from '../../components/NumericInput.jsx';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import SortableHeader from '../../components/SortableHeader.jsx';
@@ -6,15 +7,20 @@ import ImageMatchPicker from '../../components/ImageMatchPicker.jsx';
 import { listSizes } from '../../api/size.js';
 import { listDealers } from '../../api/dealer.js';
 import { listBanks } from '../../api/bank.js';
+import { listProductNames } from '../../api/productName.js';
+import { listDesignNames } from '../../api/designName.js';
 import { listStockInward, createStockInward, updateStockInward, deleteStockInward } from '../../api/stockInward.js';
 import { uploadNewDesignImage } from '../../api/stock.js';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
 import { generateClientUid } from '../../utils/uid.js';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const STOCK_INWARD_COLS = [
   { key: 'sno', label: 'S.No', defaultVisible: true },
   { key: 'picture', label: 'Picture', defaultVisible: true },
+  { key: 'product_name', label: 'Product Name', defaultVisible: true },
+  { key: 'design_name', label: 'Design Name', defaultVisible: true },
   { key: 'design_no', label: 'Design #', defaultVisible: true },
   { key: 'size', label: 'Size', defaultVisible: true },
   { key: 'dealer', label: 'Dealer/Opening', defaultVisible: true },
@@ -104,10 +110,20 @@ function DeleteModal({ onConfirm, onCancel }) {
 
 /* ── Main Component ───────────────────────────────────────── */
 export default function StockInward() {
+  const { canEdit, canDelete, checkActionAllowed } = usePagePermissions('stock_inward');
+
   const [sizes, setSizes]                 = useState([]);
   const [sizeCountMap, setSizeCountMap]   = useState({}); // size_uid -> inward record count
   const [dealers, setDealers]             = useState([]);
   const [banks, setBanks]                 = useState([]);
+  const [products, setProducts]           = useState([]);
+  const [designs, setDesigns]             = useState([]);
+  const [productNameUid, setProductNameUid] = useState('');
+  const productNameUidRef = useRef(productNameUid);
+  useEffect(() => {
+    productNameUidRef.current = productNameUid;
+  }, [productNameUid]);
+  const [designNameUid, setDesignNameUid]   = useState('');
   const [isOpening, setIsOpening]         = useState(false);
   const [dealerUid, setDealerUid]         = useState('');
   const [sizeUid, setSizeUid]             = useState('');
@@ -201,15 +217,17 @@ export default function StockInward() {
 
   useEffect(() => {
     (async () => {
-      const [sizeRes, dealerRes, inwardRes, bankRes] = await Promise.all([
+      const [sizeRes, dealerRes, inwardRes, bankRes, productRes] = await Promise.all([
         listSizes(1, 100),
         listDealers(1, 100),
         listStockInward(1, 9999, {}),
-        listBanks(1, 100).catch(() => ({ data: [] }))
+        listBanks(1, 100).catch(() => ({ data: [] })),
+        listProductNames(1, 100, { all: true, isActive: 1 }).catch(() => ({ data: [] }))
       ]);
       setSizes(sizeRes.data || []);
       setDealers(dealerRes.data || []);
       setBanks(bankRes.data || []);
+      setProducts(productRes.data || []);
       if (bankRes.data?.length > 0) setInputPayBankUid(bankRes.data[0].uid);
       // Build size_uid -> record count map from all inward rows
       const countMap = {};
@@ -220,6 +238,135 @@ export default function StockInward() {
       await load(1);
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── Background Master Refetchers (Safe reload without page refresh) ── */
+  const refreshProducts = async (autoSelectUid = null) => {
+    try {
+      const res = await listProductNames(1, 100, { all: true, isActive: 1 });
+      const list = res.data || [];
+      setProducts(list);
+      if (autoSelectUid) {
+        setProductNameUid(autoSelectUid);
+      }
+      return list;
+    } catch (err) {
+      console.error('Failed to refresh products:', err);
+      return [];
+    }
+  };
+
+  const refreshDesigns = async (targetProductUid = productNameUid, autoSelectDesignUid = null) => {
+    if (!targetProductUid) {
+      setDesigns([]);
+      return [];
+    }
+    try {
+      const res = await listDesignNames(1, 200, { all: true, isActive: 1, product_name_uid: targetProductUid });
+      const list = res.data || [];
+      setDesigns(list);
+      if (autoSelectDesignUid) {
+        setDesignNameUid(autoSelectDesignUid);
+      }
+      return list;
+    } catch (err) {
+      console.error('Failed to refresh designs:', err);
+      return [];
+    }
+  };
+
+  const refreshSizes = async (autoSelectUid = null) => {
+    try {
+      const res = await listSizes(1, 100);
+      const list = res.data || [];
+      setSizes(list);
+      if (autoSelectUid) {
+        setSizeUid(autoSelectUid);
+      }
+      return list;
+    } catch (err) {
+      console.error('Failed to refresh sizes:', err);
+      return [];
+    }
+  };
+
+  /* ── Load Designs for the chosen Product ── */
+  useEffect(() => {
+    if (!productNameUid) {
+      setDesigns([]);
+      return;
+    }
+    refreshDesigns(productNameUid);
+  }, [productNameUid]);
+
+  /* ── Cross-Tab Master Updates & Window Focus Listeners ── */
+  useEffect(() => {
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('erp_master_updates') : null;
+
+    const handleMasterUpdate = async (data) => {
+      if (!data) return;
+      if (data.type === 'PRODUCT_CREATED' || data.type === 'PRODUCT_UPDATED') {
+        await refreshProducts(data.uid);
+      } else if (data.type === 'DESIGN_CREATED' || data.type === 'DESIGN_UPDATED') {
+        const currentProd = productNameUidRef.current;
+        if (!currentProd || String(currentProd) !== String(data.product_uid)) {
+          setProductNameUid(data.product_uid);
+        }
+        await refreshDesigns(data.product_uid, data.uid);
+      } else if (data.type === 'SIZE_CREATED' || data.type === 'SIZE_UPDATED') {
+        await refreshSizes(data.uid);
+      }
+    };
+
+    if (bc) {
+      bc.onmessage = (e) => {
+        handleMasterUpdate(e.data);
+      };
+    }
+
+    const handleStorage = (e) => {
+      if (e.key === 'last_master_update' && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          handleMasterUpdate(parsed);
+        } catch (err) {}
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    const handleWindowFocus = () => {
+      // Whenever user switches back from the Product, Design, or Size Master tab:
+      refreshProducts();
+      refreshSizes();
+      const currentProd = productNameUidRef.current;
+      if (currentProd) {
+        refreshDesigns(currentProd);
+      }
+    };
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      if (bc) bc.close();
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, []);
+
+  const openNewProductTab = () => {
+    window.open('/product-name-master?from=stock-inward', '_blank');
+  };
+
+  const openNewDesignTab = () => {
+    const params = new URLSearchParams();
+    params.set('from', 'stock-inward');
+    if (productNameUid) {
+      params.set('product_uid', productNameUid);
+    }
+    window.open(`/design-name-master?${params.toString()}`, '_blank');
+  };
+
+  const openNewSizeTab = () => {
+    window.open('/size-master?from=stock-inward', '_blank');
+  };
 
   useEffect(() => {
     const t = setTimeout(() => load(1, { q: search }), 300);
@@ -244,6 +391,8 @@ export default function StockInward() {
   /* Add or update a staged item */
   const addOrUpdateItem = () => {
     setError(null);
+    if (!productNameUid) { setError('Product Name is strictly mandatory. Please select a product.'); return; }
+    if (!designNameUid) { setError('Design Name is strictly mandatory. Please select a design.'); return; }
     if (!sizeUid) { setError('Select a size first.'); return; }
     if (!pieces || !avgTotalRate) { setError('Enter pieces and avg total rate.'); return; }
     // Main display photo is strictly mandatory (1 image alone)
@@ -252,22 +401,31 @@ export default function StockInward() {
       return;
     }
 
-    // Duplicate guard: same image_filename + same size_uid already staged?
+    // Duplicate guard: same image_filename + same size_uid + same design_name_uid already staged?
     if (!editingStagedKey && resolvedImage.image_filename) {
       const duplicate = items.find(
-        (i) => i.image_filename === resolvedImage.image_filename && i.size_uid === sizeUid
+        (i) => i.image_filename === resolvedImage.image_filename && i.size_uid === sizeUid && i.design_name_uid === designNameUid
       );
       if (duplicate) {
         setError(
-          `This image with the same size is already staged (Design: ${duplicate.design_note || 'same design'}). ` +
-          'Edit the existing staged item to add more pieces, or choose a different size.'
+          `This item with the same design and size is already staged (${duplicate.design_name || duplicate.design_note || 'same design'}). ` +
+          'Edit the existing staged item to add more pieces, or choose a different size/design.'
         );
         return;
       }
     }
 
     const targetSize = sizes.find((s) => s.uid === sizeUid);
+    const chosenProduct = products.find((p) => p.uid === productNameUid);
+    const chosenDesign = designs.find((d) => d.uid === designNameUid);
+
     const itemData = {
+      product_name_uid: productNameUid,
+      product_name: chosenProduct?.product_name || '',
+      product_code: chosenProduct?.product_code || '',
+      design_name_uid: designNameUid,
+      design_name: chosenDesign?.design_name || '',
+      design_code: chosenDesign?.design_code || '',
       size_uid: sizeUid,
       size_label: sizeLabel(targetSize),
       pieces: Number(pieces),
@@ -278,9 +436,11 @@ export default function StockInward() {
       gallery_images: galleryImages.map(g => g.filename),
       preview_url: resolvedImage.previewUrl || (resolvedImage.image_filename ? `/images/${resolvedImage.image_filename}` : null),
       gallery_previews: galleryImages,
-      design_note: resolvedImage.isNewDesign
-        ? 'New design'
-        : (resolvedImage.design_number ? `Design #${resolvedImage.design_number}` : 'Existing design'),
+      design_note: chosenDesign?.design_name
+        ? `${chosenDesign.design_name}${chosenDesign.design_code ? ` (${chosenDesign.design_code})` : ''}`
+        : (resolvedImage.isNewDesign
+          ? 'New design'
+          : (resolvedImage.design_number ? `Design #${resolvedImage.design_number}` : 'Existing design')),
     };
 
     if (editingStagedKey) {
@@ -293,6 +453,7 @@ export default function StockInward() {
     }
 
     // Reset item input fields AND image — the image is already saved in the staged item
+    setProductNameUid(''); setDesignNameUid('');
     setSizeUid(''); setPieces(''); setAvgTotalRate(''); setSellingPricePerPiece('');
     setResolvedImage(null);
     setGalleryImages([]);
@@ -300,9 +461,19 @@ export default function StockInward() {
   };
 
   /* Edit a staged item */
-  const editStagedItem = (key) => {
+  const editStagedItem = async (key) => {
     const item = items.find((i) => i.key === key);
     if (!item) return;
+    setProductNameUid(item.product_name_uid || '');
+    if (item.product_name_uid) {
+      try {
+        const res = await listDesignNames(1, 200, { all: true, isActive: 1, product_name_uid: item.product_name_uid });
+        setDesigns(res.data || []);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    setDesignNameUid(item.design_name_uid || '');
     setSizeUid(item.size_uid);
     setPieces(String(item.pieces));
     setAvgTotalRate(String(item.avg_total_rate));
@@ -319,6 +490,7 @@ export default function StockInward() {
 
   const cancelStagedEdit = () => {
     setEditingStagedKey(null);
+    setProductNameUid(''); setDesignNameUid('');
     setSizeUid(''); setPieces(''); setAvgTotalRate(''); setSellingPricePerPiece('');
     setResolvedImage(null);
     setGalleryImages([]);
@@ -420,6 +592,8 @@ export default function StockInward() {
         const existingItem = items.find((i) => i.isExisting && i.uid === editingUid);
         if (existingItem) {
           await updateStockInward(editingUid, {
+            product_name_uid: existingItem.product_name_uid || null,
+            design_name_uid: existingItem.design_name_uid || null,
             size_uid: existingItem.size_uid,
             pieces: existingItem.pieces,
             avg_total_rate: existingItem.avg_total_rate,
@@ -431,8 +605,8 @@ export default function StockInward() {
           await createStockInward({
             is_opening: isOpening,
             dealer_uid: isOpening ? null : dealerUid,
-            items: newItems.map(({ size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images }) =>
-              ({ size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images })),
+            items: newItems.map(({ product_name_uid, design_name_uid, size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images }) =>
+              ({ product_name_uid, design_name_uid, size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images })),
             payments: validPayments,
             paid_amount: totalPaid,
             due_date: purchaseDueDate || null,
@@ -446,14 +620,15 @@ export default function StockInward() {
         await createStockInward({
           is_opening: isOpening,
           dealer_uid: isOpening ? null : dealerUid,
-          items: items.map(({ size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images }) =>
-            ({ size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images })),
+          items: items.map(({ product_name_uid, design_name_uid, size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images }) =>
+            ({ product_name_uid, design_name_uid, size_uid, pieces, avg_total_rate, selling_price_per_piece, image_filename, gallery_images })),
           payments: validPayments,
           paid_amount: totalPaid,
           due_date: purchaseDueDate || null,
           due_narration: purchaseDueNarration || null
         });
         setItems([]);
+        setProductNameUid(''); setDesignNameUid('');
         setSizeUid(''); setPieces(''); setAvgTotalRate(''); setSellingPricePerPiece('');
         setResolvedImage(null);
         setGalleryImages([]);
@@ -485,6 +660,12 @@ export default function StockInward() {
       key: generateClientUid(),
       uid: r.uid,
       isExisting: true,
+      product_name_uid: r.product_name_uid || null,
+      product_name: r.product_name || '',
+      product_code: r.product_code || '',
+      design_name_uid: r.design_name_uid || null,
+      design_name: r.design_name || '',
+      design_code: r.design_code || '',
       size_uid: r.size_uid,
       size_label: targetSize ? sizeLabel(targetSize) : `${r.width_ft} x ${r.height_ft} x ${r.thickness_mm}mm`,
       pieces: Number(r.pieces),
@@ -493,7 +674,7 @@ export default function StockInward() {
       selling_price_per_piece: r.selling_price_per_piece ? Number(r.selling_price_per_piece) : null,
       image_filename: r.image_filename,
       preview_url: r.image_filename ? `/images/${r.image_filename}` : null,
-      design_note: r.design_number ? `Design #${r.design_number}` : 'Existing design',
+      design_note: r.design_name ? `${r.design_name}${r.design_code ? ` (${r.design_code})` : ''}` : (r.design_number ? `Design #${r.design_number}` : 'Existing design'),
     };
 
     setItems([existingStagedItem]);
@@ -587,47 +768,332 @@ export default function StockInward() {
 
       <div className="card">
         <h3>{editingStagedKey ? 'Edit staged item' : 'Add item'}</h3>
-        <div className="form-row" style={{ alignItems: 'flex-end' }}>
-          <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', marginBottom: '0.25rem' }}>
-              Size <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <SearchableSelect
-              options={[...sizes]
-                .sort((a, b) => (sizeCountMap[b.uid] || 0) - (sizeCountMap[a.uid] || 0))
-                .map((s) => ({
-                  value: s.uid,
-                  label: sizeLabel(s),
-                  sublabel: sizeCountMap[s.uid] ? `${sizeCountMap[s.uid]} record${sizeCountMap[s.uid] > 1 ? 's' : ''}` : 'No records yet'
-                }))}
-              value={sizeUid}
-              onChange={(val) => setSizeUid(val)}
-              placeholder="Select size…"
-            />
+
+        {/* ── Product Name & Design Name (Mandatory) with Master Quick-Add + buttons ── */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <label style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-heading, #0f172a)', margin: 0 }}>
+                🏷️ Product Name <span style={{ color: '#ef4444' }}>* (Mandatory)</span>
+              </label>
+              <button
+                type="button"
+                onClick={openNewProductTab}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--primary, #38bdf8)',
+                  cursor: 'pointer',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.2rem',
+                  padding: 0
+                }}
+                title="Open Product Master in new tab"
+              >
+                + New Product ↗
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <SearchableSelect
+                  options={products.map((p) => ({
+                    value: p.uid,
+                    label: p.product_name,
+                    sublabel: p.product_code ? `Code: ${p.product_code}` : (p.hsn_code ? `HSN: ${p.hsn_code}` : '')
+                  }))}
+                  value={productNameUid}
+                  onChange={(val) => {
+                    setProductNameUid(val);
+                    setDesignNameUid('');
+                  }}
+                  placeholder="-- Select Product Name * --"
+                  required
+                />
+              </div>
+              <button
+                type="button"
+                onClick={openNewProductTab}
+                title="Create new Product in Product Master (opens in a new tab)"
+                className="btn btn-secondary"
+                style={{
+                  minWidth: '38px',
+                  height: '38px',
+                  padding: '0 0.75rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.25rem',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  borderRadius: '6px',
+                  border: '1px solid var(--primary, #3b82f6)',
+                  background: 'rgba(59, 130, 246, 0.1)',
+                  color: 'var(--primary, #38bdf8)',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => refreshProducts()}
+                title="Reload Product list"
+                className="btn btn-secondary"
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  padding: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.95rem',
+                  borderRadius: '6px',
+                  border: '1px solid var(--border-color, #334155)',
+                  background: 'transparent',
+                  color: 'var(--text-muted, #94a3b8)',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                🔄
+              </button>
+            </div>
           </div>
-          <label>
-            Pieces <span style={{ color: '#ef4444' }}>*</span>
-            <NumericInput value={pieces} onChange={setPieces} />
-          </label>
-          <label>
-            Avg total rate (Purchase) <span style={{ color: '#ef4444' }}>*</span>
-            <NumericInput value={avgTotalRate} onChange={setAvgTotalRate} />
-          </label>
-          <label>
-            Sales rate / piece <span style={{ color: '#64748b', fontSize: '0.82rem', fontWeight: 400 }}>(Optional)</span>
-            <NumericInput value={sellingPricePerPiece} onChange={setSellingPricePerPiece} placeholder="Enter sales rate..." />
-          </label>
+
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <label style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-heading, #0f172a)', margin: 0 }}>
+                🎨 Design Name <span style={{ color: '#ef4444' }}>* (Mandatory)</span>
+              </label>
+              <button
+                type="button"
+                onClick={openNewDesignTab}
+                disabled={!productNameUid}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: productNameUid ? 'var(--primary, #38bdf8)' : 'var(--text-muted, #64748b)',
+                  cursor: productNameUid ? 'pointer' : 'not-allowed',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.2rem',
+                  padding: 0,
+                  opacity: productNameUid ? 1 : 0.5
+                }}
+                title={productNameUid ? "Open Design Master for this product in new tab" : "Select a Product first"}
+              >
+                + New Design ↗
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <SearchableSelect
+                  options={designs.map((d) => ({
+                    value: d.uid,
+                    label: d.design_name,
+                    sublabel: [d.design_code ? `Code: ${d.design_code}` : '', d.color_tone].filter(Boolean).join(' • ')
+                  }))}
+                  value={designNameUid}
+                  onChange={(val) => setDesignNameUid(val)}
+                  placeholder={productNameUid ? (designs.length === 0 ? 'No designs yet. Click + to add' : '-- Select Design Name * --') : '← Select Product first'}
+                  disabled={!productNameUid}
+                  required
+                />
+              </div>
+              <button
+                type="button"
+                onClick={openNewDesignTab}
+                disabled={!productNameUid}
+                title={productNameUid ? "Create new Design in Design Master (opens in a new tab)" : "Select a Product first to add a Design"}
+                className="btn btn-secondary"
+                style={{
+                  minWidth: '38px',
+                  height: '38px',
+                  padding: '0 0.75rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.25rem',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  borderRadius: '6px',
+                  border: '1px solid var(--primary, #3b82f6)',
+                  background: 'rgba(59, 130, 246, 0.1)',
+                  color: 'var(--primary, #38bdf8)',
+                  cursor: productNameUid ? 'pointer' : 'not-allowed',
+                  opacity: productNameUid ? 1 : 0.45,
+                  flexShrink: 0
+                }}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => productNameUid && refreshDesigns(productNameUid)}
+                disabled={!productNameUid}
+                title="Reload Design list"
+                className="btn btn-secondary"
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  padding: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.95rem',
+                  borderRadius: '6px',
+                  border: '1px solid var(--border-color, #334155)',
+                  background: 'transparent',
+                  color: 'var(--text-muted, #94a3b8)',
+                  cursor: productNameUid ? 'pointer' : 'not-allowed',
+                  opacity: productNameUid ? 1 : 0.45,
+                  flexShrink: 0
+                }}
+              >
+                🔄
+              </button>
+            </div>
+            {productNameUid && designs.length === 0 && (
+              <div style={{ marginTop: '0.35rem', fontSize: '0.78rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <span>ℹ️ No designs exist for this product yet.</span>
+                <button
+                  type="button"
+                  onClick={openNewDesignTab}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--primary, #38bdf8)',
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    padding: 0,
+                    fontSize: '0.78rem',
+                    fontWeight: 600
+                  }}
+                >
+                  Create design now →
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="form-row" style={{ alignItems: 'flex-end' }}>
+          <div style={{ flex: '1.2 1 240px', minWidth: 220 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+              <label style={{ display: 'block', margin: 0, fontWeight: 600, fontSize: '0.85rem' }}>
+                📏 Size <span style={{ color: '#ef4444' }}>*</span>
+              </label>
+              <button
+                type="button"
+                onClick={openNewSizeTab}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--primary, #38bdf8)',
+                  cursor: 'pointer',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.2rem',
+                  padding: 0
+                }}
+                title="Open Size Master in new tab"
+              >
+                + New Size ↗
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <SearchableSelect
+                  options={[...sizes]
+                    .sort((a, b) => (sizeCountMap[b.uid] || 0) - (sizeCountMap[a.uid] || 0))
+                    .map((s) => ({
+                      value: s.uid,
+                      label: sizeLabel(s),
+                      sublabel: sizeCountMap[s.uid] ? `${sizeCountMap[s.uid]} record${sizeCountMap[s.uid] > 1 ? 's' : ''}` : 'No records yet'
+                    }))}
+                  value={sizeUid}
+                  onChange={(val) => setSizeUid(val)}
+                  placeholder="Select size…"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={openNewSizeTab}
+                title="Create new Size in Size Master (opens in a new tab)"
+                className="btn btn-secondary"
+                style={{
+                  minWidth: '38px',
+                  height: '38px',
+                  padding: '0 0.75rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.25rem',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  borderRadius: '6px',
+                  border: '1px solid var(--primary, #3b82f6)',
+                  background: 'rgba(59, 130, 246, 0.1)',
+                  color: 'var(--primary, #38bdf8)',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => refreshSizes()}
+                title="Reload Size list"
+                className="btn btn-secondary"
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  padding: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.95rem',
+                  borderRadius: '6px',
+                  border: '1px solid var(--border-color, #334155)',
+                  background: 'transparent',
+                  color: 'var(--text-muted, #94a3b8)',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                🔄
+              </button>
+            </div>
+          </div>
+          <div style={{ flex: 1 }}>
+            <NumericInput label="Pieces *" value={pieces} onChange={setPieces} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <NumericInput label="Avg total rate (Purchase) *" value={avgTotalRate} onChange={setAvgTotalRate} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <NumericInput label="Sales rate / piece (Optional)" value={sellingPricePerPiece} onChange={setSellingPricePerPiece} placeholder="Enter sales rate..." />
+          </div>
         </div>
         <div style={{ fontSize: '0.83rem', color: '#475569', marginTop: '0.5rem', marginBottom: '0.75rem' }}>
-          Purchase rate / piece: <strong style={{ color: '#0f172a' }}>{avgRatePerPiece ? `₹${inr(avgRatePerPiece)}` : '-'}</strong>
+          Purchase rate / piece: <strong style={{ color: 'var(--text-heading, #0f172a)' }}>{avgRatePerPiece ? `₹${inr(avgRatePerPiece)}` : '-'}</strong>
           &nbsp;&nbsp;|&nbsp;&nbsp;
           Sales rate / piece: <strong style={{ color: '#16a34a' }}>{sellingPricePerPiece ? `₹${inr(sellingPricePerPiece)}` : '-'}</strong>
         </div>
 
         {/* ── 1. Primary Display Image (Mandatory - 1 Image Alone) ── */}
-        <div style={{ marginTop: '1rem', border: '1px solid #cbd5e1', borderRadius: 8, padding: '1rem', background: '#fff' }}>
+        <div style={{ marginTop: '1rem', border: '1px solid var(--border-card, #cbd5e1)', borderRadius: 8, padding: '1rem', background: 'var(--bg-card)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <label style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <label style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-heading, #0f172a)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <span>⭐</span> 1. Main Display Image <span style={{ color: '#ef4444' }}>* (Mandatory — 1 Image Alone)</span>
             </label>
             {resolvedImage?.image_filename && (
@@ -646,20 +1112,20 @@ export default function StockInward() {
         </div>
 
         {/* ── 2. Additional Design Photos (Optional - Multiple Images) ── */}
-        <div style={{ marginTop: '1rem', padding: '1rem', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+        <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--bg-card-subtle, #f8fafc)', borderRadius: 8, border: '1px solid var(--border-card, #e2e8f0)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <label style={{ fontSize: '0.9rem', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <label style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-secondary, #334155)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <span>📸</span> 2. Additional Design Photos <span style={{ color: '#64748b', fontWeight: 400, fontSize: '0.8rem' }}>(Optional — Upload Multiple Photos)</span>
             </label>
             <label style={{
-              background: '#fff',
-              border: '1px solid #cbd5e1',
+              background: 'var(--bg-card, #fff)',
+              border: '1px solid var(--border-card, #cbd5e1)',
               padding: '0.4rem 0.85rem',
               borderRadius: 6,
               cursor: 'pointer',
               fontSize: '0.82rem',
               fontWeight: 700,
-              color: '#0f172a',
+              color: 'var(--text-heading, #0f172a)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
@@ -686,7 +1152,7 @@ export default function StockInward() {
           {galleryImages.length > 0 ? (
             <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
               {galleryImages.map((img, gIdx) => (
-                <div key={gIdx} style={{ position: 'relative', width: 68, height: 68, borderRadius: 6, overflow: 'hidden', border: '1px solid #cbd5e1', background: '#fff' }}>
+                <div key={gIdx} style={{ position: 'relative', width: 68, height: 68, borderRadius: 6, overflow: 'hidden', border: '1px solid var(--border-card, #cbd5e1)', background: 'var(--bg-card)' }}>
                   <img
                     src={img.previewUrl}
                     alt={`Additional photo ${gIdx + 1}`}
@@ -751,12 +1217,13 @@ export default function StockInward() {
               <tr>
                 <th style={{ width: 45, textAlign: 'right' }}>S.No</th>
                 <th style={{ width: 56 }}>Picture</th>
+                <th>Product</th>
+                <th>Design Name</th>
                 <th className="num-cell">Size</th>
                 <th className="num-cell">Pieces</th>
                 <th className="num-cell">Purchase Total</th>
                 <th className="num-cell">Purchase / pc</th>
                 <th className="num-cell">Sales / pc</th>
-                <th>Design</th>
                 <th className="actions-th">Actions</th>
               </tr>
             </thead>
@@ -799,6 +1266,14 @@ export default function StockInward() {
                       <span style={{ color: '#cbd5e1', fontSize: '0.75rem' }}>No image</span>
                     )}
                   </td>
+                  <td>
+                    <strong>{i.product_name || '—'}</strong>
+                    {i.product_code && <span style={{ marginLeft: '0.35rem', fontSize: '0.75rem', background: '#e2e8f0', padding: '0.1rem 0.35rem', borderRadius: 3 }}>{i.product_code}</span>}
+                  </td>
+                  <td>
+                    <span style={{ fontWeight: 600 }}>{i.design_name || i.design_note || '—'}</span>
+                    {i.design_code && <span style={{ marginLeft: '0.35rem', fontSize: '0.75rem', color: '#64748b' }}>({i.design_code})</span>}
+                  </td>
                   <td className="num-cell">{i.size_label}</td>
                   <td className="num-cell">{Number(i.pieces).toLocaleString('en-IN')}</td>
                   <td className="num-cell">₹{inr(i.avg_total_rate)}</td>
@@ -806,7 +1281,6 @@ export default function StockInward() {
                   <td className="num-cell" style={{ color: '#16a34a', fontWeight: 600 }}>
                     {i.selling_price_per_piece ? `₹${inr(i.selling_price_per_piece)}` : '-'}
                   </td>
-                  <td>{i.design_note}</td>
                   <td className="action-cell">
                     <button className="icon-btn edit-btn" title="Edit item" onClick={() => editStagedItem(i.key)}>
                       <IconEdit />
@@ -824,9 +1298,9 @@ export default function StockInward() {
 
       {/* ── Multi-Payment Options & Credit Terms (Dealer Purchase) ── */}
       {!isOpening && items.length > 0 && (
-        <div className="card" style={{ marginTop: '1.25rem', background: '#f8fafc', border: '1.5px solid #cbd5e1' }}>
+        <div className="card" style={{ marginTop: '1.25rem', background: 'var(--bg-card)', border: '1.5px solid var(--border-card)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
-            <h4 style={{ margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <h4 style={{ margin: 0, color: 'var(--text-heading, #0f172a)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span>💳</span> Multiple Payment Options & Settlement
             </h4>
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -834,9 +1308,9 @@ export default function StockInward() {
                 type="button"
                 onClick={setQuickFullCredit}
                 style={{
-                  background: purchasePayments.length === 0 ? '#7c3aed' : '#ffffff',
-                  color: purchasePayments.length === 0 ? '#ffffff' : '#475569',
-                  border: '1px solid #cbd5e1',
+                  background: purchasePayments.length === 0 ? 'var(--accent-purple, #7c3aed)' : 'var(--bg-card, #ffffff)',
+                  color: purchasePayments.length === 0 ? '#ffffff' : 'var(--text-secondary, #475569)',
+                  border: '1px solid var(--border-card, #cbd5e1)',
                   padding: '0.35rem 0.75rem',
                   borderRadius: 6,
                   fontWeight: 600,
@@ -850,9 +1324,9 @@ export default function StockInward() {
                 type="button"
                 onClick={setQuickFullCash}
                 style={{
-                  background: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'cash' && stagedDueAmount === 0) ? '#16a34a' : '#ffffff',
-                  color: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'cash' && stagedDueAmount === 0) ? '#ffffff' : '#475569',
-                  border: '1px solid #cbd5e1',
+                  background: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'cash' && stagedDueAmount === 0) ? 'var(--accent-emerald, #16a34a)' : 'var(--bg-card, #ffffff)',
+                  color: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'cash' && stagedDueAmount === 0) ? '#ffffff' : 'var(--text-secondary, #475569)',
+                  border: '1px solid var(--border-card, #cbd5e1)',
                   padding: '0.35rem 0.75rem',
                   borderRadius: 6,
                   fontWeight: 600,
@@ -866,9 +1340,9 @@ export default function StockInward() {
                 type="button"
                 onClick={setQuickFullBank}
                 style={{
-                  background: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'bank' && stagedDueAmount === 0) ? '#2563eb' : '#ffffff',
-                  color: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'bank' && stagedDueAmount === 0) ? '#ffffff' : '#475569',
-                  border: '1px solid #cbd5e1',
+                  background: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'bank' && stagedDueAmount === 0) ? 'var(--accent-sky, #2563eb)' : 'var(--bg-card, #ffffff)',
+                  color: (purchasePayments.length === 1 && purchasePayments[0].payment_mode === 'bank' && stagedDueAmount === 0) ? '#ffffff' : 'var(--text-secondary, #475569)',
+                  border: '1px solid var(--border-card, #cbd5e1)',
                   padding: '0.35rem 0.75rem',
                   borderRadius: 6,
                   fontWeight: 600,
@@ -882,24 +1356,24 @@ export default function StockInward() {
           </div>
 
           {/* Amount and Breakdown Summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', background: '#ffffff', padding: '1rem', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', background: 'var(--bg-card, #ffffff)', padding: '1rem', borderRadius: 8, border: '1px solid var(--border-card, #e2e8f0)', marginBottom: '1rem' }}>
             <div>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Purchase Cost</span>
-              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>₹{inr(stagedTotalAmount)}</div>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase' }}>Total Purchase Cost</span>
+              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>₹{inr(stagedTotalAmount)}</div>
             </div>
             <div>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Paid Now</span>
-              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#16a34a' }}>₹{inr(stagedPaidAmount)}</div>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase' }}>Total Paid Now</span>
+              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--accent-emerald, #16a34a)' }}>₹{inr(stagedPaidAmount)}</div>
             </div>
             <div>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Remaining Credit Due</span>
-              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: stagedDueAmount > 0 ? '#dc2626' : '#64748b' }}>₹{inr(stagedDueAmount)}</div>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase' }}>Remaining Credit Due</span>
+              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: stagedDueAmount > 0 ? '#dc2626' : 'var(--text-muted, #64748b)' }}>₹{inr(stagedDueAmount)}</div>
             </div>
           </div>
 
           {/* Add Payment Split Form */}
-          <div style={{ background: '#ffffff', padding: '0.85rem', borderRadius: 8, border: '1px solid #cbd5e1', marginBottom: '1rem' }}>
-            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ background: 'var(--bg-card, #ffffff)', padding: '0.85rem', borderRadius: 8, border: '1px solid var(--border-card, #cbd5e1)', marginBottom: '1rem' }}>
+            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-heading, #1e293b)', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>+ Add Payment Split</span>
               {stagedDueAmount > 0 && (
                 <button
@@ -949,10 +1423,8 @@ export default function StockInward() {
               )}
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                  Amount (₹)
-                </label>
-                <input
+                <FloatingField
+                  label="Amount (₹)"
                   type="number"
                   step="0.01"
                   min="0"
@@ -960,34 +1432,27 @@ export default function StockInward() {
                   value={inputPayAmount}
                   onChange={(e) => setInputPayAmount(e.target.value)}
                   placeholder="e.g. 5000"
-                  style={{ width: '100%', padding: '0.45rem 0.6rem', border: '1.5px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem' }}
                 />
               </div>
 
               {inputPayMode !== 'cash' && (
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                    Ref / UTR / Cheque #
-                  </label>
-                  <input
+                  <FloatingField
+                    label="Ref / UTR / Cheque #"
                     type="text"
                     value={inputPayRef}
                     onChange={(e) => setInputPayRef(e.target.value)}
                     placeholder="e.g. UTR998811"
-                    style={{ width: '100%', padding: '0.45rem 0.6rem', border: '1.5px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem' }}
                   />
                 </div>
               )}
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                  Payment Date
-                </label>
-                <input
+                <FloatingField
+                  label="Payment Date"
                   type="date"
                   value={inputPayDate}
                   onChange={(e) => setInputPayDate(e.target.value)}
-                  style={{ width: '100%', padding: '0.45rem 0.6rem', border: '1.5px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem' }}
                 />
               </div>
 
@@ -1009,7 +1474,7 @@ export default function StockInward() {
               <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.35rem' }}>
                 Payment Lines Added ({purchasePayments.length})
               </div>
-              <table className="data-table" style={{ background: '#ffffff' }}>
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th style={{ width: 45, textAlign: 'right' }}>S.No</th>
@@ -1032,8 +1497,8 @@ export default function StockInward() {
                           borderRadius: 4,
                           fontSize: '0.78rem',
                           fontWeight: 700,
-                          background: p.payment_mode === 'cash' ? '#dcfce7' : '#dbeafe',
-                          color: p.payment_mode === 'cash' ? '#166534' : '#1e40af'
+                          background: p.payment_mode === 'cash' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(56, 189, 248, 0.2)',
+                          color: p.payment_mode === 'cash' ? '#4ade80' : '#38bdf8'
                         }}>
                           {p.payment_mode.toUpperCase()}
                         </span>
@@ -1041,7 +1506,7 @@ export default function StockInward() {
                       <td>{p.bank_name || (p.payment_mode === 'cash' ? 'Cash Counter (1010)' : 'Direct')}</td>
                       <td>{p.ref_number || '-'}</td>
                       <td>{p.transaction_date || '-'}</td>
-                      <td className="num-cell" style={{ fontWeight: 700, color: '#16a34a' }}>₹{inr(p.amount)}</td>
+                      <td className="num-cell" style={{ fontWeight: 700, color: 'var(--accent-emerald, #16a34a)' }}>₹{inr(p.amount)}</td>
                       <td style={{ textAlign: 'center' }}>
                         <button
                           type="button"
@@ -1058,7 +1523,7 @@ export default function StockInward() {
               </table>
             </div>
           ) : (
-            <div style={{ fontSize: '0.82rem', color: '#64748b', fontStyle: 'italic', marginBottom: '1rem', background: '#ffffff', padding: '0.6rem 0.85rem', borderRadius: 6, border: '1px dashed #cbd5e1' }}>
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted, #64748b)', fontStyle: 'italic', marginBottom: '1rem', background: 'var(--bg-card-subtle, #f8fafc)', padding: '0.6rem 0.85rem', borderRadius: 6, border: '1px dashed var(--border-card, #cbd5e1)' }}>
               No upfront payments added yet. The full purchase cost (₹{inr(stagedTotalAmount)}) will be recorded as Accounts Payable (Credit Due).
             </div>
           )}
@@ -1066,29 +1531,19 @@ export default function StockInward() {
           {/* Due Date & Narration (if Due Amount > 0) */}
           {stagedDueAmount > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                  Promised Due Date (Optional)
-                </label>
-                <input
-                  type="date"
-                  value={purchaseDueDate}
-                  onChange={(e) => setPurchaseDueDate(e.target.value)}
-                  style={{ padding: '0.5rem 0.75rem', border: '1.5px solid #cbd5e1', borderRadius: 6, width: '100%', fontSize: '0.85rem' }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                  Credit Terms / Narration
-                </label>
-                <input
-                  type="text"
-                  value={purchaseDueNarration}
-                  onChange={(e) => setPurchaseDueNarration(e.target.value)}
-                  placeholder="e.g. 30 days supplier credit agreement"
-                  style={{ padding: '0.5rem 0.75rem', border: '1.5px solid #cbd5e1', borderRadius: 6, width: '100%', fontSize: '0.85rem' }}
-                />
-              </div>
+              <FloatingField
+                label="Promised Due Date (Optional)"
+                type="date"
+                value={purchaseDueDate}
+                onChange={(e) => setPurchaseDueDate(e.target.value)}
+              />
+              <FloatingField
+                label="Credit Terms / Narration"
+                type="text"
+                value={purchaseDueNarration}
+                onChange={(e) => setPurchaseDueNarration(e.target.value)}
+                placeholder="e.g. 30 days supplier credit agreement"
+              />
             </div>
           )}
         </div>
@@ -1146,6 +1601,8 @@ export default function StockInward() {
             <tr>
               {isVisible('sno') && <th style={{ width: 50, textAlign: 'right' }}>S.No</th>}
               {isVisible('picture') && <th style={{ width: 56 }}>Picture</th>}
+              {isVisible('product_name') && <SortableHeader label="Product" sortKey="product_name" currentSort={sortBy} currentDir={sortDir} onSort={handleSort} disabled={loading} />}
+              {isVisible('design_name') && <SortableHeader label="Design Name" sortKey="design_name" currentSort={sortBy} currentDir={sortDir} onSort={handleSort} disabled={loading} />}
               {isVisible('design_no') && <SortableHeader label="Design #" sortKey="design_number" currentSort={sortBy} currentDir={sortDir} onSort={handleSort} disabled={loading} />}
               {isVisible('size') && <th className="num-cell" style={{ textAlign: 'right' }}>Size</th>}
               {isVisible('dealer') && <SortableHeader label="Dealer/Opening" sortKey="dealer_name" currentSort={sortBy} currentDir={sortDir} onSort={handleSort} disabled={loading} />}
@@ -1177,6 +1634,30 @@ export default function StockInward() {
                     )}
                   </td>
                 )}
+                {isVisible('product_name') && (
+                  <td>
+                    {r.product_name ? (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                        <span>🏷️</span> {r.product_name}
+                        {r.product_code && <span style={{ fontSize: '0.72rem', background: 'var(--bg-tag, #f1f5f9)', padding: '0.1rem 0.35rem', borderRadius: 3, fontWeight: 500, color: 'var(--text-secondary, #475569)' }}>{r.product_code}</span>}
+                      </span>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted, #94a3b8)' }}>—</span>
+                    )}
+                  </td>
+                )}
+                {isVisible('design_name') && (
+                  <td>
+                    {r.design_name ? (
+                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {r.design_name}
+                        {r.design_code && <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #64748b)', marginLeft: '0.35rem' }}>({r.design_code})</span>}
+                      </span>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted, #94a3b8)' }}>—</span>
+                    )}
+                  </td>
+                )}
                 {isVisible('design_no') && <td><strong>#{r.design_number}</strong></td>}
                 {isVisible('size') && <td className="num-cell">{r.height_ft} x {r.width_ft} x {r.thickness_mm}mm</td>}
                 {isVisible('dealer') && <td>{r.is_opening ? 'Opening' : (r.dealer_name || r.dealer_uid)}</td>}
@@ -1191,12 +1672,19 @@ export default function StockInward() {
                 {isVisible('entry_date') && <td>{new Date(r.entry_datetime).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>}
                 {isVisible('actions') && (
                   <td className="action-cell">
-                    <button className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => startEdit(r)}>
-                      <IconEdit />
-                    </button>
-                    <button className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteUid(r.uid)}>
-                      <IconTrash />
-                    </button>
+                    {checkActionAllowed('edit', r.entry_datetime) && (
+                      <button className="icon-btn edit-btn" title="Edit" disabled={loading} onClick={() => startEdit(r)}>
+                        <IconEdit />
+                      </button>
+                    )}
+                    {checkActionAllowed('delete', r.entry_datetime) && (
+                      <button className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteUid(r.uid)}>
+                        <IconTrash />
+                      </button>
+                    )}
+                    {!checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>

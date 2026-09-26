@@ -4,11 +4,13 @@ import { listExpenseCategories } from '../../api/expenseCategory.js';
 import { listPaymentModes } from '../../api/paymentMode.js';
 import { listBanks } from '../../api/bank.js';
 import NumericInput from '../../components/NumericInput.jsx';
+import FloatingField from '../../components/FloatingField.jsx';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import CashDenominationModal from '../../components/CashDenominationModal.jsx';
 import ColumnVisibility, { useColumnVisibility } from '../../components/ColumnVisibility.jsx';
 import { TableContainer } from '../../components/TableLoadingOverlay.jsx';
 import { openReceiptPdf } from '../../utils/printPdf.js';
+import usePagePermissions from '../../utils/permissionManager.js';
 
 const inr = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -54,6 +56,8 @@ function IconTrash() {
 }
 
 export default function Expense() {
+  const { canEdit, canDelete, canPrint, checkActionAllowed } = usePagePermissions('expense');
+
   // Form states (Create / Edit)
   const [expenseDate, setExpenseDate]   = useState(() => new Date().toISOString().slice(0, 10));
   const [category, setCategory]         = useState('');
@@ -295,22 +299,20 @@ export default function Expense() {
       )}
 
       {/* ── Expense Entry Form Card ── */}
-      <form onSubmit={handleSave} className="form-card" style={{ marginBottom: '2rem', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <h2 style={{ fontSize: '1.05rem', margin: '0 0 1rem 0', color: '#1e293b', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+      <form onSubmit={handleSave} className="form-card" style={{ marginBottom: '2rem', background: 'var(--bg-card)', border: '1px solid var(--border-card)', borderRadius: 10, padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <h2 style={{ fontSize: '1.05rem', margin: '0 0 1rem 0', color: 'var(--text-heading, #1e293b)', borderBottom: '1px solid var(--border-card, #f1f5f9)', paddingBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
           <span>{editingUid ? '✏️ Edit Expense Record' : '➕ Record New Expense Outflow'}</span>
         </h2>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', alignItems: 'flex-start' }}>
           {/* Expense Date */}
-          <div className="form-group">
-            <label>Expense Date *</label>
-            <input
-              type="date"
-              value={expenseDate}
-              onChange={(e) => setExpenseDate(e.target.value)}
-              required
-            />
-          </div>
+          <FloatingField
+            type="date"
+            label="Expense Date"
+            value={expenseDate}
+            onChange={(e) => setExpenseDate(e.target.value)}
+            required
+          />
 
           {/* Category / Purpose */}
           <div className="form-group">
@@ -320,7 +322,7 @@ export default function Expense() {
                 href="/expense-category"
                 target="_blank"
                 rel="noreferrer"
-                style={{ fontSize: '0.74rem', color: '#2563eb', textDecoration: 'none', fontWeight: 600 }}
+                style={{ fontSize: '0.74rem', color: 'var(--accent-sky, #2563eb)', textDecoration: 'none', fontWeight: 600 }}
               >
                 + Manage Categories ↗
               </a>
@@ -336,15 +338,13 @@ export default function Expense() {
           </div>
 
           {/* Amount */}
-          <div className="form-group">
-            <label>Amount (₹) *</label>
-            <NumericInput
-              placeholder="0.00"
-              value={amount}
-              onChange={(val) => setAmount(val)}
-              style={{ fontSize: '1.05rem', fontWeight: 700, color: '#b91c1c' }}
-            />
-          </div>
+          <NumericInput
+            label="Amount (₹)"
+            value={amount}
+            onChange={(val) => setAmount(val)}
+            required
+            inputStyle={{ fontSize: '1.05rem', fontWeight: 700, color: '#ef4444' }}
+          />
 
           {/* Payment Mode */}
           <div className="form-group">
@@ -366,7 +366,7 @@ export default function Expense() {
         </div>
 
         {/* Dynamic Payment Details (Bank / Cash Denominations) */}
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '0.85rem 1rem', margin: '1rem 0' }}>
+        <div style={{ background: 'var(--bg-card-subtle, #f8fafc)', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: 8, padding: '0.85rem 1rem', margin: '1rem 0' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', alignItems: 'center' }}>
             {isBankMode && (
               <>
@@ -384,15 +384,12 @@ export default function Expense() {
                   />
                 </div>
 
-                <div className="form-group" style={{ margin: 0 }}>
-                  <label style={{ fontSize: '0.82rem' }}>Reference / UTR / Cheque No.</label>
-                  <input
-                    type="text"
-                    placeholder="Ref / Txn No."
-                    value={refNumber}
-                    onChange={(e) => setRefNumber(e.target.value)}
-                  />
-                </div>
+                <FloatingField
+                  label="Reference / UTR / Cheque No."
+                  value={refNumber}
+                  onChange={(e) => setRefNumber(e.target.value)}
+                  style={{ margin: 0 }}
+                />
               </>
             )}
 
@@ -427,16 +424,14 @@ export default function Expense() {
           </div>
 
           {/* Narration / Note */}
-          <div className="form-group" style={{ margin: '0.85rem 0 0 0' }}>
-            <label style={{ fontSize: '0.82rem' }}>Narration / Note / Remarks</label>
-            <textarea
-              rows={2}
-              placeholder="Enter any additional expense details, supplier/vendor name, receipt notes…"
-              value={narration}
-              onChange={(e) => setNarration(e.target.value)}
-              style={{ width: '100%', fontSize: '0.88rem', resize: 'vertical' }}
-            />
-          </div>
+          <FloatingField
+            isTextarea
+            rows={2}
+            label="Narration / Note / Remarks"
+            value={narration}
+            onChange={(e) => setNarration(e.target.value)}
+            style={{ margin: '0.85rem 0 0 0' }}
+          />
         </div>
 
         {/* Submit Actions */}
@@ -627,34 +622,45 @@ export default function Expense() {
                 )}
                 {isVisible('actions') && (
                   <td className="action-cell">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      title="Print 58mm Thermal Receipt PDF (Opens in new tab)"
-                      disabled={loading}
-                      onClick={() => openReceiptPdf(exp.uid, 'expense')}
-                      style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
-                    >
-                      🖨️
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn edit-btn"
-                      title="Edit Expense"
-                      disabled={loading}
-                      onClick={() => startEdit(exp)}
-                    >
-                      <IconEdit />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn delete-btn"
-                      title="Delete Expense"
-                      disabled={loading}
-                      onClick={() => setDeleteTarget(exp)}
-                    >
-                      <IconTrash />
-                    </button>
+                    {checkActionAllowed('print', exp.entry_datetime || exp.expense_date) && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Print 58mm Thermal Receipt PDF (Opens in new tab)"
+                        disabled={loading}
+                        onClick={() => openReceiptPdf(exp.uid, 'expense')}
+                        style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                      >
+                        🖨️
+                      </button>
+                    )}
+                    {checkActionAllowed('edit', exp.entry_datetime || exp.expense_date) && (
+                      <button
+                        type="button"
+                        className="icon-btn edit-btn"
+                        title="Edit Expense"
+                        disabled={loading}
+                        onClick={() => startEdit(exp)}
+                      >
+                        <IconEdit />
+                      </button>
+                    )}
+                    {checkActionAllowed('delete', exp.entry_datetime || exp.expense_date) && (
+                      <button
+                        type="button"
+                        className="icon-btn delete-btn"
+                        title="Delete Expense"
+                        disabled={loading}
+                        onClick={() => setDeleteTarget(exp)}
+                      >
+                        <IconTrash />
+                      </button>
+                    )}
+                    {!checkActionAllowed('print', exp.entry_datetime || exp.expense_date) &&
+                     !checkActionAllowed('edit', exp.entry_datetime || exp.expense_date) &&
+                     !checkActionAllowed('delete', exp.entry_datetime || exp.expense_date) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                    )}
                   </td>
                 )}
               </tr>
@@ -671,11 +677,11 @@ export default function Expense() {
 
           {total > 0 && (
             <tfoot>
-              <tr style={{ background: '#f8fafc', fontWeight: 700, borderTop: '2px solid #cbd5e1' }}>
-                <td colSpan={3} style={{ textAlign: 'right', color: '#475569', fontSize: '0.9rem' }}>
+              <tr style={{ background: 'var(--table-head-bg)', fontWeight: 700, borderTop: '2px solid var(--border-card)' }}>
+                <td colSpan={3} style={{ textAlign: 'right', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                   Total Filtered Expenses ({total} records):
                 </td>
-                <td className="num-cell" style={{ color: '#b91c1c', fontSize: '1rem', fontWeight: 900 }}>
+                <td className="num-cell" style={{ color: '#ef4444', fontSize: '1rem', fontWeight: 900 }}>
                   ₹{inr(grandTotal)}
                 </td>
                 <td colSpan={3}></td>

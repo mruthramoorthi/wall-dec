@@ -68,11 +68,12 @@ async function findByName(name, excludeUid = null) {
 async function create(data) {
   const uid = newUid();
   const category_name = (data.category_name || '').trim();
+  const pageIdVal = data.page_id ? Number(data.page_id) : 6;
 
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, category_name, entry_datetime)
-     VALUES (?, ?, NOW())`,
-    [uid, category_name]
+    `INSERT INTO ${TABLE} (uid, category_name, page_id, entry_datetime)
+     VALUES (?, ?, ?, NOW())`,
+    [uid, category_name, pageIdVal]
   );
 
   return findByUid(uid);
@@ -83,13 +84,14 @@ async function edit(uid, data) {
   if (!existing) return null;
 
   const category_name = (data.category_name || existing.category_name).trim();
+  const pageIdVal = data.page_id ? Number(data.page_id) : 6;
 
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, category_name, entry_datetime)
-       VALUES (?, ?, NOW())`,
-      [uid, category_name]
+      `INSERT INTO ${TABLE} (uid, category_name, page_id, entry_datetime)
+       VALUES (?, ?, ?, NOW())`,
+      [uid, category_name, pageIdVal]
     );
   });
 

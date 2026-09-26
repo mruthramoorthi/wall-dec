@@ -5,6 +5,7 @@ import CustomerNavbar from '../../components/CustomerNavbar.jsx';
 import CartDrawer from '../../components/CartDrawer.jsx';
 import { getImageUrl } from '../../utils/apiConfig.js';
 import { logSearchDemand } from '../../api/orders.js';
+import { getActiveOffers } from '../../api/offers.js';
 
 /* ── Helper: Render Star Rating ── */
 function StarRating({ rating = 0, size = '0.9rem', showNumber = true, totalCount = null }) {
@@ -68,8 +69,453 @@ function StarRatingPicker({ value, onChange }) {
   );
 }
 
+/* ── Helper: Calculate Best Applicable Offer For A Product & Quantity ── */
+export function calculateProductOffer(product, offers = [], quantity = 1) {
+  if (!product || !offers || !offers.length) {
+    const basePrice = Number(product?.selling_price_per_piece || 0);
+    return {
+      hasOffer: false,
+      offer: null,
+      originalPrice: basePrice,
+      discountedPrice: basePrice,
+      discountPerPiece: 0,
+      discountPercent: 0,
+      badgeText: null,
+      upcomingTier: null
+    };
+  }
+
+  const basePrice = Number(product.selling_price_per_piece || 0);
+  if (basePrice <= 0) {
+    return {
+      hasOffer: false,
+      offer: null,
+      originalPrice: 0,
+      discountedPrice: 0,
+      discountPerPiece: 0,
+      discountPercent: 0,
+      badgeText: null,
+      upcomingTier: null
+    };
+  }
+
+  let bestOffer = null;
+  let maxDiscountPerPiece = 0;
+  let bestBadge = null;
+  let bestUpcomingTier = null;
+
+  for (const offer of offers) {
+    if (!offer.is_active) continue;
+
+    // Check target scope
+    const targetType = offer.target_type;
+    let targetUids = [];
+    try {
+      targetUids = Array.isArray(offer.target_uids)
+        ? offer.target_uids
+        : (typeof offer.target_uids === 'string' ? JSON.parse(offer.target_uids || '[]') : []);
+    } catch {
+      targetUids = [];
+    }
+
+    let isMatch = false;
+    if (targetType === 'all') {
+      isMatch = true;
+    } else if (targetType === 'product') {
+      isMatch = targetUids.some((uid) => String(uid) === String(product.product_name_uid));
+    } else if (targetType === 'design') {
+      isMatch = targetUids.some((uid) => String(uid) === String(product.design_name_uid));
+    } else if (targetType === 'size') {
+      const sizeStr = `${product.width_ft}x${product.height_ft}`;
+      isMatch = targetUids.some((s) => s === sizeStr || s === product.size_name);
+    }
+
+    if (!isMatch) continue;
+
+    const minQty = Number(offer.min_qty || 1);
+    let discountPerPiece = 0;
+    let upcomingTier = null;
+
+    if (offer.discount_type === 'percentage') {
+      if (quantity >= minQty) {
+        discountPerPiece = (basePrice * Number(offer.discount_value || 0)) / 100;
+      } else {
+        upcomingTier = { min_qty: minQty, discount_text: `${offer.discount_value}% OFF` };
+      }
+    } else if (offer.discount_type === 'flat') {
+      if (quantity >= minQty) {
+        discountPerPiece = Number(offer.discount_value || 0);
+      } else {
+        upcomingTier = { min_qty: minQty, discount_text: `₹${offer.discount_value} OFF` };
+      }
+    } else if (offer.discount_type === 'tier') {
+      let tiers = [];
+      try {
+        tiers = Array.isArray(offer.tier_rules)
+          ? offer.tier_rules
+          : (typeof offer.tier_rules === 'string' ? JSON.parse(offer.tier_rules || '[]') : []);
+      } catch {
+        tiers = [];
+      }
+
+      // Sort tiers descending by min_qty
+      const sorted = [...tiers].sort((a, b) => Number(b.min_qty) - Number(a.min_qty));
+      const matchedTier = sorted.find((t) => quantity >= Number(t.min_qty));
+
+      if (matchedTier) {
+        if (matchedTier.discount_type === 'percent') {
+          discountPerPiece = (basePrice * Number(matchedTier.discount_value || 0)) / 100;
+        } else {
+          discountPerPiece = Number(matchedTier.discount_value || 0);
+        }
+      }
+
+      // Check upcoming tier
+      const ascending = [...tiers].sort((a, b) => Number(a.min_qty) - Number(b.min_qty));
+      const nextTier = ascending.find((t) => Number(t.min_qty) > quantity);
+      if (nextTier) {
+        upcomingTier = {
+          min_qty: Number(nextTier.min_qty),
+          discount_text: nextTier.discount_type === 'percent' ? `${nextTier.discount_value}% OFF` : `₹${nextTier.discount_value} OFF`
+        };
+      }
+    }
+
+    discountPerPiece = Math.min(basePrice, Math.max(0, discountPerPiece));
+
+    if (discountPerPiece > maxDiscountPerPiece) {
+      maxDiscountPerPiece = discountPerPiece;
+      bestOffer = offer;
+      bestBadge = offer.badge_text || null;
+      bestUpcomingTier = upcomingTier;
+    }
+  }
+
+  const finalDiscount = maxDiscountPerPiece;
+  const discountedPrice = Math.max(0, basePrice - finalDiscount);
+  const discountPercent = basePrice > 0 ? Math.round((finalDiscount / basePrice) * 100) : 0;
+
+  return {
+    hasOffer: finalDiscount > 0,
+    offer: bestOffer,
+    originalPrice: basePrice,
+    discountedPrice: discountedPrice,
+    discountPerPiece: finalDiscount,
+    discountPercent: discountPercent,
+    badgeText: bestBadge || (discountPercent > 0 ? `${discountPercent}% OFF` : null),
+    upcomingTier: bestUpcomingTier
+  };
+}
+
+/* ── Dynamic Left & Right Tower Offer Banners ── */
+function OfferBannerTower({ offer, position = 'left', products = [], onSelectProduct }) {
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  if (!offer) return null;
+
+  // Filter matching products for dynamic slideshow reel
+  const targetType = offer.target_type;
+  let targetUids = [];
+  try {
+    targetUids = Array.isArray(offer.target_uids)
+      ? offer.target_uids
+      : (typeof offer.target_uids === 'string' ? JSON.parse(offer.target_uids || '[]') : []);
+  } catch {
+    targetUids = [];
+  }
+
+  const matchingProducts = products.filter((p) => {
+    if (targetType === 'all') return true;
+    if (targetType === 'product') return targetUids.some((uid) => String(uid) === String(p.product_name_uid));
+    if (targetType === 'design') return targetUids.some((uid) => String(uid) === String(p.design_name_uid));
+    if (targetType === 'size') return targetUids.some((s) => s === `${p.width_ft}x${p.height_ft}`);
+    return false;
+  });
+
+  const reelProducts = matchingProducts.length > 0 ? matchingProducts : products.slice(0, 10);
+
+  const hasMediaFile = Boolean(offer.media_filename);
+  const isVideo =
+    offer.media_type === 'video' ||
+    (hasMediaFile && /\.(mp4|webm|mov)$/i.test(offer.media_filename));
+  const isGifOrImg =
+    (offer.media_type === 'image' || offer.media_type === 'gif') && hasMediaFile;
+  const isDynamicSlideshow =
+    offer.media_type === 'dynamic_slideshow' || (!hasMediaFile && !isVideo);
+
+  // Auto-cycle dynamic product reel
+  useEffect(() => {
+    if (!isDynamicSlideshow || reelProducts.length <= 1) return;
+    const interval = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % reelProducts.length);
+    }, 3200);
+    return () => clearInterval(interval);
+  }, [isDynamicSlideshow, reelProducts.length]);
+
+  const activeSlideProduct = reelProducts[slideIndex] || null;
+  const slideOriginalPrice = Number(activeSlideProduct?.selling_price_per_piece || 0);
+
+  // Calculate discount for active slide product
+  let slideDiscountedPrice = slideOriginalPrice;
+  if (offer.discount_type === 'percentage') {
+    slideDiscountedPrice = Math.max(0, slideOriginalPrice - (slideOriginalPrice * Number(offer.discount_value || 0)) / 100);
+  } else if (offer.discount_type === 'flat') {
+    slideDiscountedPrice = Math.max(0, slideOriginalPrice - Number(offer.discount_value || 0));
+  } else if (offer.discount_type === 'tier') {
+    try {
+      const tiers = Array.isArray(offer.tier_rules) ? offer.tier_rules : JSON.parse(offer.tier_rules || '[]');
+      const firstTier = tiers[0];
+      if (firstTier) {
+        slideDiscountedPrice = firstTier.discount_type === 'percent'
+          ? Math.max(0, slideOriginalPrice - (slideOriginalPrice * Number(firstTier.discount_value || 0)) / 100)
+          : Math.max(0, slideOriginalPrice - Number(firstTier.discount_value || 0));
+      }
+    } catch { }
+  }
+
+  const accent = offer.accent_color || '#ef4444';
+
+  return (
+    <div
+      className="cust-banner-tower"
+      style={{
+        border: `2px solid ${accent}`,
+        boxShadow: `0 8px 30px -4px ${accent}40`
+      }}
+    >
+      {/* Media Layer */}
+      <div className="cust-banner-media-container">
+        {isVideo ? (
+          <video
+            src={getImageUrl(offer.media_filename)}
+            autoPlay
+            loop
+            muted
+            playsInline
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : isGifOrImg ? (
+          <img
+            src={getImageUrl(offer.media_filename)}
+            alt={offer.title}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          /* Dynamic Product Slideshow Reel */
+          <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+            {reelProducts.map((p, idx) => {
+              const pImg = p.images?.[0] || p.image_filename;
+              return (
+                <div
+                  key={p.uid || idx}
+                  className={`cust-reel-slide ${idx === slideIndex ? 'active' : ''}`}
+                >
+                  {pImg ? (
+                    <img
+                      src={getImageUrl(pImg, 'medium')}
+                      alt={`Design #${p.design_number}`}
+                      className="cust-reel-img"
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        background: 'linear-gradient(135deg, #1e293b, #0f172a)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '3rem'
+                      }}
+                    >
+                      🖼️
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Top Overlay */}
+      <div className="cust-banner-top-overlay">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+          <span
+            className="cust-offer-fire-badge"
+            style={{
+              background: `linear-gradient(135deg, ${accent}, #f97316)`,
+              fontSize: '0.68rem',
+              padding: '0.2rem 0.5rem'
+            }}
+          >
+            🔥 {offer.badge_text || 'SPECIAL OFFER'}
+          </span>
+          <span style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
+            {position === 'left' ? 'Featured' : 'Trending'}
+          </span>
+        </div>
+
+        <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 900, color: '#fff', lineHeight: 1.25 }}>
+          {offer.banner_headline || offer.title}
+        </h4>
+      </div>
+
+      {/* Bottom Overlay */}
+      <div className="cust-banner-bottom-overlay">
+        {isDynamicSlideshow && activeSlideProduct && (
+          <div
+            style={{
+              background: 'rgba(15, 23, 42, 0.75)',
+              backdropFilter: 'blur(8px)',
+              borderRadius: 8,
+              padding: '0.45rem 0.6rem',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              marginBottom: '0.2rem'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem' }}>
+              <span
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  color: '#38bdf8',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                #{activeSlideProduct.design_number} {activeSlideProduct.design_name ? `• ${activeSlideProduct.design_name}` : ''}
+              </span>
+              <span style={{ fontSize: '0.68rem', color: '#94a3b8', flexShrink: 0 }}>
+                {activeSlideProduct.width_ft || 8}×{activeSlideProduct.height_ft || 4} ft
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem', marginTop: '0.2rem' }}>
+              {slideOriginalPrice > slideDiscountedPrice && (
+                <span style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: '#94a3b8' }}>
+                  ₹{slideOriginalPrice.toFixed(0)}
+                </span>
+              )}
+              <span style={{ fontSize: '1.05rem', fontWeight: 900, color: '#4ade80' }}>
+                ₹{slideDiscountedPrice.toFixed(0)}
+              </span>
+              <span style={{ fontSize: '0.65rem', color: '#cbd5e1' }}>/ sheet</span>
+            </div>
+          </div>
+        )}
+
+        <p style={{ margin: 0, fontSize: '0.72rem', color: '#cbd5e1', lineHeight: 1.3 }}>
+          {offer.banner_tagline || offer.description || 'Grab premium wall decor panels with exclusive limited-time savings!'}
+        </p>
+
+        {isDynamicSlideshow && activeSlideProduct ? (
+          <button
+            type="button"
+            onClick={() => onSelectProduct && onSelectProduct(activeSlideProduct)}
+            style={{
+              width: '100%',
+              padding: '0.45rem',
+              borderRadius: 8,
+              background: `linear-gradient(135deg, ${accent}, #ea580c)`,
+              color: '#fff',
+              border: 'none',
+              fontWeight: 800,
+              fontSize: '0.78rem',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.3rem'
+            }}
+          >
+            <span>View Design</span>
+            <span>➔</span>
+          </button>
+        ) : (
+          <div
+            style={{
+              fontSize: '0.7rem',
+              fontWeight: 800,
+              color: '#38bdf8',
+              textAlign: 'center',
+              background: 'rgba(255, 255, 255, 0.08)',
+              padding: '0.35rem',
+              borderRadius: 6
+            }}
+          >
+            ✦ Discounts applied at checkout
+          </div>
+        )}
+
+        {/* Dynamic Slideshow Dots */}
+        {isDynamicSlideshow && reelProducts.length > 1 && (
+          <div className="cust-reel-dots">
+            {reelProducts.slice(0, 8).map((_, idx) => (
+              <span
+                key={idx}
+                className={`cust-reel-dot ${idx === slideIndex ? 'active' : ''}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Top Announcement Ticker ── */
+function OfferAnnouncementTicker({ offers = [], onFilterDeals }) {
+  if (!offers || offers.length === 0) return null;
+
+  return (
+    <div className="cust-offer-ticker">
+      <span style={{ fontSize: '1rem' }}>⚡</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', overflow: 'hidden' }}>
+        <span style={{ color: '#facc15', fontWeight: 800 }}>FESTIVE SAVINGS:</span>
+        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {offers.map((o) => `${o.title} (${o.badge_text || 'Active Deal'})`).join('  •  ')}
+        </span>
+      </div>
+      {onFilterDeals && (
+        <button
+          type="button"
+          onClick={onFilterDeals}
+          style={{
+            background: 'rgba(255, 255, 255, 0.15)',
+            color: '#fff',
+            border: '1px solid rgba(255, 255, 255, 0.3)',
+            padding: '0.15rem 0.55rem',
+            borderRadius: 4,
+            fontSize: '0.72rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            marginLeft: 'auto'
+          }}
+        >
+          View Deals 🔥
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ── Product Card with Inline Quantity Stepper and Multi-Photo Carousel ── */
-function ProductCard({ product, onSelect, onAddToCart, isAdded, isFirstCard }) {
+function ProductCard({
+  product,
+  onSelect,
+  onAddToCart,
+  isAdded,
+  isFirstCard,
+  isInCart = false,
+  cartQty = 0,
+  onUpdateQuantity,
+  onOpenCart,
+  offers = []
+}) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [sheetQty, setSheetQty] = useState(1);
@@ -79,14 +525,19 @@ function ProductCard({ product, onSelect, onAddToCart, isAdded, isFirstCard }) {
     product.images && product.images.length > 0
       ? product.images
       : product.image_filename
-      ? [product.image_filename]
-      : [];
+        ? [product.image_filename]
+        : [];
   const images = rawImages.filter(Boolean);
 
   const availablePcs = Number(product.available_pcs ?? 0);
   const isSoldOut = availablePcs <= 0;
   const maxQty = isSoldOut ? 0 : Math.max(1, availablePcs);
   const price = Number(product.selling_price_per_piece || 0);
+
+  // Dynamic offer calculation based on active quantity
+  const currentQuantity = isInCart ? cartQty : sheetQty;
+  const offerCalc = calculateProductOffer(product, offers, currentQuantity);
+  const effectivePrice = offerCalc.hasOffer ? offerCalc.discountedPrice : price;
 
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
@@ -156,19 +607,38 @@ function ProductCard({ product, onSelect, onAddToCart, isAdded, isFirstCard }) {
 
   const handleQtyChange = (val) => {
     const parsed = parseInt(val, 10);
+    let nextQty = 1;
     if (isNaN(parsed) || parsed < 1) {
-      setSheetQty(1);
+      nextQty = 1;
     } else if (parsed > maxQty) {
-      setSheetQty(maxQty);
+      nextQty = maxQty;
     } else {
-      setSheetQty(parsed);
+      nextQty = parsed;
+    }
+
+    if (isInCart) {
+      if (onUpdateQuantity) onUpdateQuantity(product.uid, nextQty);
+    } else {
+      setSheetQty(nextQty);
     }
   };
 
   const handleAddClick = (e) => {
     e.stopPropagation();
     if (isSoldOut) return;
-    onAddToCart(product, sheetQty);
+    if (isInCart) {
+      if (onOpenCart) onOpenCart();
+      return;
+    }
+    const itemToAdd = {
+      ...product,
+      original_price: price,
+      selling_price_per_piece: effectivePrice,
+      offer_uid: offerCalc.hasOffer ? offerCalc.offer?.uid : null,
+      offer_badge: offerCalc.hasOffer ? offerCalc.badgeText : null,
+      discount_amount: offerCalc.hasOffer ? offerCalc.discountPerPiece : 0
+    };
+    onAddToCart(itemToAdd, sheetQty);
   };
 
   const handleNext = (e) => {
@@ -299,6 +769,48 @@ function ProductCard({ product, onSelect, onAddToCart, isAdded, isFirstCard }) {
         >
           {isSoldOut ? '🔥 SOLD OUT' : `✓ ${availablePcs} in stock`}
         </span>
+
+        {/* Top-Left In-Cart Indicator Badge */}
+        {isInCart && (
+          <span
+            style={{
+              position: 'absolute',
+              top: 40,
+              left: 10,
+              background: 'rgba(16, 185, 129, 0.95)',
+              backdropFilter: 'blur(6px)',
+              color: '#fff',
+              padding: '0.22rem 0.6rem',
+              borderRadius: 6,
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              zIndex: 2
+            }}
+          >
+            <span>🛒 {cartQty} in cart</span>
+          </span>
+        )}
+
+        {/* Top-Left Offer Badge */}
+        {offerCalc.hasOffer && offerCalc.badgeText && (
+          <span
+            className="cust-offer-fire-badge"
+            style={{
+              position: 'absolute',
+              top: isInCart ? 72 : 40,
+              left: 10,
+              zIndex: 2,
+              fontSize: '0.72rem',
+              padding: '0.2rem 0.55rem'
+            }}
+          >
+            🔥 {offerCalc.badgeText}
+          </span>
+        )}
 
         {/* Multi-Image Horizontal Slide Arrows */}
         {images.length > 1 && (
@@ -436,92 +948,230 @@ function ProductCard({ product, onSelect, onAddToCart, isAdded, isFirstCard }) {
         </div>
       </div>
 
-      {/* Card Content: Super Compact 2-Row Layout */}
-      <div style={{ padding: '0.65rem 0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1 }}>
-        {/* Row 1: Qty Stepper on Left, Per Qty Price on Right */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-          {/* Left: Qty: label + Stepper */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#475569' }}>
-              Qty :
+      {/* Card Content: Full Product Details */}
+      <div style={{ padding: '0.75rem 0.95rem', display: 'flex', flexDirection: 'column', gap: '0.55rem', flex: 1 }}>
+        {/* Product & Design Identity */}
+        <div
+          onClick={() => onSelect(product)}
+          style={{ cursor: 'pointer' }}
+          title="Click to view full specifications & photos"
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.15rem' }}>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                color: '#64748b',
+                textTransform: 'uppercase',
+                letterSpacing: '0.5px'
+              }}
+            >
+              {product.product_name || 'Wall Panel'}
             </span>
-            <div className="cust-qty-stepper-box" id={isFirstCard ? 'tour-first-qty-stepper' : undefined} style={{ margin: 0 }}>
-              <button
-                type="button"
-                className="cust-qty-btn"
-                disabled={isSoldOut || sheetQty <= 1}
-                onClick={() => handleQtyChange(sheetQty - 1)}
-                title="Decrease sheet quantity"
+            {product.design_code && (
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  background: '#f1f5f9',
+                  color: '#475569',
+                  padding: '0.1rem 0.4rem',
+                  borderRadius: 4,
+                  fontWeight: 700
+                }}
               >
-                −
-              </button>
-              <input
-                type="number"
-                min="1"
-                max={maxQty}
-                disabled={isSoldOut}
-                className="cust-qty-input"
-                value={isSoldOut ? 0 : sheetQty}
-                onChange={(e) => handleQtyChange(e.target.value)}
-              />
-              <button
-                type="button"
-                className="cust-qty-btn"
-                disabled={isSoldOut || sheetQty >= maxQty}
-                onClick={() => handleQtyChange(sheetQty + 1)}
-                title="Increase sheet quantity"
-              >
-                +
-              </button>
-            </div>
+                {product.design_code}
+              </span>
+            )}
           </div>
 
-          {/* Right: Per Qty Amount */}
-          <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 700, display: 'block', lineHeight: 1.1 }}>
-              Per Qty :
-            </span>
-            <div style={{ fontSize: '1.18rem', fontWeight: 900, color: '#0f172a', lineHeight: 1.2 }}>
-              ₹{price.toFixed(2)}
-            </div>
+          <h3
+            style={{
+              margin: 0,
+              fontSize: '1.02rem',
+              fontWeight: 800,
+              color: '#0f172a',
+              lineHeight: 1.3,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {product.design_name || `Design #${product.design_number}`}
+          </h3>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.35rem',
+              fontSize: '0.75rem',
+              color: '#64748b',
+              marginTop: '0.2rem'
+            }}
+          >
+            <span style={{ fontWeight: 700, color: '#334155' }}>#{product.design_number}</span>
+            <span>•</span>
+            <span>{product.width_ft || 8}×{product.height_ft || 4} ft</span>
+            <span>•</span>
+            <span>{product.thickness_mm || 6} mm</span>
+            {product.color_tone && (
+              <>
+                <span>•</span>
+                <span style={{ color: '#0284c7', fontWeight: 600 }}>{product.color_tone}</span>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Row 2: Add to Cart Button */}
-        <button
-          type="button"
-          id={isFirstCard ? 'tour-first-add-btn' : undefined}
-          disabled={isSoldOut}
-          onClick={handleAddClick}
+        {/* Pricing & Offer Details */}
+        <div
           style={{
-            width: '100%',
-            padding: '0.55rem',
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
             borderRadius: 8,
-            background: isSoldOut
-              ? '#94a3b8'
-              : isAdded
-              ? '#16a34a'
-              : 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-            color: '#fff',
-            border: 'none',
-            fontWeight: 800,
-            fontSize: '0.84rem',
-            cursor: isSoldOut ? 'not-allowed' : 'pointer',
+            padding: '0.5rem 0.75rem',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.35rem',
-            boxShadow: isSoldOut ? 'none' : '0 2px 6px rgba(37,99,235,0.25)',
-            transition: 'all 0.2s ease',
-            marginTop: 'auto'
+            justifyContent: 'space-between',
+            alignItems: 'center'
           }}
         >
-          {isSoldOut
-            ? '🚫 Sold Out'
-            : isAdded
-            ? '✓ Added to Cart!'
-            : `🛒 Add ${sheetQty} Sheet${sheetQty > 1 ? 's' : ''} • ₹${(price * sheetQty).toFixed(2)}`}
-        </button>
+          <div>
+            <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>
+              Rate / Sheet
+            </span>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
+              {offerCalc.hasOffer && (
+                <span style={{ fontSize: '0.82rem', color: '#94a3b8', textDecoration: 'line-through', fontWeight: 600 }}>
+                  ₹{price.toFixed(2)}
+                </span>
+              )}
+              <div
+                style={{
+                  fontSize: '1.18rem',
+                  fontWeight: 900,
+                  color: offerCalc.hasOffer ? '#dc2626' : '#0f172a',
+                  lineHeight: 1.1
+                }}
+              >
+                ₹{effectivePrice.toFixed(2)}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'right' }}>
+            {offerCalc.hasOffer && offerCalc.discountPercent > 0 ? (
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  color: '#16a34a',
+                  background: '#dcfce7',
+                  border: '1px solid #bbf7d0',
+                  padding: '0.2rem 0.5rem',
+                  borderRadius: 6,
+                  display: 'inline-block'
+                }}
+              >
+                Save ₹{offerCalc.discountPerPiece.toFixed(0)} ({offerCalc.discountPercent}%)
+              </span>
+            ) : (
+              <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                Incl. taxes
+              </span>
+            )}
+            {offerCalc.upcomingTier && (
+              <span style={{ fontSize: '0.64rem', color: '#ea580c', fontWeight: 700, display: 'block', marginTop: '2px' }}>
+                Buy {offerCalc.upcomingTier.min_qty}+ for {offerCalc.upcomingTier.discount_text}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Action Row: Stepper + Add to Cart Button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: 'auto' }}>
+          {/* Quantity Stepper */}
+          <div
+            className="cust-qty-stepper-box"
+            id={isFirstCard ? 'tour-first-qty-stepper' : undefined}
+            style={{ margin: 0, flexShrink: 0 }}
+          >
+            <button
+              type="button"
+              className="cust-qty-btn"
+              disabled={isSoldOut || (isInCart ? cartQty <= 1 : sheetQty <= 1)}
+              onClick={() => handleQtyChange((isInCart ? cartQty : sheetQty) - 1)}
+              title="Decrease quantity"
+            >
+              −
+            </button>
+            <input
+              type="number"
+              min="1"
+              max={maxQty}
+              disabled={isSoldOut}
+              className="cust-qty-input"
+              value={isSoldOut ? 0 : (isInCart ? cartQty : sheetQty)}
+              onChange={(e) => handleQtyChange(e.target.value)}
+            />
+            <button
+              type="button"
+              className="cust-qty-btn"
+              disabled={isSoldOut || (isInCart ? cartQty >= maxQty : sheetQty >= maxQty)}
+              onClick={() => handleQtyChange((isInCart ? cartQty : sheetQty) + 1)}
+              title="Increase quantity"
+            >
+              +
+            </button>
+          </div>
+
+          {/* Add to Cart / View Cart Button */}
+          <button
+            type="button"
+            id={isFirstCard ? 'tour-first-add-btn' : undefined}
+            disabled={isSoldOut}
+            onClick={handleAddClick}
+            style={{
+              flex: 1,
+              padding: '0.55rem 0.65rem',
+              borderRadius: 8,
+              background: isSoldOut
+                ? '#94a3b8'
+                : isInCart
+                  ? 'linear-gradient(135deg, #10b981, #059669)'
+                  : isAdded
+                    ? '#16a34a'
+                    : 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+              color: '#fff',
+              border: 'none',
+              fontWeight: 800,
+              fontSize: '0.82rem',
+              cursor: isSoldOut ? 'not-allowed' : 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              boxShadow: isSoldOut
+                ? 'none'
+                : isInCart
+                  ? '0 2px 8px rgba(16,185,129,0.35)'
+                  : '0 2px 6px rgba(37,99,235,0.25)',
+              transition: 'all 0.2s ease',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+            title={isSoldOut ? 'Out of stock' : isInCart ? 'Already in cart. Click to view cart.' : 'Add to cart'}
+          >
+            {isSoldOut
+              ? '🚫 Sold Out'
+              : isInCart
+                ? `✓ In Cart (${cartQty})`
+                : isAdded
+                  ? '✓ Added!'
+                  : `🛒 Add • ₹${(effectivePrice * (isInCart ? cartQty : sheetQty)).toFixed(0)}`}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -534,14 +1184,27 @@ function ProductDetailModal({
   onAddToCart,
   currentUser,
   onReviewUpdated,
-  onBuyNow
+  onBuyNow,
+  cartItem,
+  onUpdateQuantity,
+  onOpenCart,
+  offers = []
 }) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(cartItem?.quantity || 1);
   const [activeTab, setActiveTab] = useState('details');
   const [reviewsData, setReviewsData] = useState({ reviews: [], averageRating: '0.0', totalReviews: 0 });
   const [loadingReviews, setLoadingReviews] = useState(true);
   const [isAddedToast, setIsAddedToast] = useState(false);
+
+  const isInCart = Boolean(cartItem);
+  const cartQty = cartItem ? (cartItem.quantity || 1) : 0;
+
+  useEffect(() => {
+    if (cartItem?.quantity) {
+      setQuantity(cartItem.quantity);
+    }
+  }, [cartItem?.quantity]);
 
   // Review Form state
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -559,8 +1222,8 @@ function ProductDetailModal({
     product.images && product.images.length > 0
       ? product.images
       : product.image_filename
-      ? [product.image_filename]
-      : [];
+        ? [product.image_filename]
+        : [];
   const images = rawImages.filter(Boolean);
 
   const availablePcs = Number(product.available_pcs ?? 0);
@@ -627,7 +1290,7 @@ function ProductDetailModal({
   // Setup active non-passive touch & wheel gesture handling for pinch-zoom and pan
   useEffect(() => {
     const bindPinchAndPan = (el) => {
-      if (!el) return () => {};
+      if (!el) return () => { };
 
       let initialPinchDist = 0;
       let initialPinchScale = 1;
@@ -781,25 +1444,58 @@ function ProductDetailModal({
 
   const handleQtyChange = (val) => {
     const parsed = parseInt(val, 10);
+    let nextQty = 1;
     if (isNaN(parsed) || parsed < 1) {
-      setQuantity(1);
+      nextQty = 1;
     } else if (parsed > maxAllowedQty) {
-      setQuantity(maxAllowedQty);
+      nextQty = maxAllowedQty;
     } else {
-      setQuantity(parsed);
+      nextQty = parsed;
+    }
+    setQuantity(nextQty);
+
+    if (isInCart && onUpdateQuantity) {
+      onUpdateQuantity(product.uid, nextQty);
     }
   };
 
+  const price = Number(product.selling_price_per_piece || 0);
+  const offerCalc = calculateProductOffer(product, offers, quantity);
+  const effectivePrice = offerCalc.hasOffer ? offerCalc.discountedPrice : price;
+  const subtotal = effectivePrice * quantity;
+
   const handleAddWithQty = () => {
     if (isSoldOut) return;
-    onAddToCart(product, quantity);
+    if (isInCart) {
+      if (onOpenCart) onOpenCart();
+      return;
+    }
+    const itemToAdd = {
+      ...product,
+      original_price: price,
+      selling_price_per_piece: effectivePrice,
+      offer_uid: offerCalc.hasOffer ? offerCalc.offer?.uid : null,
+      offer_badge: offerCalc.hasOffer ? offerCalc.badgeText : null,
+      discount_amount: offerCalc.hasOffer ? offerCalc.discountPerPiece : 0
+    };
+    onAddToCart(itemToAdd, quantity);
     setIsAddedToast(true);
     setTimeout(() => setIsAddedToast(false), 2000);
   };
 
   const handleDirectBuy = () => {
     if (isSoldOut) return;
-    onAddToCart(product, quantity);
+    if (!isInCart) {
+      const itemToAdd = {
+        ...product,
+        original_price: price,
+        selling_price_per_piece: effectivePrice,
+        offer_uid: offerCalc.hasOffer ? offerCalc.offer?.uid : null,
+        offer_badge: offerCalc.hasOffer ? offerCalc.badgeText : null,
+        discount_amount: offerCalc.hasOffer ? offerCalc.discountPerPiece : 0
+      };
+      onAddToCart(itemToAdd, quantity);
+    }
     onClose();
     if (onBuyNow) onBuyNow();
   };
@@ -841,9 +1537,6 @@ function ProductDetailModal({
     }
   };
 
-  const price = Number(product.selling_price_per_piece || 0);
-  const subtotal = price * quantity;
-
   return (
     <div
       onClick={onClose}
@@ -863,6 +1556,7 @@ function ProductDetailModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        className="cust-modal-box"
         style={{
           background: '#fff',
           borderRadius: 18,
@@ -887,22 +1581,38 @@ function ProductDetailModal({
             background: '#f8fafc'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <span
               style={{
                 background: '#0f172a',
                 color: '#38bdf8',
-                padding: '0.25rem 0.65rem',
+                padding: '0.3rem 0.65rem',
                 borderRadius: 6,
                 fontSize: '0.82rem',
-                fontWeight: 800
+                fontWeight: 800,
+                letterSpacing: '0.5px'
               }}
             >
-              Design #{product.design_number}
+              #{product.design_number}
             </span>
-            <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a', fontWeight: 800 }}>
-              Panel Overview
-            </h2>
+            <div>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  color: '#64748b',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  display: 'block',
+                  lineHeight: 1.1
+                }}
+              >
+                {product.product_name || 'Wall Panel'}
+              </span>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a', fontWeight: 900, lineHeight: 1.25 }}>
+                {product.design_name || `Design #${product.design_number}`}
+              </h2>
+            </div>
           </div>
           <button
             type="button"
@@ -1245,30 +1955,70 @@ function ProductDetailModal({
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '1.85rem', fontWeight: 900, color: '#0f172a' }}>
-                    ₹{price.toFixed(2)}
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
+                  {offerCalc.hasOffer && (
+                    <span style={{ fontSize: '1.25rem', color: '#94a3b8', textDecoration: 'line-through', fontWeight: 600 }}>
+                      ₹{price.toFixed(2)}
+                    </span>
+                  )}
+                  <span style={{ fontSize: '1.85rem', fontWeight: 900, color: offerCalc.hasOffer ? '#dc2626' : '#0f172a' }}>
+                    ₹{effectivePrice.toFixed(2)}
                   </span>
                   <span style={{ fontSize: '0.85rem', color: '#64748b' }}>per sheet (incl. taxes)</span>
+                  {offerCalc.badgeText && (
+                    <span className="cust-offer-fire-badge" style={{ fontSize: '0.72rem', padding: '0.2rem 0.6rem' }}>
+                      🔥 {offerCalc.badgeText}
+                    </span>
+                  )}
                 </div>
+                {offerCalc.hasOffer && (
+                  <div style={{ fontSize: '0.82rem', color: '#16a34a', fontWeight: 700, marginTop: '0.2rem' }}>
+                    🎉 Special Offer: You save ₹{(offerCalc.discountPerPiece * quantity).toFixed(2)} ({offerCalc.discountPercent}% OFF)!
+                  </div>
+                )}
+                {offerCalc.upcomingTier && (
+                  <div style={{ fontSize: '0.78rem', color: '#ea580c', fontWeight: 700, marginTop: '0.35rem', background: '#fff7ed', padding: '0.35rem 0.65rem', borderRadius: 6, border: '1px solid #ffedd5' }}>
+                    💡 Tip: Increase quantity to {offerCalc.upcomingTier.min_qty}+ to unlock {offerCalc.upcomingTier.discount_text}!
+                  </div>
+                )}
               </div>
 
               {/* Specifications Card */}
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '0.85rem 1rem' }}>
-                <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.88rem', color: '#0f172a', fontWeight: 700 }}>
-                  📐 Panel Specs
+                <h4 style={{ margin: '0 0 0.65rem', fontSize: '0.88rem', color: '#0f172a', fontWeight: 800 }}>
+                  📐 Complete Product Specifications
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.65rem', fontSize: '0.82rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', fontSize: '0.82rem' }}>
                   <div>
-                    <span style={{ color: '#64748b' }}>Dimensions:</span>{' '}
-                    <strong style={{ color: '#0f172a' }}>{product.width_ft || 8} x {product.height_ft || 4} ft</strong>
+                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Product Category:</span>
+                    <strong style={{ color: '#0f172a' }}>{product.product_name || 'Wall Panel'}</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#64748b' }}>Thickness:</span>{' '}
+                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Design Name:</span>
+                    <strong style={{ color: '#0f172a' }}>{product.design_name || `Design #${product.design_number}`}</strong>
+                  </div>
+                  {product.design_code && (
+                    <div>
+                      <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Design Code:</span>
+                      <strong style={{ color: '#0f172a' }}>{product.design_code}</strong>
+                    </div>
+                  )}
+                  {product.color_tone && (
+                    <div>
+                      <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Color Tone / Finish:</span>
+                      <strong style={{ color: '#0284c7' }}>{product.color_tone}</strong>
+                    </div>
+                  )}
+                  <div>
+                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Dimensions:</span>
+                    <strong style={{ color: '#0f172a' }}>{product.width_ft || 8} × {product.height_ft || 4} ft</strong>
+                  </div>
+                  <div>
+                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Thickness:</span>
                     <strong style={{ color: '#0f172a' }}>{product.thickness_mm || 6} mm</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#64748b' }}>Warehouse Stock:</span>{' '}
+                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Available Stock:</span>
                     <strong style={{ color: isSoldOut ? '#dc2626' : '#16a34a' }}>{availablePcs} pcs</strong>
                   </div>
                 </div>
@@ -1325,15 +2075,34 @@ function ProductDetailModal({
                     style={{
                       padding: '0.75rem',
                       borderRadius: 8,
-                      background: isSoldOut ? '#94a3b8' : isAddedToast ? '#16a34a' : '#0f172a',
+                      background: isSoldOut
+                        ? '#94a3b8'
+                        : isInCart
+                          ? 'linear-gradient(135deg, #10b981, #059669)'
+                          : isAddedToast
+                            ? '#16a34a'
+                            : '#0f172a',
                       color: '#fff',
                       border: 'none',
                       fontWeight: 800,
                       fontSize: '0.88rem',
-                      cursor: isSoldOut ? 'not-allowed' : 'pointer'
+                      cursor: isSoldOut ? 'not-allowed' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.35rem',
+                      boxShadow: isInCart ? '0 2px 8px rgba(16,185,129,0.35)' : 'none',
+                      transition: 'all 0.2s ease'
                     }}
+                    title={isInCart ? 'Already in cart. Click to view cart.' : 'Add to cart'}
                   >
-                    {isSoldOut ? 'Sold Out' : isAddedToast ? '✓ Added' : `🛒 Add ${quantity} to Cart`}
+                    {isSoldOut
+                      ? 'Sold Out'
+                      : isInCart
+                        ? `✓ In Cart (${cartQty} pcs) • View Cart`
+                        : isAddedToast
+                          ? '✓ Added'
+                          : `🛒 Add ${quantity} to Cart`}
                   </button>
 
                   <button
@@ -1683,6 +2452,7 @@ export default function ProductCatalog({
 }) {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
+  const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -1697,7 +2467,17 @@ export default function ProductCatalog({
 
   useEffect(() => {
     fetchProducts();
+    fetchOffers();
   }, []);
+
+  async function fetchOffers() {
+    try {
+      const res = await getActiveOffers();
+      setOffers(res.data || []);
+    } catch (e) {
+      console.warn('Failed to load active offers:', e);
+    }
+  }
 
   async function fetchProducts() {
     setLoading(true);
@@ -1719,6 +2499,12 @@ export default function ProductCatalog({
   }
 
   const handleAdd = (item, qty = 1) => {
+    const existing = cart.find((c) => c.uid === item.uid);
+    if (existing) {
+      setToastMessage(`Design #${item.design_number} is already in your cart (${existing.quantity} sheets).`);
+      setIsCartOpen(true);
+      return;
+    }
     if (onAddToCart) {
       onAddToCart(item, qty);
       setAddedItemUid(item.uid);
@@ -1733,7 +2519,14 @@ export default function ProductCatalog({
     const sellingPrice = Number(p.selling_price_per_piece || 0);
     if (sellingPrice <= 0) return false;
 
-    const matchSearch = !search || String(p.design_number).toLowerCase().includes(search.toLowerCase());
+    const s = search.toLowerCase();
+    const matchSearch =
+      !search ||
+      String(p.design_number).toLowerCase().includes(s) ||
+      String(p.product_name || '').toLowerCase().includes(s) ||
+      String(p.design_name || '').toLowerCase().includes(s) ||
+      String(p.design_code || '').toLowerCase().includes(s) ||
+      String(p.color_tone || '').toLowerCase().includes(s);
     const matchThick = !selectedThickness || String(p.thickness_mm) === selectedThickness;
     const matchPrice = sellingPrice <= maxPrice;
 
@@ -1745,6 +2538,10 @@ export default function ProductCatalog({
     if (selectedCategory === 'thick_6') matchCategory = String(p.thickness_mm) === '6';
     if (selectedCategory === 'rated_4') matchCategory = avgRating >= 4.0;
     if (selectedCategory === 'sold_out') matchCategory = availablePcs <= 0;
+    if (selectedCategory === 'deals') {
+      const offerCheck = calculateProductOffer(p, offers, 1);
+      matchCategory = offerCheck.hasOffer;
+    }
 
     return matchSearch && matchThick && matchPrice && matchCategory;
   });
@@ -1769,11 +2566,21 @@ export default function ProductCatalog({
         searchType: 'text',
         resultsCount: filtered.length,
         userUid: currentUser?.uid || null
-      }).catch(() => {});
+      }).catch(() => { });
     }, 1500);
 
     return () => clearTimeout(timer);
   }, [search, filtered.length, currentUser]);
+
+  // Active Catalog Banners Discovery
+  const activeCatalogOffers = offers.filter((o) => o.show_in_catalog);
+  const leftOffer = activeCatalogOffers.find(
+    (o) => o.banner_position === 'left' || o.banner_position === 'both'
+  );
+  const rightOffer =
+    activeCatalogOffers.find(
+      (o) => o.banner_position === 'right' || (o.banner_position === 'both' && o.uid !== leftOffer?.uid)
+    ) || (leftOffer?.banner_position === 'both' ? leftOffer : null);
 
   return (
     <div className="customer-store-wrapper">
@@ -1784,226 +2591,327 @@ export default function ProductCatalog({
         currentUser={currentUser}
       />
 
-      <main style={{ maxWidth: 1320, width: '100%', margin: '0 auto', padding: '1rem', flex: 1 }}>
-        {/* Category Pills */}
-        <div className="cust-category-pills">
-          <button
-            type="button"
-            className={`cust-pill ${selectedCategory === 'all' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('all')}
-          >
-            🎨 All Designs ({products.length})
-          </button>
-          <button
-            type="button"
-            className={`cust-pill ${selectedCategory === 'in_stock' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('in_stock')}
-          >
-            ✓ In Stock ({products.filter((p) => Number(p.available_pcs || 0) > 0).length})
-          </button>
-          <button
-            type="button"
-            className={`cust-pill ${selectedCategory === 'thick_6' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('thick_6')}
-          >
-            💎 6mm Heavy-Duty
-          </button>
-          <button
-            type="button"
-            className={`cust-pill ${selectedCategory === 'rated_4' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('rated_4')}
-          >
-            ⭐ Top Rated (4.0+ ★)
-          </button>
-          <button
-            type="button"
-            className={`cust-pill ${selectedCategory === 'sold_out' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('sold_out')}
-          >
-            ⚠️ Sold Out
-          </button>
-        </div>
+      {/* Top Announcement Ticker */}
+      <OfferAnnouncementTicker
+        offers={offers}
+        onFilterDeals={() => setSelectedCategory('deals')}
+      />
 
-        {/* Filter Toolbar */}
-        <div className="cust-filter-bar">
-          <div style={{ flex: '2 1 200px', position: 'relative' }}>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
-              🔍 Search Design Number
-            </label>
-            <div style={{ position: 'relative' }}>
-              <input
-                type="text"
-                id="tour-search-bar"
-                placeholder="e.g. 11246"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.6rem 2.2rem 0.6rem 0.75rem',
-                  borderRadius: 8,
-                  border: '1.5px solid #cbd5e1',
-                  fontSize: '0.9rem'
-                }}
+      <main style={{ maxWidth: 1540, width: '100%', margin: '0 auto', padding: '1rem', flex: 1 }}>
+        <div className="cust-catalog-layout">
+          {/* Left Tower Offer Banner (Desktop) */}
+          {leftOffer && (
+            <aside className="cust-banner-tower-col">
+              <OfferBannerTower
+                offer={leftOffer}
+                position="left"
+                products={products}
+                onSelectProduct={(p) => setSelectedProduct(p)}
               />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
+            </aside>
+          )}
+
+          {/* Center Column: Filters & Products Grid */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {/* Mobile Offer Strip Banner (Tablets & Mobile) */}
+            {activeCatalogOffers.length > 0 && (
+              <div className="cust-mobile-offer-strip">
+                <div
                   style={{
-                    position: 'absolute',
-                    right: 8,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    color: '#94a3b8',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    fontWeight: 700
+                    background: 'linear-gradient(135deg, #1e1b4b, #0f172a)',
+                    color: '#fff',
+                    padding: '0.85rem 1rem',
+                    borderRadius: 12,
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                   }}
                 >
-                  ✕
+                  <div>
+                    <span className="cust-offer-fire-badge" style={{ fontSize: '0.65rem', padding: '0.15rem 0.45rem' }}>
+                      🔥 {activeCatalogOffers[0].badge_text || 'SPECIAL OFFER'}
+                    </span>
+                    <h4 style={{ margin: '0.25rem 0 0', fontSize: '0.92rem', fontWeight: 800 }}>
+                      {activeCatalogOffers[0].banner_headline || activeCatalogOffers[0].title}
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory('deals')}
+                    style={{
+                      background: '#ef4444',
+                      color: '#fff',
+                      border: 'none',
+                      padding: '0.4rem 0.8rem',
+                      borderRadius: 8,
+                      fontWeight: 800,
+                      fontSize: '0.78rem',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    View Deals ➔
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Category Pills */}
+            <div className="cust-category-pills">
+              <button
+                type="button"
+                className={`cust-pill ${selectedCategory === 'all' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('all')}
+              >
+                🎨 All Designs ({products.length})
+              </button>
+              <button
+                type="button"
+                className={`cust-pill ${selectedCategory === 'deals' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('deals')}
+                style={
+                  selectedCategory === 'deals'
+                    ? { background: 'linear-gradient(135deg, #ef4444, #f97316)', borderColor: '#ef4444', color: '#fff' }
+                    : { borderColor: '#fca5a5', color: '#dc2626' }
+                }
+              >
+                🔥 Deals & Offers ({products.filter((p) => calculateProductOffer(p, offers, 1).hasOffer).length})
+              </button>
+              <button
+                type="button"
+                className={`cust-pill ${selectedCategory === 'in_stock' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('in_stock')}
+              >
+                ✓ In Stock ({products.filter((p) => Number(p.available_pcs || 0) > 0).length})
+              </button>
+              <button
+                type="button"
+                className={`cust-pill ${selectedCategory === 'thick_6' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('thick_6')}
+              >
+                💎 6mm Heavy-Duty
+              </button>
+              <button
+                type="button"
+                className={`cust-pill ${selectedCategory === 'rated_4' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('rated_4')}
+              >
+                ⭐ Top Rated (4.0+ ★)
+              </button>
+              <button
+                type="button"
+                className={`cust-pill ${selectedCategory === 'sold_out' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('sold_out')}
+              >
+                ⚠️ Sold Out
+              </button>
+            </div>
+
+            {/* Filter Toolbar */}
+            <div className="cust-filter-bar">
+              <div style={{ flex: '2 1 200px', position: 'relative' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+                  🔍 Search Catalog
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type="text"
+                    id="tour-search-bar"
+                    placeholder="Search design #, product, or design name..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '0.6rem 2.2rem 0.6rem 0.75rem',
+                      borderRadius: 8,
+                      border: '1.5px solid #cbd5e1',
+                      fontSize: '0.9rem'
+                    }}
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch('')}
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        color: '#94a3b8',
+                        cursor: 'pointer',
+                        fontSize: '0.9rem',
+                        fontWeight: 700
+                      }}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ flex: '1 1 130px' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+                  Thickness
+                </label>
+                <select
+                  value={selectedThickness}
+                  onChange={(e) => setSelectedThickness(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.6rem 0.75rem',
+                    borderRadius: 8,
+                    border: '1.5px solid #cbd5e1',
+                    fontSize: '0.9rem',
+                    background: '#fff'
+                  }}
+                >
+                  <option value="">All Thicknesses</option>
+                  <option value="2">2 mm</option>
+                  <option value="3">3 mm</option>
+                  <option value="5">5 mm</option>
+                  <option value="6">6 mm</option>
+                  <option value="9">9 mm</option>
+                  <option value="12">12 mm</option>
+                  <option value="18">18 mm</option>
+                </select>
+              </div>
+
+              <div style={{ flex: '1 1 140px' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+                  Sort Results
+                </label>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.6rem 0.75rem',
+                    borderRadius: 8,
+                    border: '1.5px solid #cbd5e1',
+                    fontSize: '0.9rem',
+                    background: '#fff'
+                  }}
+                >
+                  <option value="featured">✨ Featured</option>
+                  <option value="price_low">💰 Price: Low to High</option>
+                  <option value="price_high">💎 Price: High to Low</option>
+                  <option value="rating">⭐ Highest Rated</option>
+                  <option value="design">🔢 Design Number</option>
+                </select>
+              </div>
+
+              <div style={{ flex: '2 1 180px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>Max Price</label>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#2563eb' }}>Up to ₹{maxPrice}</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max={sliderMax}
+                  step="50"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(Number(e.target.value))}
+                  style={{ width: '100%', cursor: 'pointer' }}
+                />
+              </div>
+            </div>
+
+            {/* Results Banner */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <span style={{ fontSize: '0.88rem', color: '#64748b', fontWeight: 600 }}>
+                Showing <strong>{filtered.length}</strong> designs
+              </span>
+
+              {(search || selectedThickness || selectedCategory !== 'all' || maxPrice < sliderMax) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setSelectedThickness('');
+                    setSelectedCategory('all');
+                    setMaxPrice(sliderMax);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#2563eb',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textDecoration: 'underline'
+                  }}
+                >
+                  Reset filters
                 </button>
               )}
             </div>
+
+            {/* Products Grid */}
+            {loading ? (
+              <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#64748b' }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>⏳</div>
+                <h3>Loading designs...</h3>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0' }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🔍</div>
+                <h3 style={{ margin: '0 0 0.35rem', color: '#0f172a' }}>No designs matched your filters</h3>
+                <p style={{ color: '#64748b', fontSize: '0.88rem', marginBottom: '1.25rem' }}>Try clearing your search or price filter.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setSelectedThickness('');
+                    setSelectedCategory('all');
+                    setMaxPrice(sliderMax);
+                  }}
+                  style={{ padding: '0.55rem 1.25rem', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700 }}
+                >
+                  Clear All Filters
+                </button>
+              </div>
+            ) : (
+              <div className="cust-products-grid">
+                {filtered.map((item, idx) => {
+                  const cartItem = cart.find((c) => c.uid === item.uid);
+                  return (
+                    <ProductCard
+                      key={item.uid}
+                      product={item}
+                      onSelect={(p) => setSelectedProduct(p)}
+                      onAddToCart={handleAdd}
+                      isAdded={addedItemUid === item.uid}
+                      isFirstCard={idx === 0}
+                      isInCart={Boolean(cartItem)}
+                      cartQty={cartItem ? (cartItem.quantity || 1) : 0}
+                      onUpdateQuantity={onUpdateQuantity}
+                      onOpenCart={() => setIsCartOpen(true)}
+                      offers={offers}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          <div style={{ flex: '1 1 130px' }}>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
-              Thickness
-            </label>
-            <select
-              value={selectedThickness}
-              onChange={(e) => setSelectedThickness(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.6rem 0.75rem',
-                borderRadius: 8,
-                border: '1.5px solid #cbd5e1',
-                fontSize: '0.9rem',
-                background: '#fff'
-              }}
-            >
-              <option value="">All Thicknesses</option>
-              <option value="2">2 mm</option>
-              <option value="3">3 mm</option>
-              <option value="5">5 mm</option>
-              <option value="6">6 mm</option>
-              <option value="9">9 mm</option>
-              <option value="12">12 mm</option>
-              <option value="18">18 mm</option>
-            </select>
-          </div>
-
-          <div style={{ flex: '1 1 140px' }}>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
-              Sort Results
-            </label>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.6rem 0.75rem',
-                borderRadius: 8,
-                border: '1.5px solid #cbd5e1',
-                fontSize: '0.9rem',
-                background: '#fff'
-              }}
-            >
-              <option value="featured">✨ Featured</option>
-              <option value="price_low">💰 Price: Low to High</option>
-              <option value="price_high">💎 Price: High to Low</option>
-              <option value="rating">⭐ Highest Rated</option>
-              <option value="design">🔢 Design Number</option>
-            </select>
-          </div>
-
-          <div style={{ flex: '2 1 180px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>Max Price</label>
-              <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#2563eb' }}>Up to ₹{maxPrice}</span>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max={sliderMax}
-              step="50"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
-              style={{ width: '100%', cursor: 'pointer' }}
-            />
-          </div>
-        </div>
-
-        {/* Results Banner */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <span style={{ fontSize: '0.88rem', color: '#64748b', fontWeight: 600 }}>
-            Showing <strong>{filtered.length}</strong> designs
-          </span>
-
-          {(search || selectedThickness || selectedCategory !== 'all' || maxPrice < sliderMax) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setSelectedThickness('');
-                setSelectedCategory('all');
-                setMaxPrice(sliderMax);
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#2563eb',
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                textDecoration: 'underline'
-              }}
-            >
-              Reset filters
-            </button>
+          {/* Right Tower Offer Banner (Desktop) */}
+          {rightOffer && (
+            <aside className="cust-banner-tower-col">
+              <OfferBannerTower
+                offer={rightOffer}
+                position="right"
+                products={products}
+                onSelectProduct={(p) => setSelectedProduct(p)}
+              />
+            </aside>
           )}
         </div>
-
-        {/* Products Grid */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#64748b' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>⏳</div>
-            <h3>Loading designs...</h3>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🔍</div>
-            <h3 style={{ margin: '0 0 0.35rem', color: '#0f172a' }}>No designs matched your filters</h3>
-            <p style={{ color: '#64748b', fontSize: '0.88rem', marginBottom: '1.25rem' }}>Try clearing your search or price filter.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setSelectedThickness('');
-                setSelectedCategory('all');
-                setMaxPrice(sliderMax);
-              }}
-              style={{ padding: '0.55rem 1.25rem', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700 }}
-            >
-              Clear All Filters
-            </button>
-          </div>
-        ) : (
-          <div className="cust-products-grid">
-            {filtered.map((item, idx) => (
-              <ProductCard
-                key={item.uid}
-                product={item}
-                onSelect={(p) => setSelectedProduct(p)}
-                onAddToCart={handleAdd}
-                isAdded={addedItemUid === item.uid}
-                isFirstCard={idx === 0}
-              />
-            ))}
-          </div>
-        )}
 
         {/* Modal */}
         {selectedProduct && (
@@ -2014,6 +2922,13 @@ export default function ProductCatalog({
             onAddToCart={handleAdd}
             onBuyNow={() => navigate('/checkout')}
             onReviewUpdated={fetchProducts}
+            cartItem={cart.find((c) => c.uid === selectedProduct.uid)}
+            onUpdateQuantity={onUpdateQuantity}
+            onOpenCart={() => {
+              setSelectedProduct(null);
+              setIsCartOpen(true);
+            }}
+            offers={offers}
           />
         )}
 

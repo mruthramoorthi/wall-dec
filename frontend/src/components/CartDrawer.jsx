@@ -422,9 +422,21 @@ export default function CartDrawer({
                             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f172a' }}>
                               ₹{itemTotal.toFixed(2)}
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                              ₹{itemPrice.toFixed(2)}/pc
+                            <div style={{ fontSize: '0.72rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'flex-end' }}>
+                              {item.original_price && Number(item.original_price) > itemPrice && (
+                                <span style={{ textDecoration: 'line-through', color: '#94a3b8' }}>
+                                  ₹{Number(item.original_price).toFixed(2)}
+                                </span>
+                              )}
+                              <span style={{ color: item.original_price && Number(item.original_price) > itemPrice ? '#dc2626' : '#64748b', fontWeight: item.original_price && Number(item.original_price) > itemPrice ? 700 : 400 }}>
+                                ₹{itemPrice.toFixed(2)}/pc
+                              </span>
                             </div>
+                            {item.offer_badge && (
+                              <span style={{ fontSize: '0.65rem', background: '#fee2e2', color: '#dc2626', padding: '0.08rem 0.35rem', borderRadius: 4, fontWeight: 800, display: 'inline-block', marginTop: '0.15rem' }}>
+                                🔥 {item.offer_badge}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>

@@ -14,11 +14,11 @@ export async function getPermissionsMatrix() {
   return res.json();
 }
 
-export async function savePermissionsMatrix(matrix) {
+export async function savePermissionsMatrix(matrix, detailedMatrix = null) {
   const res = await fetch(`${API}/screens/permissions`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ matrix })
+    body: JSON.stringify({ matrix, detailedMatrix })
   });
   if (!res.ok) throw new Error((await res.json()).error || 'Failed to save permissions');
   return res.json();

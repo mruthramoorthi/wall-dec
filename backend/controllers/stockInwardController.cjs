@@ -4,7 +4,7 @@ const { isNumeric, required } = require('../utils/validators.cjs');
 const { ApiError } = require('../middleware/errorHandler.cjs');
 
 function validateItem(item) {
-  const missing = required(['size_uid', 'pieces', 'avg_total_rate'], item);
+  const missing = required(['product_name_uid', 'design_name_uid', 'size_uid', 'pieces', 'avg_total_rate'], item);
   if (missing.length) throw new ApiError(400, `Item missing field(s): ${missing.join(', ')}`);
   if (!isNumeric(item.pieces)) throw new ApiError(400, 'pieces must be numeric');
   if (!isNumeric(item.avg_total_rate)) throw new ApiError(400, 'avg_total_rate must be numeric');
@@ -46,6 +46,8 @@ exports.update = async (req, res, next) => {
     const payload = {
       ...existing,
       ...req.body,
+      product_name_uid: req.body.product_name_uid || existing.product_name_uid,
+      design_name_uid: req.body.design_name_uid || existing.design_name_uid,
       size_uid: req.body.size_uid || existing.size_uid,
       pieces: req.body.pieces ?? existing.pieces,
       avg_total_rate: req.body.avg_total_rate ?? existing.avg_total_rate,

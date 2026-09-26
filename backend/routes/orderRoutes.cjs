@@ -11,6 +11,7 @@ router.get('/details/:uid', ctrl.getOrder);
 router.post('/feedback', ctrl.submitRating);
 router.get('/feedback/:stockUid', ctrl.getProductReviews);
 router.post('/report-issue', ctrl.reportIssue);
+router.post('/:uid/cancel', ctrl.cancelOrder);
 
 // Admin Endpoints
 router.get('/admin/list', ctrl.listOrdersAdmin);

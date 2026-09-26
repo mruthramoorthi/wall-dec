@@ -1,49 +1,51 @@
 """
 Image vector-search microservice (FastAPI).
 
-Single responsibility: given a captured photo, return the top-10 closest
+Single responsibility: given a captured photo/sticker design, return the top-10 closest
 matches from the configured image store, by filename. Node proxies to this
-service and never calls it from the browser directly (see docs/02-System-Design.md).
+service and never calls it from the browser directly.
 """
+
 import io
-import json
+import logging
 import os
 from pathlib import Path
 
-import imagehash
 from fastapi import FastAPI, File, UploadFile
 from PIL import Image
 
-from build_index import build_index, hash_image, IMAGE_STORE_PATH, INDEX_PATH
+from pipeline import SearchIndex, EXACT_HAMMING_THRESHOLD
+
+logger = logging.getLogger("image_search_service")
+logging.basicConfig(level=logging.INFO)
+
+IMAGE_STORE_PATH = Path(os.environ.get("IMAGE_STORE_PATH", "./image-store"))
+INDEX_DIR = Path(os.environ.get("INDEX_DIR", "."))
 
 app = FastAPI(title="Inventory ERP - Image Search Service")
-
-_index_cache: dict = {}
-_hash_cache: dict = {}
-
-
-def load_index() -> dict:
-    global _index_cache, _hash_cache
-    if INDEX_PATH.exists():
-        _index_cache = json.loads(INDEX_PATH.read_text())
-    else:
-        _index_cache = build_index()
-    _hash_cache = {fname: imagehash.hex_to_hash(h_str) for fname, h_str in _index_cache.items()}
-    return _index_cache
+search_engine = SearchIndex(index_dir=INDEX_DIR)
 
 
 @app.on_event("startup")
 def startup():
-    load_index()
+    IMAGE_STORE_PATH.mkdir(parents=True, exist_ok=True)
+    loaded = search_engine.load()
+    if not loaded:
+        logger.info("No pre-existing index found; building initial index...")
+        search_engine.build_from_directory(IMAGE_STORE_PATH)
+    else:
+        # Warm up the CLIP model in background so service is immediately healthy
+        logger.info("Index loaded. Warming up CLIP model in background...")
+        import threading
+        threading.Thread(target=search_engine._ensure_model_loaded, daemon=True).start()
+    logger.info(f"Service ready. Total indexed items: {len(search_engine.items)}")
 
 
 @app.post("/reindex")
 def reindex():
-    index = build_index()
-    global _index_cache, _hash_cache
-    _index_cache = index
-    _hash_cache = {fname: imagehash.hex_to_hash(h_str) for fname, h_str in index.items()}
-    return {"indexed": len(index)}
+    logger.info("Triggering reindex on demand...")
+    count = search_engine.build_from_directory(IMAGE_STORE_PATH)
+    return {"indexed": count}
 
 
 @app.post("/search")
@@ -52,25 +54,19 @@ async def search(file: UploadFile = File(...)):
     if not contents:
         return []
 
-    query_img = Image.open(io.BytesIO(contents)).convert("RGB")
-    query_hash = imagehash.phash(query_img)
-
-    if not _hash_cache:
-        load_index()
-
-    scored = []
-    for filename, h_obj in _hash_cache.items():
-        distance = query_hash - h_obj
-        # Convert hamming distance (0 = identical, higher = more different)
-        # into a 0-1 similarity score.
-        score = max(0.0, 1 - distance / 64)
-        if score >= 0.40:  # Return matches with 40%+ similarity so candidate cards display properly
-            scored.append({"filename": filename, "score": round(score, 4)})
-
-    scored.sort(key=lambda m: m["score"], reverse=True)
-    return scored[:10]
+    try:
+        query_img = Image.open(io.BytesIO(contents))
+        matches = search_engine.query(query_img, top_k=10, exact_threshold=EXACT_HAMMING_THRESHOLD)
+        return matches
+    except Exception as e:
+        logger.error(f"Error during image search: {e}", exc_info=True)
+        return []
 
 
 @app.get("/health")
 def health():
-    return {"ok": True, "indexed_images": len(_index_cache)}
+    return {
+        "ok": True,
+        "indexed_images": len(search_engine.items),
+        "model_loaded": search_engine.model is not None,
+    }

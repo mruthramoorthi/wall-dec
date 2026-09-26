@@ -1,6 +1,26 @@
 const pool = require('../config/db.cjs');
 const { v4: uuidv4 } = require('uuid');
 
+function formatDateYMD(val) {
+  if (!val) return new Date().toISOString().slice(0, 10);
+  if (val instanceof Date) {
+    const year = val.getFullYear();
+    const month = String(val.getMonth() + 1).padStart(2, '0');
+    const day = String(val.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, '0');
+    const day = String(parsed.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
 /**
  * Cached map of standard account codes to their database UIDs and details.
  */
@@ -92,12 +112,14 @@ async function postJournalEntry(connOrPool, {
   referenceNumber = null,
   narration = null,
   createdBy = null,
+  pageId = 18,
   items = [] // Array of { accountUid, partyType, partyUid, debitAmount, creditAmount, lineNarration }
 }) {
   const db = connOrPool || pool;
   const entryUid = uid || uuidv4();
-  const dateStr = entryDate ? String(entryDate).slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const dateStr = formatDateYMD(entryDate);
   const vNumber = entryNumber || await generateVoucherNumber(db, voucherType);
+  const pageIdVal = pageId ? Number(pageId) : 18;
 
   if (!items || items.length === 0) {
     throw new Error(`Cannot post empty journal entry ${vNumber}`);
@@ -125,8 +147,8 @@ async function postJournalEntry(connOrPool, {
   await db.query(
     `INSERT INTO journal_entries
        (uid, entry_number, voucher_type, entry_date, source_table, source_uid, reference_number,
-        total_debit, total_credit, narration, status, created_by, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, NOW())
+        total_debit, total_credit, narration, status, created_by, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, NOW())
      ON DUPLICATE KEY UPDATE
        entry_number = VALUES(entry_number),
        voucher_type = VALUES(voucher_type),
@@ -136,11 +158,12 @@ async function postJournalEntry(connOrPool, {
        total_credit = VALUES(total_credit),
        narration = VALUES(narration),
        status = 'POSTED',
+       page_id = COALESCE(VALUES(page_id), page_id),
        update_datetime = NOW(),
        delete_datetime = NULL`,
     [
       entryUid, vNumber, voucherType, dateStr, sourceTable, sourceUid,
-      referenceNumber, totalDebit, totalCredit, narration, createdBy
+      referenceNumber, totalDebit, totalCredit, narration, createdBy, pageIdVal
     ]
   );
 
@@ -159,11 +182,12 @@ async function postJournalEntry(connOrPool, {
 
     await db.query(
       `INSERT INTO journal_items
-         (uid, journal_entry_uid, account_uid, party_type, party_uid, debit_amount, credit_amount, line_narration, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+         (uid, journal_entry_uid, account_uid, party_type, party_uid, debit_amount, credit_amount, line_narration, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       [
         itemUid, entryUid, it.accountUid, it.partyType || 'NONE',
-        it.partyUid || null, dr, cr, it.lineNarration || narration
+        it.partyUid || null, dr, cr, it.lineNarration || narration,
+        pageIdVal
       ]
     );
   }
@@ -221,7 +245,8 @@ async function postSaleBillEntry(connOrPool, {
   paidAdvance = 0,
   creditBalance = 0,
   isWholesale = false,
-  createdBy = null
+  createdBy = null,
+  pageId = 13
 }) {
   const db = connOrPool || pool;
   const { codeMap } = await getAccountMap(db);
@@ -364,13 +389,14 @@ async function postSaleBillEntry(connOrPool, {
     referenceNumber: billNo,
     narration: `Sale Invoice ${billNo} - Party: ${customerName}`,
     createdBy,
+    pageId,
     items
   });
 
   // 3. Update AR Subledger if credit exists or track full invoice lifecycle
   if (customerUid) {
     const subledgerUid = uuidv4();
-    const dueDate = billDate ? String(billDate).slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const dueDate = formatDateYMD(billDate);
     const invoiceAmt = Number(netTotal);
     const settledAmt = Number(paidCash) + Number(paidBank) + Number(paidAdvance);
     const outstandingAmt = Math.max(0, Number(creditBalance));
@@ -379,17 +405,18 @@ async function postSaleBillEntry(connOrPool, {
     await db.query(
       `INSERT INTO ar_subledger
          (uid, customer_uid, bill_uid, journal_entry_uid, invoice_number, invoice_date, due_date,
-          invoice_amount, settled_amount, outstanding_amount, status, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+          invoice_amount, settled_amount, outstanding_amount, status, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
        ON DUPLICATE KEY UPDATE
          invoice_amount = VALUES(invoice_amount),
          settled_amount = VALUES(settled_amount),
          outstanding_amount = VALUES(outstanding_amount),
          status = VALUES(status),
+         page_id = COALESCE(VALUES(page_id), page_id),
          update_datetime = NOW()`,
       [
         subledgerUid, customerUid, billUid, jv.uid, billNo, dueDate, dueDate,
-        invoiceAmt, settledAmt, outstandingAmt, status
+        invoiceAmt, settledAmt, outstandingAmt, status, pageId
       ]
     );
   }
@@ -410,7 +437,8 @@ async function postCustomerAdvanceEntry(connOrPool, {
   bankUid = null,
   transactionDate = null,
   notes = null,
-  createdBy = null
+  createdBy = null,
+  pageId = 16
 }) {
   const db = connOrPool || pool;
   const { codeMap } = await getAccountMap(db);
@@ -447,6 +475,7 @@ async function postCustomerAdvanceEntry(connOrPool, {
     referenceNumber: refNo,
     narration: notes || `Customer Advance Received - ${customerName}`,
     createdBy,
+    pageId,
     items
   });
 }
@@ -465,7 +494,8 @@ async function postCreditReceiptEntry(connOrPool, {
   bankUid = null,
   receiptDate = null,
   narration = null,
-  createdBy = null
+  createdBy = null,
+  pageId = 14
 }) {
   const db = connOrPool || pool;
   const { codeMap } = await getAccountMap(db);
@@ -502,6 +532,7 @@ async function postCreditReceiptEntry(connOrPool, {
     referenceNumber: refNo,
     narration: narration || `Credit Receipt Collection from ${customerName}`,
     createdBy,
+    pageId,
     items
   });
 
@@ -527,9 +558,9 @@ async function postCreditReceiptEntry(connOrPool, {
       // Record allocation
       await db.query(
         `INSERT INTO ar_allocations
-           (uid, ar_subledger_uid, source_table, source_uid, journal_entry_uid, allocated_amount, allocation_date, narration, entry_datetime)
-         VALUES (UUID(), ?, 'credit_receipts', ?, ?, ?, ?, ?, NOW())`,
-        [subledger.uid, receiptUid, jv.uid, amt, receiptDate ? String(receiptDate).slice(0, 10) : new Date().toISOString().slice(0, 10), narration || 'Credit Receipt Settlement']
+           (uid, ar_subledger_uid, source_table, source_uid, journal_entry_uid, allocated_amount, allocation_date, narration, page_id, entry_datetime)
+         VALUES (UUID(), ?, 'credit_receipts', ?, ?, ?, ?, ?, ?, NOW())`,
+        [subledger.uid, receiptUid, jv.uid, amt, formatDateYMD(receiptDate), narration || 'Credit Receipt Settlement', pageId]
       );
     }
   }
@@ -549,7 +580,8 @@ async function postExpenseEntry(connOrPool, {
   bankUid = null,
   expenseDate = null,
   narration = null,
-  createdBy = null
+  createdBy = null,
+  pageId = 17
 }) {
   const db = connOrPool || pool;
   const { codeMap, list } = await getAccountMap(db);
@@ -590,6 +622,7 @@ async function postExpenseEntry(connOrPool, {
     referenceNumber: refNo,
     narration: narration || `Expense: ${category}`,
     createdBy,
+    pageId,
     items
   });
 }
@@ -610,7 +643,8 @@ async function postStockInwardEntry(connOrPool, {
   bankUid = null,
   payments = [],
   narration = null,
-  createdBy = null
+  createdBy = null,
+  pageId = 10
 }) {
   const db = connOrPool || pool;
   const { codeMap } = await getAccountMap(db);
@@ -678,6 +712,7 @@ async function postStockInwardEntry(connOrPool, {
     referenceNumber: refNo,
     narration: narration || `Stock Inward from ${dealerName} - Inv #${refNo}`,
     createdBy,
+    pageId,
     items
   });
 }
@@ -696,7 +731,8 @@ async function postDealerPaymentEntry(connOrPool, {
   bankUid = null,
   paymentDate = null,
   narration = null,
-  createdBy = null
+  createdBy = null,
+  pageId = 24
 }) {
   const db = connOrPool || pool;
   const { codeMap } = await getAccountMap(db);
@@ -733,6 +769,7 @@ async function postDealerPaymentEntry(connOrPool, {
     referenceNumber: refNo,
     narration: narration || `Dealer Payment to ${dealerName} - Ref #${refNo}`,
     createdBy,
+    pageId,
     items
   });
 }

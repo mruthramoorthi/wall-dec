@@ -1,6 +1,11 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 fastapi
 uvicorn[standard]
 Pillow
 ImageHash
 numpy
 python-multipart
+opencv-python-headless
+faiss-cpu
+torch
+transformers

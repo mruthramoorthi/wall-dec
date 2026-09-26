@@ -163,10 +163,12 @@ async function register(data) {
     ? String(data.role).toLowerCase()
     : 'customer';
 
+  const pageIdVal = data.page_id ? Number(data.page_id) : 2;
+
   await pool.query(
     `INSERT INTO ${USER_TABLE}
-     (uid, first_name, last_name, mobile_number, email, dob, gender, profile_picture, username, password_hash, is_email_verified, role, role_position, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'Customer', NOW())`,
+     (uid, first_name, last_name, mobile_number, email, dob, gender, profile_picture, username, password_hash, is_email_verified, role, role_position, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'Customer', ?, NOW())`,
     [
       userUid,
       first_name.trim(),
@@ -178,7 +180,8 @@ async function register(data) {
       profile_picture || null,
       cleanUsername,
       password_hash,
-      assignedRole
+      assignedRole,
+      pageIdVal
     ]
   );
 

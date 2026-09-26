@@ -77,7 +77,7 @@ async function listChartOfAccounts({ type = '', typeId = '', groupUid = '', sear
       coa.group_uid,
       ag.group_code,
       ag.group_name,
-      coa.account_type,
+      atm.type_code AS account_type,
       coa.normal_balance,
       coa.is_reconcilable,
       coa.party_type,

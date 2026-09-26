@@ -9,6 +9,8 @@ import {
   getDemandTrends
 } from '../../api/orders.js';
 import { getImageUrl } from '../../utils/apiConfig.js';
+import { openReceiptPdf } from '../../utils/printPdf.js';
+import FloatingField from '../../components/FloatingField.jsx';
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
@@ -171,10 +173,18 @@ export default function AdminOrders() {
     }
   };
 
-  // ── Revert Order ──
-  const handleOpenRevertModal = (order) => {
+  // ── Revert / Status Change Order ──
+  const handleOpenRevertModal = (order, defaultTarget = null) => {
     setRevertModalOrder(order);
-    setRevertTargetStatus(order.status === 'Delivered' || order.status === 'Closed' ? 'Shipped' : 'Confirmed');
+    if (defaultTarget) {
+      setRevertTargetStatus(defaultTarget);
+    } else if (order.status === 'Delivered' || order.status === 'Closed') {
+      setRevertTargetStatus('Shipped');
+    } else if (order.status === 'Cancelled') {
+      setRevertTargetStatus('Pending');
+    } else {
+      setRevertTargetStatus('Confirmed');
+    }
     setRevertReason('');
   };
 
@@ -292,7 +302,8 @@ export default function AdminOrders() {
             { id: 'Pending', label: '⏳ 1. New Orders' },
             { id: 'Confirmed', label: '📋 2. Confirmed / Packing' },
             { id: 'Shipped', label: '🚚 3. In Transit (Parcel)' },
-            { id: 'Closed', label: '✓ 4. Delivered / Closed' }
+            { id: 'Closed', label: '✓ 4. Delivered / Closed' },
+            { id: 'Cancelled', label: '✕ 5. Cancelled' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -334,7 +345,7 @@ export default function AdminOrders() {
       </div>
 
       {/* Orders Table */}
-      <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+      <div style={{ background: 'var(--bg-card)', borderRadius: 12, border: '1px solid var(--border-card)', overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
         {loading ? (
           <div style={{ padding: '3.5rem', textAlign: 'center', color: '#64748b' }}>
             <span style={{ fontSize: '2rem', display: 'block', marginBottom: '0.5rem' }}>⏳</span>
@@ -347,9 +358,9 @@ export default function AdminOrders() {
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+            <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '2px solid #e2e8f0', color: '#475569' }}>
+                <tr style={{ background: 'var(--table-head-bg)', textAlign: 'left', borderBottom: '2px solid var(--table-border)', color: 'var(--text-secondary)' }}>
                   <th style={{ padding: '0.9rem 1rem' }}>Order Number</th>
                   <th style={{ padding: '0.9rem 1rem' }}>Customer & Contact</th>
                   <th style={{ padding: '0.9rem 1rem' }}>Designs & Items</th>
@@ -440,6 +451,11 @@ export default function AdminOrders() {
                         }}>
                           {badge.label}
                         </span>
+                        {o.status === 'Cancelled' && o.cancellation_reason && (
+                          <div style={{ fontSize: '0.74rem', color: '#be123c', marginTop: '0.35rem', maxWidth: 200, lineHeight: 1.3 }}>
+                            <strong>Reason:</strong> {o.cancellation_reason}
+                          </div>
+                        )}
                       </td>
 
                       {/* Parcel Tracking */}
@@ -487,6 +503,22 @@ export default function AdminOrders() {
                               <span>✓</span> Confirm Qty & Pay
                             </button>
                             <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Stock & Payment verify</span>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenRevertModal(o, 'Cancelled')}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#e11d48',
+                                fontSize: '0.75rem',
+                                cursor: 'pointer',
+                                textDecoration: 'underline',
+                                marginTop: '0.2rem'
+                              }}
+                              title="Cancel or reject this pending order"
+                            >
+                              ✕ Cancel Order
+                            </button>
                           </div>
                         )}
 
@@ -563,6 +595,29 @@ export default function AdminOrders() {
                             <div style={{ color: '#166534', fontWeight: 800, fontSize: '0.84rem' }}>
                               ✓ Closed / Delivered
                             </div>
+                            {o.bill_uid && (
+                              <button
+                                type="button"
+                                onClick={() => openReceiptPdf(o.bill_uid, 'bill')}
+                                style={{
+                                  background: '#ecfdf5',
+                                  border: '1.5px solid #10b981',
+                                  color: '#047857',
+                                  padding: '0.3rem 0.75rem',
+                                  borderRadius: 6,
+                                  fontSize: '0.78rem',
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                }}
+                                title="Print / Download Official Thermal Bill Receipt"
+                              >
+                                🧾 Bill Receipt
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleOpenRevertModal(o)}
@@ -579,6 +634,33 @@ export default function AdminOrders() {
                               title="Revert this closed order back to In-Transit or Confirmed"
                             >
                               ↩️ Revert Order
+                            </button>
+                          </div>
+                        )}
+
+                        {o.status === 'Cancelled' && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'center' }}>
+                            <div style={{ color: '#be123c', fontWeight: 800, fontSize: '0.82rem' }}>
+                              ✕ Order Cancelled
+                            </div>
+                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Stock released</span>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenRevertModal(o, 'Pending')}
+                              style={{
+                                background: '#f8fafc',
+                                border: '1px solid #cbd5e1',
+                                color: '#475569',
+                                padding: '0.25rem 0.65rem',
+                                borderRadius: 6,
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                marginTop: '0.25rem'
+                              }}
+                              title="Reopen this cancelled order back to Pending"
+                            >
+                              ↩️ Reopen Order
                             </button>
                           </div>
                         )}
@@ -681,6 +763,31 @@ export default function AdminOrders() {
 
             {/* Modal Scrollable Body */}
             <div style={{ overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {/* Cancellation Notice if Cancelled */}
+              {detailModalOrder.status === 'Cancelled' && (
+                <div style={{ background: '#fff1f2', border: '1.5px solid #fecdd3', borderRadius: 12, padding: '1rem', color: '#9f1239' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span>🚫</span>
+                    <span>Order Cancelled</span>
+                  </div>
+                  <div style={{ fontSize: '0.85rem', marginTop: '0.35rem', lineHeight: 1.45 }}>
+                    {detailModalOrder.cancellation_reason && (
+                      <div style={{ marginBottom: '0.25rem' }}>
+                        <strong>Cancellation Reason:</strong> {detailModalOrder.cancellation_reason}
+                      </div>
+                    )}
+                    {detailModalOrder.cancelled_at && (
+                      <div style={{ fontSize: '0.78rem', color: '#be123c', marginBottom: '0.25rem' }}>
+                        Cancelled on {new Date(detailModalOrder.cancelled_at).toLocaleString('en-IN')}
+                      </div>
+                    )}
+                    <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                      All reserved panels have been automatically returned to warehouse available stock.
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Customer & Shipping Details Grid */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                 <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: 12, border: '1px solid #e2e8f0' }}>
@@ -734,6 +841,39 @@ export default function AdminOrders() {
                 </div>
               </div>
 
+              {detailModalOrder.bill_uid && (
+                <div style={{ background: '#f0fdf4', padding: '1rem', borderRadius: 12, border: '1px solid #bbf7d0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                  <div>
+                    <h4 style={{ margin: '0 0 0.25rem', color: '#166534', fontSize: '0.92rem', fontWeight: 800 }}>
+                      🧾 Official Billing Receipt
+                    </h4>
+                    <div style={{ fontSize: '0.86rem', color: '#15803d' }}>
+                      Bill Number: <strong>{detailModalOrder.formatted_bill_no || 'BILL'}</strong> • Synchronized with Accounting Ledger
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openReceiptPdf(detailModalOrder.bill_uid, 'bill')}
+                    style={{
+                      padding: '0.5rem 1rem',
+                      background: '#16a34a',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      fontSize: '0.85rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      boxShadow: '0 2px 5px rgba(22,163,74,0.3)'
+                    }}
+                  >
+                    <span>🖨️</span> Print Bill Receipt
+                  </button>
+                </div>
+              )}
+
               {/* Customer Reported Issue / Defect Card if applicable */}
               {detailModalOrder.issue_type && (
                 <div style={{ background: '#fff1f2', border: '1.5px solid #fecdd3', borderRadius: 12, padding: '1rem' }}>
@@ -770,10 +910,10 @@ export default function AdminOrders() {
                 <h4 style={{ margin: '0 0 0.75rem', color: '#0f172a', fontSize: '1rem', fontWeight: 800 }}>
                   🖼️ Ordered Wall Decor Designs ({detailModalOrder.items?.length || 0})
                 </h4>
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+                <div style={{ border: '1px solid var(--border-card)', borderRadius: 12, overflow: 'hidden', background: 'var(--bg-card)' }}>
+                  <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
                     <thead>
-                      <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0', color: '#475569' }}>
+                      <tr style={{ background: 'var(--table-head-bg)', textAlign: 'left', borderBottom: '1px solid var(--table-border)', color: 'var(--text-secondary)' }}>
                         <th style={{ padding: '0.75rem 1rem' }}>Design Preview</th>
                         <th style={{ padding: '0.75rem 1rem' }}>Design #</th>
                         <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>Quantity</th>
@@ -1071,21 +1211,12 @@ export default function AdminOrders() {
               </div>
 
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                  Transaction Reference ID / UTR / Cheque #
-                </label>
-                <input
+                <FloatingField
+                  label="Transaction Reference ID / UTR / Cheque #"
                   type="text"
                   placeholder="e.g. UPI-984712038102 / UTR-HDFC98213 / CHQ-109"
                   value={payReference}
                   onChange={(e) => setPayReference(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 8,
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.9rem'
-                  }}
                 />
               </div>
 
@@ -1229,43 +1360,23 @@ export default function AdminOrders() {
 
             <form onSubmit={handleProcessShipment}>
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                  Parcel / Tracking Number (Mandatory) *
-                </label>
-                <input
-                  type="text"
+                <FloatingField
                   required
+                  label="Parcel / Tracking Number (Mandatory) *"
+                  type="text"
                   placeholder="e.g. BD-89240182 / DLHVY-773910 / PARCEL-991"
                   value={shipmentNumber}
                   onChange={(e) => setShipmentNumber(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 8,
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.95rem',
-                    fontWeight: 700,
-                    color: '#0f172a'
-                  }}
                 />
               </div>
 
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                  Courier / Logistics Partner
-                </label>
-                <input
+                <FloatingField
+                  label="Courier / Logistics Partner"
                   type="text"
                   placeholder="e.g. BlueDart Express, Delhivery, DTDC, Local Delivery Van"
                   value={courierDetails}
                   onChange={(e) => setCourierDetails(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 8,
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.9rem'
-                  }}
                 />
               </div>
 
@@ -1414,6 +1525,7 @@ export default function AdminOrders() {
                   <option value="Confirmed">📋 2. Confirmed / Packing</option>
                   <option value="Shipped">🚚 3. In Transit (Parcel Moved)</option>
                   <option value="Pending">⏳ 1. New Order (Pending)</option>
+                  <option value="Cancelled">✕ Cancelled (Release Warehouse Stock)</option>
                 </select>
               </div>
 
@@ -1568,10 +1680,10 @@ export default function AdminOrders() {
                     {(!demandData.demand_trends || demandData.demand_trends.length === 0) ? (
                       <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>No specific query trends recorded yet.</p>
                     ) : (
-                      <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                      <div style={{ border: '1px solid var(--border-card)', borderRadius: 8, overflow: 'hidden', background: 'var(--bg-card)' }}>
+                        <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                           <thead>
-                            <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
+                            <tr style={{ background: 'var(--table-head-bg)', borderBottom: '1px solid var(--table-border)', textAlign: 'left', color: 'var(--text-secondary)' }}>
                               <th style={{ padding: '0.65rem 0.85rem' }}>Query / Keyword</th>
                               <th style={{ padding: '0.65rem 0.85rem' }}>Type</th>
                               <th style={{ padding: '0.65rem 0.85rem', textAlign: 'center' }}>Total Searches</th>
@@ -1583,7 +1695,7 @@ export default function AdminOrders() {
                             {demandData.demand_trends.map((item, idx) => {
                               const isUnmet = Number(item.zero_results_count) > 0;
                               return (
-                                <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9', background: isUnmet ? '#fffdfa' : '#fff' }}>
+                                <tr key={idx} style={{ borderBottom: '1px solid var(--table-border)', background: isUnmet ? 'rgba(245, 158, 11, 0.12)' : 'transparent' }}>
                                   <td style={{ padding: '0.65rem 0.85rem', fontWeight: 700, color: '#0f172a' }}>
                                     "{item.query_text}"
                                   </td>

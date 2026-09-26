@@ -129,14 +129,14 @@ export default function ColumnVisibility({
           alignItems: 'center',
           gap: '0.45rem',
           padding: '0.4rem 0.8rem',
-          background: '#fff',
-          border: '1px solid #cbd5e1',
+          background: 'var(--bg-input, #fff)',
+          border: '1px solid var(--border-input, #cbd5e1)',
           borderRadius: 6,
           fontSize: '0.84rem',
           fontWeight: 600,
-          color: '#334155',
+          color: 'var(--text-main, #334155)',
           cursor: 'pointer',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+          boxShadow: 'var(--card-shadow, 0 1px 2px rgba(0,0,0,0.05))',
           whiteSpace: 'nowrap'
         }}
         title="Show/Hide Table Columns"
@@ -144,12 +144,12 @@ export default function ColumnVisibility({
         <span>👁️ Columns</span>
         <span style={{
           fontSize: '0.74rem',
-          background: '#eff6ff',
-          color: '#1e40af',
+          background: 'rgba(56, 189, 248, 0.15)',
+          color: 'var(--accent-sky, #0284c7)',
           padding: '0.1rem 0.4rem',
           borderRadius: 4,
           fontWeight: 700,
-          border: '1px solid #bfdbfe'
+          border: '1px solid rgba(56, 189, 248, 0.3)'
         }}>
           {visibleCount}/{totalCols}
         </span>
@@ -160,12 +160,12 @@ export default function ColumnVisibility({
           position: 'absolute',
           right: 0,
           top: 'calc(100% + 5px)',
-          background: '#fff',
-          border: '1px solid #cbd5e1',
+          background: 'var(--bg-card, #fff)',
+          border: '1px solid var(--border-card, #cbd5e1)',
           borderRadius: 9,
           padding: '0.75rem',
           minWidth: 220,
-          boxShadow: '0 12px 28px rgba(0,0,0,0.18)',
+          boxShadow: 'var(--card-shadow, 0 12px 28px rgba(0,0,0,0.25))',
           zIndex: 9999
         }}>
           <div style={{
@@ -173,17 +173,17 @@ export default function ColumnVisibility({
             justifyContent: 'space-between',
             alignItems: 'center',
             marginBottom: '0.5rem',
-            borderBottom: '1px solid #f1f5f9',
+            borderBottom: '1px solid var(--border-card, #f1f5f9)',
             paddingBottom: '0.35rem'
           }}>
-            <strong style={{ fontSize: '0.84rem', color: '#0f172a' }}>Column Visibility</strong>
+            <strong style={{ fontSize: '0.84rem', color: 'var(--text-heading, #0f172a)' }}>Column Visibility</strong>
             <button
               type="button"
               onClick={onReset}
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#2563eb',
+                color: 'var(--accent-sky, #2563eb)',
                 fontSize: '0.75rem',
                 cursor: 'pointer',
                 fontWeight: 600,
@@ -204,7 +204,7 @@ export default function ColumnVisibility({
                   gap: '0.5rem',
                   fontSize: '0.84rem',
                   cursor: 'pointer',
-                  color: '#334155',
+                  color: 'var(--text-main, #334155)',
                   userSelect: 'none'
                 }}
               >
@@ -221,10 +221,10 @@ export default function ColumnVisibility({
 
           <div style={{
             marginTop: '0.65rem',
-            borderTop: '1px solid #f1f5f9',
+            borderTop: '1px solid var(--border-card, #f1f5f9)',
             paddingTop: '0.45rem',
             fontSize: '0.72rem',
-            color: '#64748b'
+            color: 'var(--text-muted, #64748b)'
           }}>
             ✓ Saved to account across devices
           </div>
