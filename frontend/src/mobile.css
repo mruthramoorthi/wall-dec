@@ -27,6 +27,10 @@
   .form-grid {
     grid-template-columns: repeat(2, 1fr) !important;
   }
+  .erp-fixed-footer {
+    left: 190px !important;
+    padding: 0 1rem !important;
+  }
 }
 
 /* ==========================================================================
@@ -48,13 +52,14 @@
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    background: #1e293b !important;
-    color: #fff !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
     padding: 0.75rem 1rem !important;
     position: sticky !important;
     top: 0 !important;
     z-index: 1000 !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    border-bottom: 1px solid #e2e8f0 !important;
   }
 
   .mobile-brand {
@@ -65,15 +70,15 @@
 
   .mobile-brand-title {
     font-size: 1.05rem !important;
-    font-weight: 700 !important;
-    color: #fff !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
     letter-spacing: -0.01em !important;
   }
 
   .mobile-menu-btn {
-    background: #334155 !important;
-    border: none !important;
-    color: #fff !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
     padding: 0.45rem 0.65rem !important;
     border-radius: 6px !important;
     font-size: 1.1rem !important;
@@ -84,7 +89,7 @@
     line-height: 1 !important;
   }
   .mobile-menu-btn:active {
-    background: #475569 !important;
+    background: #e2e8f0 !important;
   }
 
   /* Navigation Drawer on Mobile */
@@ -96,12 +101,14 @@
     width: 270px !important;
     max-width: 80vw !important;
     height: calc(100vh - 52px) !important;
-    background: #0f172a !important;
+    background: #ffffff !important;
+    color: #1e293b !important;
+    border-right: 1px solid #e2e8f0 !important;
     padding: 1rem 0.75rem !important;
     z-index: 999 !important;
     transform: translateX(-100%) !important;
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.35) !important;
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1) !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
   }
@@ -143,10 +150,21 @@
   /* Main Workspace */
   .app-main {
     flex: 1 !important;
-    padding: 0.85rem 0.85rem 2rem 0.85rem !important;
+    padding: 0.85rem 0.85rem 3.5rem 0.85rem !important;
     width: 100% !important;
     max-width: 100vw !important;
     overflow-x: hidden !important;
+  }
+
+  .erp-fixed-footer {
+    left: 0 !important;
+    right: 0 !important;
+    padding: 0 0.75rem !important;
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+  .erp-fixed-footer-center {
+    display: none !important;
   }
 
   /* ── Typography & Headings ──────────────────────────────────────────── */

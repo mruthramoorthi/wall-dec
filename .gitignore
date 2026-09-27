@@ -341,3 +341,4 @@ runtime/
 auth_info_baileys/
 backend/auth_info_baileys/
 *.auth_info*
+

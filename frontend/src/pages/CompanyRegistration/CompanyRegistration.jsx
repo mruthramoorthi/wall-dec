@@ -6,6 +6,14 @@ import { testSmtpConnection } from '../../api/screen.js';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import FloatingField from '../../components/FloatingField.jsx';
 import { STATES, CITIES_BY_STATE, AREAS_BY_CITY, lookupPincode } from '../../data/locationData.js';
+import { getImageUrl } from '../../utils/apiConfig.js';
+import {
+  getDefaultPrivacyPolicy,
+  getDefaultTerms,
+  DEFAULT_POWERED_BY,
+  DEFAULT_POWERED_BY_URL,
+  DEFAULT_SOFTWARE_VERSION
+} from '../../data/legalDefaults.js';
 
 export default function CompanyRegistration() {
   const [loading, setLoading]       = useState(true);
@@ -26,6 +34,11 @@ export default function CompanyRegistration() {
   // Optional fields
   const [email, setEmail]     = useState('');
   const [website, setWebsite] = useState('');
+
+  // Logo fields
+  const [companyLogo, setCompanyLogo]                 = useState('');
+  const [companyLogoFile, setCompanyLogoFile]         = useState(null);
+  const [companyLogoPreview, setCompanyLogoPreview]   = useState(null);
 
   // GST fields
   const [isGst, setIsGst]         = useState(false);
@@ -52,6 +65,17 @@ export default function CompanyRegistration() {
   const [reconnectingWa, setReconnectingWa]             = useState(false);
   const [testingWa, setTestingWa]                       = useState(false);
   const [waTestMsg, setWaTestMsg]                       = useState(null);
+
+  // Legal & System Branding fields
+  const [poweredByName, setPoweredByName]             = useState(DEFAULT_POWERED_BY);
+  const [poweredByUrl, setPoweredByUrl]               = useState(DEFAULT_POWERED_BY_URL);
+  const [poweredByLogo, setPoweredByLogo]             = useState('');
+  const [poweredByLogoFile, setPoweredByLogoFile]     = useState(null);
+  const [poweredByLogoPreview, setPoweredByLogoPreview] = useState(null);
+  const [softwareVersion, setSoftwareVersion]         = useState(DEFAULT_SOFTWARE_VERSION);
+  const [copyrightText, setCopyrightText]             = useState('');
+  const [privacyPolicy, setPrivacyPolicy]             = useState('');
+  const [termsAndConditions, setTermsAndConditions]   = useState('');
 
   const availableCities = CITIES_BY_STATE[state] || ['Chennai', 'Coimbatore', 'Madurai', 'Bengaluru', 'Mumbai', 'Hyderabad'];
   const availableAreas  = AREAS_BY_CITY[city]    || ['Main Market', 'Industrial Area', 'Town Centre', 'Ring Road'];
@@ -92,6 +116,19 @@ export default function CompanyRegistration() {
           setWhatsappSourceMobile(c.whatsapp_source_mobile || '');
           setWhatsappDestMobile(c.whatsapp_dest_mobile || '');
           setIsWhatsappEnabled(c.is_whatsapp_enabled !== undefined ? Boolean(c.is_whatsapp_enabled) : true);
+
+          setPoweredByName(c.powered_by_name || DEFAULT_POWERED_BY);
+          setPoweredByUrl(c.powered_by_url || DEFAULT_POWERED_BY_URL);
+          setPoweredByLogo(c.powered_by_logo || '');
+          setPoweredByLogoFile(null);
+          setPoweredByLogoPreview(null);
+          setCompanyLogo(c.logo_filename || '');
+          setCompanyLogoFile(null);
+          setCompanyLogoPreview(null);
+          setSoftwareVersion(c.software_version || DEFAULT_SOFTWARE_VERSION);
+          setCopyrightText(c.copyright_text || `© ${new Date().getFullYear()} ${c.company_name || 'Wall Dec'}. All rights reserved.`);
+          setPrivacyPolicy(c.privacy_policy || getDefaultPrivacyPolicy(c.company_name));
+          setTermsAndConditions(c.terms_and_conditions || getDefaultTerms(c.company_name));
         }
       } catch { /* no company yet */ }
       finally { setLoading(false); }
@@ -250,41 +287,75 @@ export default function CompanyRegistration() {
 
     setSaving(true);
     try {
-      const res = await saveCompany({
-        company_name: companyName.trim(),
-        mobile_number: mobile.trim(),
-        address: address.trim(),
-        pincode: pincode.trim(),
-        state, city, area,
-        email: email.trim() || null,
-        website: website.trim() || null,
-        is_gst_registered: isGst ? 1 : 0,
-        gstin: isGst ? gstin.trim().toUpperCase() : null,
-        cgst_percent: isGst ? Number(cgst) : 0,
-        sgst_percent: isGst ? Number(sgst) : 0,
-        igst_percent: isGst ? Number(igst) : 0,
-        smtp_host: smtpHost.trim() || null,
-        smtp_port: smtpPort ? Number(smtpPort) : 587,
-        smtp_user: smtpUser.trim() || null,
-        smtp_pass: smtpPass.trim() || null,
-        smtp_from_name: smtpFromName.trim() || null,
-        whatsapp_source_mobile: whatsappSourceMobile.trim() || null,
-        whatsapp_dest_mobile: whatsappDestMobile.trim() || null,
-        is_whatsapp_enabled: isWhatsappEnabled ? 1 : 0,
-      });
-      setHasCompany(true);
+      const formData = new FormData();
+      formData.append('company_name', companyName.trim());
+      formData.append('mobile_number', mobile.trim());
+      formData.append('address', address.trim());
+      formData.append('pincode', pincode.trim());
+      formData.append('state', state);
+      formData.append('city', city);
+      formData.append('area', area);
+      if (email.trim()) formData.append('email', email.trim());
+      if (website.trim()) formData.append('website', website.trim());
+      formData.append('is_gst_registered', isGst ? 1 : 0);
+      if (isGst) {
+        formData.append('gstin', gstin.trim().toUpperCase());
+        formData.append('cgst_percent', Number(cgst) || 0);
+        formData.append('sgst_percent', Number(sgst) || 0);
+        formData.append('igst_percent', Number(igst) || 0);
+      }
+      if (smtpHost.trim()) formData.append('smtp_host', smtpHost.trim());
+      formData.append('smtp_port', smtpPort ? Number(smtpPort) : 587);
+      if (smtpUser.trim()) formData.append('smtp_user', smtpUser.trim());
+      if (smtpPass.trim()) formData.append('smtp_pass', smtpPass.trim());
+      if (smtpFromName.trim()) formData.append('smtp_from_name', smtpFromName.trim());
 
-      // Handle WhatsApp automated dispatch result
-      if (res.whatsapp) {
+      if (whatsappSourceMobile.trim()) formData.append('whatsapp_source_mobile', whatsappSourceMobile.trim());
+      if (whatsappDestMobile.trim()) formData.append('whatsapp_dest_mobile', whatsappDestMobile.trim());
+      formData.append('is_whatsapp_enabled', isWhatsappEnabled ? 1 : 0);
+
+      formData.append('powered_by_name', poweredByName.trim() || DEFAULT_POWERED_BY);
+      formData.append('powered_by_url', poweredByUrl.trim());
+      formData.append('software_version', softwareVersion.trim() || DEFAULT_SOFTWARE_VERSION);
+      if (copyrightText.trim()) formData.append('copyright_text', copyrightText.trim());
+      if (privacyPolicy.trim()) formData.append('privacy_policy', privacyPolicy.trim());
+      if (termsAndConditions.trim()) formData.append('terms_and_conditions', termsAndConditions.trim());
+
+      if (poweredByLogoFile) {
+        formData.append('powered_by_logo', poweredByLogoFile);
+      } else if (poweredByLogo === '') {
+        formData.append('powered_by_logo', '');
+      }
+
+      if (companyLogoFile) {
+        formData.append('logo', companyLogoFile);
+      } else if (companyLogo === '') {
+        formData.append('logo_filename', '');
+      }
+
+      const res = await saveCompany(formData);
+      setHasCompany(true);
+      if (res?.data) {
+        if (res.data.powered_by_logo !== undefined) setPoweredByLogo(res.data.powered_by_logo || '');
+        if (res.data.logo_filename !== undefined) setCompanyLogo(res.data.logo_filename || '');
+        setPoweredByLogoFile(null);
+        setCompanyLogoFile(null);
+        try {
+          localStorage.setItem('cached_company_info', JSON.stringify(res.data));
+        } catch {}
+        window.dispatchEvent(new CustomEvent('company_updated', { detail: res.data }));
+      }
+
+      if (res?.whatsapp) {
         if (res.whatsapp.success) {
           setSuccess(`✓ Company saved! Sample WhatsApp message has been dispatched to ${whatsappDestMobile.trim()}!`);
         } else {
           setSuccess(`✓ Company saved! WhatsApp Note: ${res.whatsapp.error}`);
         }
       } else {
-        setSuccess('Company details & configurations saved successfully!');
+        setSuccess('Company details, branding, logos & legal policies saved successfully!');
       }
-      setTimeout(() => setSuccess(null), 6000);
+      setTimeout(() => setSuccess(null), 5000);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -371,6 +442,48 @@ export default function CompanyRegistration() {
                 <SearchableSelect options={availableAreas} value={area} onChange={setArea} placeholder="Search area…" />
               </div>
             </label>
+          </div>
+
+          {/* Main Business Logo */}
+          <div style={{ marginTop: '1rem', padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+            <label style={{ display: 'block', fontWeight: 700, color: '#334155', marginBottom: '0.35rem', fontSize: '0.85rem' }}>
+              🏢 Business Brand Logo
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              {(companyLogoPreview || companyLogo) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: '#fff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #cbd5e1' }}>
+                  <img
+                    src={companyLogoPreview || getImageUrl(companyLogo, 'thumb')}
+                    alt="Company Logo"
+                    style={{ maxHeight: '35px', maxWidth: '100px', objectFit: 'contain' }}
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => { setCompanyLogoFile(null); setCompanyLogoPreview(null); setCompanyLogo(''); }}
+                    style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: '4px', padding: '0.25rem 0.45rem', fontSize: '0.72rem', cursor: 'pointer', fontWeight: 700 }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+              <label style={{ background: '#fff', border: '1px dashed #64748b', color: '#475569', padding: '0.45rem 0.85rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <span>📁</span>
+                <span>{(companyLogoPreview || companyLogo) ? 'Change Business Logo' : 'Upload Business Logo'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setCompanyLogoFile(file);
+                      setCompanyLogoPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                />
+              </label>
+            </div>
           </div>
         </div>
 
@@ -854,6 +967,213 @@ export default function CompanyRegistration() {
           >
             {testingSmtp ? '⚡ Testing Connection…' : '⚡ Test SMTP Connection'}
           </button>
+        </div>
+
+        {/* ── Section 4: Legal & System Branding ── */}
+        <div className="card" style={{ marginBottom: '1.5rem', borderLeft: '4px solid #8b5cf6' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
+            <span style={{ fontSize: '1.25rem' }}>⚖️</span>
+            <h2 style={{ fontSize: '1.1rem', margin: 0, color: '#1e293b' }}>
+              Legal & System Branding (Powered by RUDS & Policies)
+            </h2>
+          </div>
+          <p style={{ color: '#64748b', fontSize: '0.84rem', marginTop: 0, marginBottom: '1.25rem' }}>
+            Configure software attribution, copyright notices, and legal compliance policies displayed in system footers.
+          </p>
+
+          <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginBottom: '1rem' }}>
+            <label>
+              Powered By (Company / Developer Name)
+              <input
+                type="text"
+                value={poweredByName}
+                onChange={(e) => setPoweredByName(e.target.value)}
+                placeholder="e.g. RUDS"
+              />
+            </label>
+
+            <label>
+              Powered By Website / Link URL
+              <input
+                type="text"
+                value={poweredByUrl}
+                onChange={(e) => setPoweredByUrl(e.target.value)}
+                placeholder="e.g. https://ruds.in"
+              />
+            </label>
+
+            <label>
+              ERP System Version
+              <input
+                type="text"
+                value={softwareVersion}
+                onChange={(e) => setSoftwareVersion(e.target.value)}
+                placeholder="e.g. v1.0.0"
+              />
+            </label>
+          </div>
+
+          {/* Powered By Logo Upload */}
+          <div style={{ marginBottom: '1.25rem', padding: '1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+            <label style={{ display: 'block', fontWeight: 700, color: '#334155', marginBottom: '0.35rem', fontSize: '0.88rem' }}>
+              🖼️ Powered By Company Logo (RUDS Logo)
+            </label>
+            <p style={{ margin: '0 0 0.85rem 0', fontSize: '0.8rem', color: '#64748b' }}>
+              Upload the company/developer logo to appear dynamically in the dashboard footer and all page footers next to &quot;Powered by {poweredByName}&quot;.
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              {(poweredByLogoPreview || poweredByLogo) ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: '#ffffff', padding: '0.5rem 0.85rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                  <img
+                    src={poweredByLogoPreview || getImageUrl(poweredByLogo, 'thumb')}
+                    alt="Powered By Logo"
+                    style={{ maxHeight: '38px', maxWidth: '120px', objectFit: 'contain' }}
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPoweredByLogoFile(null);
+                      setPoweredByLogoPreview(null);
+                      setPoweredByLogo('');
+                    }}
+                    style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: '4px', padding: '0.3rem 0.6rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 700 }}
+                  >
+                    Remove Logo
+                  </button>
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.82rem', color: '#94a3b8', fontStyle: 'italic' }}>
+                  No logo uploaded yet. Default symbol and text will be displayed.
+                </div>
+              )}
+              <label
+                style={{
+                  background: '#ffffff',
+                  border: '1px dashed #3b82f6',
+                  color: '#2563eb',
+                  padding: '0.5rem 0.95rem',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  fontSize: '0.82rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  transition: 'background 0.15s'
+                }}
+              >
+                <span>📁</span>
+                <span>{(poweredByLogoPreview || poweredByLogo) ? 'Change Logo Image' : 'Upload Logo Image'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setPoweredByLogoFile(file);
+                      setPoweredByLogoPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="form-grid" style={{ gridTemplateColumns: '1fr', marginBottom: '1.25rem' }}>
+            <label>
+              Copyright Notice
+              <input
+                type="text"
+                value={copyrightText}
+                onChange={(e) => setCopyrightText(e.target.value)}
+                placeholder={`e.g. © ${new Date().getFullYear()} ${companyName || 'Wall Dec'}. All rights reserved.`}
+              />
+            </label>
+          </div>
+
+          {/* Privacy Policy */}
+          <div style={{ marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <label style={{ margin: 0, fontWeight: 700, color: '#334155', fontSize: '0.88rem' }}>
+                🔒 Privacy Policy Document
+              </label>
+              <button
+                type="button"
+                onClick={() => setPrivacyPolicy(getDefaultPrivacyPolicy(companyName || 'Our Company'))}
+                style={{
+                  background: '#f1f5f9',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 6,
+                  padding: '0.25rem 0.6rem',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: '#475569',
+                  cursor: 'pointer'
+                }}
+              >
+                📄 Reset to Standard Template
+              </button>
+            </div>
+            <textarea
+              rows={8}
+              value={privacyPolicy}
+              onChange={(e) => setPrivacyPolicy(e.target.value)}
+              placeholder="Enter official ERP privacy policy text..."
+              style={{
+                width: '100%',
+                padding: '0.75rem',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                fontFamily: 'monospace',
+                fontSize: '0.85rem',
+                lineHeight: 1.5,
+                boxSizing: 'border-box'
+              }}
+            />
+          </div>
+
+          {/* Terms of Service */}
+          <div style={{ marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <label style={{ margin: 0, fontWeight: 700, color: '#334155', fontSize: '0.88rem' }}>
+                📜 Terms of Service & Usage
+              </label>
+              <button
+                type="button"
+                onClick={() => setTermsAndConditions(getDefaultTerms(companyName || 'Our Company'))}
+                style={{
+                  background: '#f1f5f9',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 6,
+                  padding: '0.25rem 0.6rem',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: '#475569',
+                  cursor: 'pointer'
+                }}
+              >
+                📜 Reset to Standard Template
+              </button>
+            </div>
+            <textarea
+              rows={8}
+              value={termsAndConditions}
+              onChange={(e) => setTermsAndConditions(e.target.value)}
+              placeholder="Enter official ERP terms and conditions..."
+              style={{
+                width: '100%',
+                padding: '0.75rem',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                fontFamily: 'monospace',
+                fontSize: '0.85rem',
+                lineHeight: 1.5,
+                boxSizing: 'border-box'
+              }}
+            />
+          </div>
         </div>
 
         {error && <div className="field-error">{error}</div>}

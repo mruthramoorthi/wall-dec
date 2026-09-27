@@ -10,7 +10,15 @@ exports.get = async (req, res, next) => {
 
 exports.upsert = async (req, res, next) => {
   try {
-    const { company_name, mobile_number, address, pincode, state, city, area, whatsapp_dest_mobile } = req.body;
+    const data = { ...req.body };
+    if (req.files?.powered_by_logo?.[0]) {
+      data.powered_by_logo = req.files.powered_by_logo[0].filename;
+    }
+    if (req.files?.logo?.[0]) {
+      data.logo_filename = req.files.logo[0].filename;
+    }
+
+    const { company_name, mobile_number, address, pincode, state, city, area, whatsapp_dest_mobile } = data;
     const missing = [];
     if (!company_name?.trim()) missing.push('company_name');
     if (!mobile_number?.trim()) missing.push('mobile_number');
@@ -26,19 +34,19 @@ exports.upsert = async (req, res, next) => {
       return res.status(400).json({ error: 'Mobile number must be exactly 10 digits' });
     }
     // Validate GST fields if registered
-    if (req.body.is_gst_registered) {
-      if (!req.body.gstin?.trim()) {
+    if (data.is_gst_registered == 1 || data.is_gst_registered === 'true' || data.is_gst_registered === true) {
+      if (!data.gstin?.trim()) {
         return res.status(400).json({ error: 'GSTIN is required for GST-registered company' });
       }
       for (const field of ['cgst_percent', 'sgst_percent', 'igst_percent']) {
-        const val = Number(req.body[field] || 0);
+        const val = Number(data[field] || 0);
         if (val < 0 || val > 100) {
           return res.status(400).json({ error: `${field} must be between 0 and 100` });
         }
       }
     }
 
-    const company = await companyModel.upsert(req.body);
+    const company = await companyModel.upsert(data);
 
     let whatsappResult = null;
     const targetDest = (whatsapp_dest_mobile || '').trim();

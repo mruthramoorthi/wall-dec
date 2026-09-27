@@ -135,7 +135,7 @@ input, select, textarea, button, optgroup {
   flex: 1;
   height: 100vh;
   overflow-y: auto;
-  padding: 1.5rem 2rem;
+  padding: 1.5rem 2rem 3.5rem 2rem;
   background: var(--bg-main);
   color: var(--text-main);
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -2716,4 +2716,32 @@ input.num-input,
   background: rgba(245, 158, 11, 0.16) !important;
   border-color: rgba(245, 158, 11, 0.4) !important;
   color: #fbbf24 !important;
+}
+/* ── Fixed ERP Global Bottom Footer (1 cm attached, non-scrollable) ─────── */
+.erp-fixed-footer {
+  position: fixed;
+  bottom: 0;
+  left: 230px;
+  right: 0;
+  height: 38px;
+  min-height: 38px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.25rem;
+  z-index: 100;
+  font-size: 0.82rem;
+  color: #64748b;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.erp-fixed-footer a,
+.erp-fixed-footer button {
+  font-size: 0.8rem;
 }

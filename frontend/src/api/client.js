@@ -13,8 +13,8 @@ async function request(path, { method = 'GET', body, isForm } = {}) {
   }
 
   if (body !== undefined) {
-    if (isForm) {
-      if (pageId && body instanceof FormData && !body.has('page_id')) {
+    if (isForm || (typeof FormData !== 'undefined' && body instanceof FormData)) {
+      if (pageId && typeof FormData !== 'undefined' && body instanceof FormData && !body.has('page_id')) {
         body.append('page_id', String(pageId));
       }
       opts.body = body; // FormData - browser sets the multipart boundary header
@@ -27,7 +27,33 @@ async function request(path, { method = 'GET', body, isForm } = {}) {
       opts.body = JSON.stringify(payload);
     }
   }
-  const res = await fetch(`${BASE}${path}`, opts);
+  // Check offline status before attempting request
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app_network_offline', {
+        detail: { message: 'No internet connection detected.' }
+      }));
+    }
+    const err = new Error('No internet connection. Please check your network and try again.');
+    err.isOffline = true;
+    throw err;
+  }
+
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, opts);
+  } catch (fetchErr) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app_network_offline', {
+        detail: { message: fetchErr.message || 'Network fetch failed.' }
+      }));
+    }
+    const err = new Error('Unable to connect to the server. Please check your internet connection.');
+    err.isOffline = true;
+    err.originalError = fetchErr;
+    throw err;
+  }
+
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

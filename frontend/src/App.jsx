@@ -7,6 +7,8 @@ import TopAppHeader from './components/TopAppHeader.jsx';
 import AppDrawerLauncher from './components/AppDrawerLauncher.jsx';
 import InternetSpeedBadge from './components/InternetSpeedBadge.jsx';
 import { useShortcut } from './hooks/useShortcut.js';
+import AppFooter from './components/AppFooter.jsx';
+import NetworkStatusNotifier from './components/NetworkStatusNotifier.jsx';
 import { getMyScreens } from './api/screen.js';
 import { getSettings } from './api/settings.js';
 import { logScreenVisit } from './api/launcher.js';
@@ -57,6 +59,7 @@ const ProductNameMaster = lazy(() => import('./pages/ProductNameMaster/ProductNa
 const DesignNameMaster = lazy(() => import('./pages/DesignNameMaster/DesignNameMaster.jsx'));
 const OfferMaster = lazy(() => import('./pages/OfferMaster/OfferMaster.jsx'));
 const WhatsAppControl = lazy(() => import('./pages/WhatsAppControl/WhatsAppControl.jsx'));
+const SoftwareBrainMaster = lazy(() => import('./pages/SoftwareBrain/SoftwareBrainMaster.jsx'));
 
 function PageLoadingFallback() {
   return (
@@ -333,6 +336,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <NetworkStatusNotifier />
       <PageTracker allowedScreens={allowedScreens} currentUser={currentUser} />
       <CommandPaletteModal
         isOpen={isCmdOpen}
@@ -511,11 +515,11 @@ export default function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.65rem',
-                    background: '#0f172a',
+                    background: '#f8fafc',
                     padding: '0.6rem 0.75rem',
                     borderRadius: 8,
                     marginBottom: '0.5rem',
-                    border: '1px solid #334155'
+                    border: '1px solid #e2e8f0'
                   }}>
                     <Link
                       to="/profile"
@@ -556,10 +560,10 @@ export default function App() {
                         )}
                       </div>
                       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                           {currentUser.first_name} {currentUser.last_name}
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: '#94a3b8', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '0.72rem', color: '#64748b', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                           {currentUser.role_position || 'Admin'}
                         </div>
                       </div>
@@ -594,9 +598,9 @@ export default function App() {
                       onClick={handleLogout}
                       title="Log Out"
                       style={{
-                        background: '#334155',
-                        color: '#f87171',
-                        border: 'none',
+                        background: '#fee2e2',
+                        color: '#dc2626',
+                        border: '1px solid #fecaca',
                         borderRadius: 6,
                         padding: '0.4rem 0.5rem',
                         fontSize: '0.75rem',
@@ -637,6 +641,23 @@ export default function App() {
                           <span>{s.screen_name}</span>
                         </NavLink>
                       ))}
+
+                      {/* Software AI Brain Master Architecture Screen */}
+                      <NavLink
+                        to="/software-brain"
+                        onClick={() => setIsNavOpen(false)}
+                        className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+                        style={({ isActive }) => ({
+                          marginTop: '0.5rem',
+                          borderLeft: '3px solid #7c3aed',
+                          background: isActive ? '#ede9fe' : '#f5f3ff',
+                          color: isActive ? '#6d28d9' : '#5b21b6',
+                          fontWeight: isActive ? 700 : 500
+                        })}
+                      >
+                        <span style={{ marginRight: '0.45rem' }}>🧠</span>
+                        <span>Software AI Brain</span>
+                      </NavLink>
 
                       {allowedScreens.length === 0 && !loadingScreens && (
                         <div style={{ padding: '1rem', color: '#94a3b8', fontSize: '0.82rem', textAlign: 'center' }}>
@@ -903,9 +924,16 @@ export default function App() {
                       element={<Navigate to="/control-panel" replace />}
                     />
 
+                    {/* Dedicated Software AI Brain Architecture Screen */}
+                    <Route
+                      path="/software-brain"
+                      element={<SoftwareBrainMaster />}
+                    />
+
                     {/* Catch-all for any unmatched/unrelated routes */}
                     <Route path="*" element={<AccessRestrictedView />} />
                   </Routes>
+                  <AppFooter />
                 </main>
 
                 {/* Bottom 9-Dots App Drawer Launcher */}

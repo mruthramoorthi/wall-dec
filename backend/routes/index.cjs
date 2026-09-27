@@ -1,6 +1,27 @@
 const express = require('express');
 const router = express.Router();
 
+const dns = require('dns').promises;
+
+router.get('/health', async (req, res) => {
+  let hasInternet = false;
+  try {
+    const lookupPromise = dns.lookup('google.com');
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500));
+    await Promise.race([lookupPromise, timeoutPromise]);
+    hasInternet = true;
+  } catch {
+    hasInternet = false;
+  }
+
+  res.json({
+    ok: true,
+    status: 'online',
+    internet: hasInternet,
+    timestamp: Date.now()
+  });
+});
+
 router.use('/size', require('./sizeRoutes.cjs'));
 router.use('/dealer', require('./dealerRoutes.cjs'));
 router.use('/stock-inward', require('./stockInwardRoutes.cjs'));
@@ -32,5 +53,6 @@ router.use('/product-name', require('./productNameRoutes.cjs'));
 router.use('/design-name', require('./designNameRoutes.cjs'));
 router.use('/offers', require('./offerRoutes.cjs'));
 router.use('/whatsapp', require('./whatsappRoutes.cjs'));
+router.use('/brain', require('./brainRoutes.cjs'));
 
 module.exports = router;
