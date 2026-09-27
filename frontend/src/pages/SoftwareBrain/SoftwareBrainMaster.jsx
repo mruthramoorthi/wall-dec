@@ -2152,7 +2152,7 @@ export default function SoftwareBrainMaster() {
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--border-card, #e2e8f0)', paddingBottom: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                                <span style={{ fontSize: '0.75rem', color: '#2563eb', fontWeight: 700, textTransform: 'uppercase' }}>FLOW SPECIFICATION</span>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontWeight: 700, textTransform: 'uppercase' }}>FLOW SPECIFICATION</span>
                                 <span className={curr.approval_status === 'APPROVED' ? 'badge-approved-light' : curr.approval_status === 'REJECTED' ? 'badge-rejected-light' : 'badge-pending-light'}>
                                   {curr.approval_status === 'APPROVED' ? '✓ APPROVED (LOCKED)' : curr.approval_status === 'REJECTED' ? '✕ REJECTED (UNLOCKED)' : '⏳ PENDING APPROVAL'}
                                 </span>
@@ -2163,7 +2163,7 @@ export default function SoftwareBrainMaster() {
                               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
                                 <span>Trigger: <strong style={{ color: '#0284c7' }}>{curr.trigger_type}</strong></span>
                                 {curr.approval_status === 'APPROVED' && curr.approved_by && (
-                                  <span style={{ color: '#15803d' }}>
+                                  <span style={{ {color_fix}
                                     ✓ Approved by: <strong>{curr.approved_by}</strong> on {new Date(curr.approved_at).toLocaleString()}
                                   </span>
                                 )}
@@ -2201,9 +2201,9 @@ export default function SoftwareBrainMaster() {
                                 fontSize: '0.68rem',
                                 padding: '0.15rem 0.5rem',
                                 borderRadius: '4px',
-                                backgroundColor: '#ede9fe',
-                                color: '#4f46e5',
-                                border: '1px solid #ddd6fe',
+                                backgroundColor: 'rgba(99,102,241,0.15)',
+                                color: 'var(--accent-purple)',
+                                border: '1px solid rgba(99,102,241,0.3)',
                                 fontWeight: 700
                               }}>
                                 AI Generated • Read-Only
@@ -2331,8 +2331,8 @@ export default function SoftwareBrainMaster() {
                                   style={{
                                     display: 'flex',
                                     gap: '1rem',
-                                    backgroundColor: step.is_decision_point ? '#fff5f5' : '#f8fafc',
-                                    border: step.is_decision_point ? '1px solid #fecaca' : '1px solid var(--border-card, #e2e8f0)',
+                                    backgroundColor: step.is_decision_point ? 'rgba(220,38,38,0.08)' : 'var(--bg-card-subtle)',
+                                    border: step.is_decision_point ? '1px solid rgba(220,38,38,0.3)' : '1px solid var(--border-card)',
                                     borderRadius: '10px',
                                     padding: '0.85rem 1rem'
                                   }}
@@ -2363,7 +2363,7 @@ export default function SoftwareBrainMaster() {
                                       )}
                                     </div>
                                     {step.branch_condition && (
-                                      <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: '#b91c1c', backgroundColor: '#fee2e2', padding: '0.35rem 0.65rem', borderRadius: '6px', fontFamily: 'monospace', border: '1px solid #fecaca' }}>
+                                      <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: '#f87171', backgroundColor: 'rgba(220,38,38,0.1)', padding: '0.35rem 0.65rem', borderRadius: '6px', fontFamily: 'monospace', border: '1px solid rgba(220,38,38,0.2)' }}>
                                         Branch Guard: {step.branch_condition}
                                       </div>
                                     )}
@@ -2389,7 +2389,7 @@ export default function SoftwareBrainMaster() {
                                   </div>
                                   <div>
                                     <span style={{ color: 'var(--text-muted, #64748b)' }}>Handler Function: </span>
-                                    <strong style={{ color: '#15803d' }}>{cr.function_name}</strong>
+                                    <strong style={{ color: 'var(--accent-emerald)' }}>{cr.function_name}</strong>
                                   </div>
                                 </div>
                               ))}
@@ -2847,7 +2847,7 @@ export default function SoftwareBrainMaster() {
                       </h3>
                     </div>
                     <p style={{ margin: '0.4rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem', maxWidth: '900px', lineHeight: '1.5' }}>
-                      Defects and code gaps generated by executing positive test case assertions against the live codebase. Clear differentiation of <strong style={{ color: '#15803d' }}>SOLVED</strong> vs <strong style={{ color: '#b91c1c' }}>UNSOLVED</strong> status with full historical date, time, and actor audit logs. Every bug maps to standardized <strong style={{ color: '#0284c7' }}>Problem Types</strong> and <strong style={{ color: '#7c3aed' }}>Solution Types</strong> in DB.
+                      Defects and code gaps generated by executing positive test case assertions against the live codebase. Clear differentiation of <strong style={{ {color_fix}SOLVED</strong> vs <strong style={{ color: '#b91c1c' }}>UNSOLVED</strong> status with full historical date, time, and actor audit logs. Every bug maps to standardized <strong style={{ color: '#0284c7' }}>Problem Types</strong> and <strong style={{ color: '#7c3aed' }}>Solution Types</strong> in DB.
                     </p>
                   </div>
 
