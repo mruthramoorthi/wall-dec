@@ -28,7 +28,7 @@ async function list({ pageSize = 20, offset = 0, search = '', sortBy = 'bank_nam
   const whereSql = whereClauses.join(' AND ');
 
   const [rows] = await pool.query(
-    `SELECT b.uid, b.bank_name, b.bank_code, b.account_number, b.ifsc_code, b.branch, b.city, b.entry_datetime
+    `SELECT b.uid, b.bank_name, b.bank_code, b.account_number, b.ifsc_code, b.branch, b.city, b.opening_balance, b.entry_datetime
      FROM ${TABLE} b
      WHERE ${whereSql}
      ORDER BY ${sortCol} ${orderDir}
@@ -46,7 +46,7 @@ async function list({ pageSize = 20, offset = 0, search = '', sortBy = 'bank_nam
 
 async function listAllActive() {
   const [rows] = await pool.query(
-    `SELECT uid, bank_name, bank_code, account_number, ifsc_code, branch, city
+    `SELECT uid, bank_name, bank_code, account_number, ifsc_code, branch, city, opening_balance
      FROM ${TABLE}
      WHERE ${ACTIVE_FILTER}
      ORDER BY bank_name ASC`
@@ -56,7 +56,7 @@ async function listAllActive() {
 
 async function findByUid(uid) {
   const [rows] = await pool.query(
-    `SELECT uid, bank_name, bank_code, account_number, ifsc_code, branch, city, entry_datetime
+    `SELECT uid, bank_name, bank_code, account_number, ifsc_code, branch, city, opening_balance, entry_datetime
      FROM ${TABLE}
      WHERE uid = ? AND ${ACTIVE_FILTER}`,
     [uid]
@@ -69,11 +69,26 @@ async function create(data) {
   const bank_code = (data.bank_code || '').trim().toUpperCase();
   const account_number = (data.account_number || '').trim();
   const ifsc_code = (data.ifsc_code || '').trim().toUpperCase();
-  const branch = (data.branch || '').trim();
-  const city = (data.city || '').trim();
+  let branch = (data.branch || '').trim();
+  let city = (data.city || '').trim();
+  const opening_balance = Math.max(0, parseFloat(data.opening_balance) || 0.0);
 
-  if (!bank_name || !bank_code || !account_number || !ifsc_code || !branch || !city) {
-    throw Object.assign(new Error('Bank name, bank code, account number, IFSC code, branch, and city are all required.'), { status: 400 });
+  if (!bank_name || !bank_code || !account_number || !ifsc_code) {
+    throw Object.assign(new Error('Bank name, bank code, account number, and IFSC code are required.'), { status: 400 });
+  }
+
+  // 1. Validate IFSC Code Syntax (Rule BR-BNK-005: 11 characters, 4 alphabets, 0, 6 alphanumeric)
+  const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+  if (!ifscRegex.test(ifsc_code)) {
+    throw Object.assign(new Error('Invalid IFSC code syntax. Must be an 11-character alphanumeric code (e.g. HDFC0001234) following RBI standards.'), { status: 400 });
+  }
+
+  // 2. Branch Address Auto-Resolution (if omitted or partial, resolve sensible default from bank name)
+  if (!branch) {
+    branch = `${bank_name} Branch`;
+  }
+  if (!city) {
+    city = 'Main City';
   }
 
   // Check unique active bank_code or account_number
@@ -88,9 +103,9 @@ async function create(data) {
   const uid = newUid();
   const pageIdVal = data.page_id ? Number(data.page_id) : 4;
   await pool.query(
-    `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, page_id, entry_datetime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-    [uid, bank_name, bank_code, account_number, ifsc_code, branch, city, pageIdVal]
+    `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, opening_balance, page_id, entry_datetime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [uid, bank_name, bank_code, account_number, ifsc_code, branch, city, opening_balance, pageIdVal]
   );
 
   return findByUid(uid);
@@ -109,9 +124,16 @@ async function edit(uid, data) {
   const branch = (data.branch ?? existing.branch).trim();
   const city = (data.city ?? existing.city).trim();
   const pageIdVal = data.page_id ? Number(data.page_id) : 4;
+  const opening_balance = data.opening_balance !== undefined ? Math.max(0, parseFloat(data.opening_balance) || 0.0) : existing.opening_balance;
 
   if (!bank_name || !bank_code || !account_number || !ifsc_code || !branch || !city) {
     throw Object.assign(new Error('Bank name, bank code, account number, IFSC code, branch, and city are all required.'), { status: 400 });
+  }
+
+  // Validate IFSC Code Syntax
+  const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+  if (!ifscRegex.test(ifsc_code)) {
+    throw Object.assign(new Error('Invalid IFSC code syntax. Must be an 11-character alphanumeric code (e.g. HDFC0001234) following RBI standards.'), { status: 400 });
   }
 
   // Check unique active bank_code or account_number (excluding current)
@@ -126,9 +148,9 @@ async function edit(uid, data) {
   await withTransaction(pool, async (conn) => {
     await markSuperseded(conn, TABLE, uid);
     await conn.query(
-      `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, page_id, entry_datetime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [uid, bank_name, bank_code, account_number, ifsc_code, branch, city, pageIdVal]
+      `INSERT INTO ${TABLE} (uid, bank_name, bank_code, account_number, ifsc_code, branch, city, opening_balance, page_id, entry_datetime)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [uid, bank_name, bank_code, account_number, ifsc_code, branch, city, opening_balance, pageIdVal]
     );
   });
 

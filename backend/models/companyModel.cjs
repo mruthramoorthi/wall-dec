@@ -10,6 +10,7 @@ async function get() {
             smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name,
             whatsapp_source_mobile, whatsapp_dest_mobile,
             is_whatsapp_enabled, whatsapp_alert_last_sent, whatsapp_disconnect_email_sent,
+            powered_by_name, powered_by_logo, powered_by_url, software_version, copyright_text, privacy_policy, terms_and_conditions,
             entry_datetime
      FROM ${TABLE}
      WHERE ${ACTIVE_FILTER}
@@ -49,6 +50,13 @@ async function upsert(data) {
     whatsapp_source_mobile: data.whatsapp_source_mobile ? data.whatsapp_source_mobile.trim() : null,
     whatsapp_dest_mobile: data.whatsapp_dest_mobile ? data.whatsapp_dest_mobile.trim() : null,
     is_whatsapp_enabled: isEnabled,
+    powered_by_name: data.powered_by_name ? data.powered_by_name.trim() : (existing?.powered_by_name || 'RUDS'),
+    powered_by_logo: data.powered_by_logo || (existing?.powered_by_logo || null),
+    powered_by_url: data.powered_by_url != null ? data.powered_by_url.trim() : (existing?.powered_by_url || ''),
+    software_version: data.software_version ? data.software_version.trim() : (existing?.software_version || 'v1.0.0'),
+    copyright_text: data.copyright_text != null ? data.copyright_text.trim() : (existing?.copyright_text || ''),
+    privacy_policy: data.privacy_policy != null ? data.privacy_policy : (existing?.privacy_policy || null),
+    terms_and_conditions: data.terms_and_conditions != null ? data.terms_and_conditions : (existing?.terms_and_conditions || null),
   };
 
   const pageIdVal = data.page_id ? Number(data.page_id) : 1;
@@ -62,8 +70,9 @@ async function upsert(data) {
           logo_filename, is_gst_registered, gstin, cgst_percent, sgst_percent, igst_percent,
           smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name,
           whatsapp_source_mobile, whatsapp_dest_mobile, is_whatsapp_enabled,
+          powered_by_name, powered_by_logo, powered_by_url, software_version, copyright_text, privacy_policy, terms_and_conditions,
           whatsapp_alert_last_sent, whatsapp_disconnect_email_sent, page_id, entry_datetime)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
         [
           existing.uid,
           ...Object.values(fields),
@@ -80,8 +89,10 @@ async function upsert(data) {
        (uid, company_name, mobile_number, email, website, address, pincode, state, city, area,
         logo_filename, is_gst_registered, gstin, cgst_percent, sgst_percent, igst_percent,
         smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name,
-        whatsapp_source_mobile, whatsapp_dest_mobile, is_whatsapp_enabled, page_id, entry_datetime)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
+        whatsapp_source_mobile, whatsapp_dest_mobile, is_whatsapp_enabled,
+        powered_by_name, powered_by_logo, powered_by_url, software_version, copyright_text, privacy_policy, terms_and_conditions,
+        page_id, entry_datetime)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())`,
       [uid, ...Object.values(fields), pageIdVal]
     );
   }

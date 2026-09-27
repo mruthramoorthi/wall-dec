@@ -91,18 +91,6 @@ export default function CustomerNavbar({ cartCount = 0, onOpenCart, currentUser 
               <span>✨</span>
               <span>Quick Tour</span>
             </button>
-
-            {currentUser && (
-              <Link
-                to="/billing"
-                className="cust-nav-link"
-                style={{ color: '#94a3b8', fontSize: '0.82rem' }}
-                title="Switch to ERP Back-Office Workspace"
-              >
-                <span>⚡</span>
-                <span>ERP Portal</span>
-              </Link>
-            )}
           </nav>
 
           {/* Right Action Icons: User Account & Cart Button */}
