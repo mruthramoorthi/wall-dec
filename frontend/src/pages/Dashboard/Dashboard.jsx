@@ -73,8 +73,8 @@ export default function Dashboard({ currentUser }) {
     return (
       <div className="dash-container" style={{ textAlign: 'center', padding: '4rem 1rem' }}>
         <div style={{ fontSize: '2.5rem', marginBottom: '1rem', animation: 'spin 1.5s linear infinite' }}>⚙️</div>
-        <h2 style={{ color: '#334155', fontWeight: 800 }}>Loading Dashboard Overview…</h2>
-        <p style={{ color: '#64748b' }}>Aggregating real-time sales, inventory, and storefront statistics</p>
+        <h2 style={{ color: 'var(--text-heading)', fontWeight: 800 }}>Loading Dashboard Overview…</h2>
+        <p style={{ color: 'var(--text-muted)' }}>Aggregating real-time sales, inventory, and storefront statistics</p>
       </div>
     );
   }
@@ -82,10 +82,10 @@ export default function Dashboard({ currentUser }) {
   if (error && !data) {
     return (
       <div className="dash-container">
-        <div className="card" style={{ padding: '2.5rem', textAlign: 'center', border: '1.5px solid #fecdd3' }}>
+        <div className="card" style={{ padding: '2.5rem', textAlign: 'center', border: '1.5px solid var(--border-card)' }}>
           <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>⚠️</div>
-          <h2 style={{ color: '#991b1b', marginBottom: '0.5rem' }}>Unable to Load Dashboard</h2>
-          <p style={{ color: '#475569', marginBottom: '1.5rem' }}>{error}</p>
+          <h2 style={{ color: '#e11d48', marginBottom: '0.5rem' }}>Unable to Load Dashboard</h2>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>{error}</p>
           <button
             type="button"
             className="dash-btn-primary"
@@ -121,9 +121,9 @@ export default function Dashboard({ currentUser }) {
           <p className="dash-hero-subtitle">
             <span>📅 {todayDisplay}</span>
             <span>•</span>
-            <span style={{ color: '#38bdf8', fontWeight: 700 }}>Role: {currentUser?.role_position || 'Administrator'}</span>
+            <span style={{ color: 'var(--accent-sky)', fontWeight: 700 }}>Role: {currentUser?.role_position || 'Administrator'}</span>
             <span>•</span>
-            <span style={{ color: '#4ade80' }}>● Live Operations Active</span>
+            <span style={{ color: 'var(--accent-emerald)' }}>● Live Operations Active</span>
           </p>
         </div>
 
@@ -191,17 +191,13 @@ export default function Dashboard({ currentUser }) {
         {/* Card 1: Today's Sales */}
         <div className="dash-metric-card" style={{ borderLeft: '4px solid #3b82f6' }}>
           <div className="dash-card-header">
-            <div className="dash-card-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
-              💰
-            </div>
-            <span className="dash-card-tag" style={{ background: '#eff6ff', color: '#1d4ed8' }}>
-              Today
-            </span>
+            <div className="dash-card-icon dash-icon-blue">💰</div>
+            <span className="dash-card-tag dash-tag-blue">Today</span>
           </div>
           <div className="dash-card-label">Today's Sales Revenue</div>
           <div className="dash-card-value">{formatCurrency(sales.today_sales)}</div>
           <div className="dash-card-footer">
-            <span style={{ fontWeight: 700, color: '#10b981' }}>{sales.today_bill_count || 0} bills</span>
+            <span style={{ fontWeight: 700, color: 'var(--accent-emerald)' }}>{sales.today_bill_count || 0} bills</span>
             <span>generated today</span>
           </div>
         </div>
@@ -209,17 +205,13 @@ export default function Dashboard({ currentUser }) {
         {/* Card 2: MTD Sales */}
         <div className="dash-metric-card" style={{ borderLeft: '4px solid #8b5cf6' }}>
           <div className="dash-card-header">
-            <div className="dash-card-icon" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
-              📈
-            </div>
-            <span className="dash-card-tag" style={{ background: '#f5f3ff', color: '#6d28d9' }}>
-              This Month
-            </span>
+            <div className="dash-card-icon dash-icon-purple">📈</div>
+            <span className="dash-card-tag dash-tag-purple">This Month</span>
           </div>
           <div className="dash-card-label">Month-to-Date Sales</div>
           <div className="dash-card-value">{formatCurrency(sales.month_sales)}</div>
           <div className="dash-card-footer">
-            <span style={{ fontWeight: 700, color: '#8b5cf6' }}>{sales.month_bill_count || 0} bills</span>
+            <span style={{ fontWeight: 700, color: 'var(--accent-purple)' }}>{sales.month_bill_count || 0} bills</span>
             <span>billed in current month</span>
           </div>
         </div>
@@ -227,14 +219,12 @@ export default function Dashboard({ currentUser }) {
         {/* Card 3: Storefront Orders */}
         <div className="dash-metric-card" style={{ borderLeft: '4px solid #06b6d4' }}>
           <div className="dash-card-header">
-            <div className="dash-card-icon" style={{ background: '#ecfeff', color: '#0891b2' }}>
-              🛍️
-            </div>
+            <div className="dash-card-icon dash-icon-cyan">🛍️</div>
             <span
               className="dash-card-tag"
               style={{
-                background: Number(orders.pending_orders) > 0 ? '#fef2f2' : '#ecfeff',
-                color: Number(orders.pending_orders) > 0 ? '#b91c1c' : '#0e7490'
+                background: Number(orders.pending_orders) > 0 ? 'rgba(239,68,68,0.15)' : 'rgba(14,116,144,0.15)',
+                color: Number(orders.pending_orders) > 0 ? '#f87171' : 'var(--accent-sky)'
               }}
             >
               {Number(orders.pending_orders) > 0 ? `${orders.pending_orders} PENDING` : 'ALL CLEAR'}
@@ -243,7 +233,7 @@ export default function Dashboard({ currentUser }) {
           <div className="dash-card-label">Storefront Orders</div>
           <div className="dash-card-value">{orders.total_orders || 0} Orders</div>
           <div className="dash-card-footer">
-            <span style={{ fontWeight: 700, color: '#0284c7' }}>{formatCurrency(orders.total_order_value)}</span>
+            <span style={{ fontWeight: 700, color: 'var(--accent-sky)' }}>{formatCurrency(orders.total_order_value)}</span>
             <span>total order value</span>
           </div>
         </div>
@@ -251,17 +241,13 @@ export default function Dashboard({ currentUser }) {
         {/* Card 4: Warehouse Stock */}
         <div className="dash-metric-card" style={{ borderLeft: '4px solid #10b981' }}>
           <div className="dash-card-header">
-            <div className="dash-card-icon" style={{ background: '#f0fdf4', color: '#059669' }}>
-              🏬
-            </div>
-            <span className="dash-card-tag" style={{ background: '#f0fdf4', color: '#047857' }}>
-              Inventory
-            </span>
+            <div className="dash-card-icon dash-icon-green">🏬</div>
+            <span className="dash-card-tag dash-tag-green">Inventory</span>
           </div>
           <div className="dash-card-label">Warehouse Stock Available</div>
-          <div className="dash-card-value">{Number(inventory.total_available_qty || 0).toLocaleString()} <span style={{ fontSize: '1rem', fontWeight: 600, color: '#64748b' }}>pcs</span></div>
+          <div className="dash-card-value">{Number(inventory.total_available_qty || 0).toLocaleString()} <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-muted)' }}>pcs</span></div>
           <div className="dash-card-footer">
-            <span style={{ fontWeight: 700, color: '#059669' }}>{inventory.total_products || 0} active sizes</span>
+            <span style={{ fontWeight: 700, color: 'var(--accent-emerald)' }}>{inventory.total_products || 0} active sizes</span>
             <span>in warehouse</span>
           </div>
         </div>
@@ -269,17 +255,13 @@ export default function Dashboard({ currentUser }) {
         {/* Card 5: Customer Credit Receivables */}
         <div className="dash-metric-card" style={{ borderLeft: '4px solid #f43f5e' }}>
           <div className="dash-card-header">
-            <div className="dash-card-icon" style={{ background: '#fff1f2', color: '#e11d48' }}>
-              💳
-            </div>
-            <span className="dash-card-tag" style={{ background: '#fff1f2', color: '#be123c' }}>
-              Receivables
-            </span>
+            <div className="dash-card-icon dash-icon-rose">💳</div>
+            <span className="dash-card-tag dash-tag-rose">Receivables</span>
           </div>
           <div className="dash-card-label">Customer Credit Due</div>
-          <div className="dash-card-value" style={{ color: '#be123c' }}>{formatCurrency(credit.total_credit_due)}</div>
+          <div className="dash-card-value" style={{ color: '#f43f5e' }}>{formatCurrency(credit.total_credit_due)}</div>
           <div className="dash-card-footer">
-            <span style={{ fontWeight: 700, color: '#e11d48' }}>{credit.pending_credit_bills || 0} bills</span>
+            <span style={{ fontWeight: 700, color: '#f43f5e' }}>{credit.pending_credit_bills || 0} bills</span>
             <span>awaiting customer collection</span>
           </div>
         </div>
@@ -287,18 +269,14 @@ export default function Dashboard({ currentUser }) {
         {/* Card 6: Customer Advances & Dealer Payable */}
         <div className="dash-metric-card" style={{ borderLeft: '4px solid #f59e0b' }}>
           <div className="dash-card-header">
-            <div className="dash-card-icon" style={{ background: '#fffbeb', color: '#d97706' }}>
-              🪙
-            </div>
-            <span className="dash-card-tag" style={{ background: '#fffbeb', color: '#b45309' }}>
-              Deposit / Dues
-            </span>
+            <div className="dash-card-icon dash-icon-amber">🪙</div>
+            <span className="dash-card-tag dash-tag-amber">Deposit / Dues</span>
           </div>
           <div className="dash-card-label">Customer Unbilled Advances</div>
-          <div className="dash-card-value" style={{ color: '#b45309' }}>{formatCurrency(advances.active_advance_total)}</div>
+          <div className="dash-card-value" style={{ color: '#f59e0b' }}>{formatCurrency(advances.active_advance_total)}</div>
           <div className="dash-card-footer">
             <span>Dealer Payables:</span>
-            <span style={{ fontWeight: 700, color: '#0f172a' }}>{formatCurrency(dealer.total_dealer_due)}</span>
+            <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{formatCurrency(dealer.total_dealer_due)}</span>
           </div>
         </div>
       </section>
@@ -347,7 +325,7 @@ export default function Dashboard({ currentUser }) {
 
           <Link to="/accounts-reports" className="dash-launch-item" id="launch-accounts">
             <span className="dash-launch-icon">📊</span>
-            <span className="dash-launch-title">Reports & P&L</span>
+            <span className="dash-launch-title">Reports &amp; P&L</span>
             <span className="dash-launch-desc">Comprehensive profit/loss, daily collection, and metrics</span>
           </Link>
 
@@ -374,7 +352,7 @@ export default function Dashboard({ currentUser }) {
           </div>
 
           {recent_bills.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.88rem' }}>
+            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-light)', fontSize: '0.88rem' }}>
               No bills recorded yet.
             </div>
           ) : (
@@ -392,13 +370,13 @@ export default function Dashboard({ currentUser }) {
                 <tbody>
                   {recent_bills.map((bill) => (
                     <tr key={bill.bill_id}>
-                      <td style={{ fontWeight: 700, color: '#0f172a' }}>
+                      <td style={{ fontWeight: 700, color: 'var(--text-heading)' }}>
                         #{bill.bill_number}
                       </td>
                       <td>
                         <span style={{ fontWeight: 600 }}>{bill.customer_name || 'Counter Customer'}</span>
                       </td>
-                      <td style={{ color: '#64748b', fontSize: '0.8rem' }}>
+                      <td style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
                         {formatDate(bill.bill_date)}
                       </td>
                       <td>
@@ -410,7 +388,7 @@ export default function Dashboard({ currentUser }) {
                           </span>
                         )}
                       </td>
-                      <td style={{ textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>
+                      <td style={{ textAlign: 'right', fontWeight: 800, color: 'var(--text-heading)' }}>
                         {formatCurrency(bill.net_total || bill.grand_total)}
                       </td>
                     </tr>
@@ -434,7 +412,7 @@ export default function Dashboard({ currentUser }) {
           </div>
 
           {recent_orders.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.88rem' }}>
+            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-light)', fontSize: '0.88rem' }}>
               No storefront customer orders yet.
             </div>
           ) : (
@@ -460,14 +438,14 @@ export default function Dashboard({ currentUser }) {
 
                     return (
                       <tr key={ord.order_id}>
-                        <td style={{ fontWeight: 700, color: '#2563eb' }}>
+                        <td style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>
                           #{ord.order_number}
                         </td>
                         <td>
-                          <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                          <div style={{ fontWeight: 600, color: 'var(--text-heading)' }}>
                             {ord.customer_name || 'Online Customer'}
                           </div>
-                          <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                             {formatDate(ord.created_at)}
                           </div>
                         </td>
@@ -476,7 +454,7 @@ export default function Dashboard({ currentUser }) {
                             {ord.order_status || 'Pending'}
                           </span>
                         </td>
-                        <td style={{ textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>
+                        <td style={{ textAlign: 'right', fontWeight: 800, color: 'var(--text-heading)' }}>
                           {formatCurrency(ord.total_amount)}
                         </td>
                       </tr>

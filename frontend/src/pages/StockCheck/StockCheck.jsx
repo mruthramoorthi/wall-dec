@@ -67,7 +67,7 @@ function LightboxModal({ imageUrl, designNumber, onClose }) {
             type="button"
             onClick={onClose}
             style={{
-              background: '#f1f5f9',
+              background: 'var(--bg-card-subtle)',
               border: 'none',
               borderRadius: '50%',
               width: '32px',
@@ -75,7 +75,7 @@ function LightboxModal({ imageUrl, designNumber, onClose }) {
               cursor: 'pointer',
               fontWeight: 'bold',
               fontSize: '1rem',
-              color: '#64748b'
+              color: 'var(--text-muted)'
             }}
           >
             ✕
@@ -183,8 +183,8 @@ function MovementHistoryModal({ stockItem, fromDate, toDate, onClose }) {
             type="button"
             onClick={onClose}
             style={{
-              background: '#f1f5f9', border: 'none', borderRadius: '50%',
-              width: '32px', height: '32px', cursor: 'pointer', fontWeight: 'bold', color: '#64748b'
+              background: 'var(--bg-card-subtle)', border: 'none', borderRadius: '50%',
+              width: '32px', height: '32px', cursor: 'pointer', fontWeight: 'bold', color: 'var(--text-muted)'
             }}
           >
             ✕
@@ -192,9 +192,9 @@ function MovementHistoryModal({ stockItem, fromDate, toDate, onClose }) {
         </div>
 
         {loading ? (
-          <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>Loading history...</div>
+          <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading history...</div>
         ) : history.length === 0 ? (
-          <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>No movement records found for this date & time range.</div>
+          <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>No movement records found for this date & time range.</div>
         ) : (
           <div style={{ overflowY: 'auto', flex: 1 }}>
             <table className="data-table" style={{ width: '100%', fontSize: '0.85rem' }}>
@@ -215,7 +215,7 @@ function MovementHistoryModal({ stockItem, fromDate, toDate, onClose }) {
                     <td>{formatDateTime(h.entry_datetime)}</td>
                     <td>
                       {h.type === 'inward' ? (
-                        <span style={{ padding: '0.2rem 0.5rem', borderRadius: '4px', background: '#dcfce7', color: '#166534', fontWeight: 600, fontSize: '0.75rem' }}>
+                        <span style={{ padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', fontWeight: 600, fontSize: '0.75rem' }}>
                           {h.is_opening ? 'Opening Stock' : 'Stock Inward'}
                         </span>
                       ) : h.order_number ? (
@@ -444,7 +444,7 @@ export default function StockCheck() {
 
         <div style={{ background: 'var(--bg-card)', padding: '1rem 1.15rem', borderRadius: '10px', border: '1px solid var(--border-card)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ fontSize: '0.75rem', color: '#ef4444', fontWeight: 600, textTransform: 'uppercase' }}>Total Billed</div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#b91c1c', marginTop: '0.25rem' }}>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#ef4444', marginTop: '0.25rem' }}>
             {summary.total_billed_pcs.toLocaleString('en-IN')} pcs
           </div>
         </div>
@@ -475,7 +475,7 @@ export default function StockCheck() {
           boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
         }}
       >
-        <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#334155', marginBottom: '0.75rem' }}>
+        <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-heading)', marginBottom: '0.75rem' }}>
           Date & Time Filters
         </div>
 
@@ -536,7 +536,7 @@ export default function StockCheck() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', color: '#64748b', marginBottom: '0.25rem', fontWeight: 500 }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.25rem', fontWeight: 500 }}>
               Filter by Size
             </label>
             <SearchableSelect
@@ -551,7 +551,7 @@ export default function StockCheck() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', color: '#64748b', marginBottom: '0.25rem', fontWeight: 500 }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.25rem', fontWeight: 500 }}>
               Stock Availability
             </label>
             <SearchableSelect
@@ -578,7 +578,7 @@ export default function StockCheck() {
       {/* ── Main Stock Check Table ── */}
       <div style={{ background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-card)', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
         <div className={`table-toolbar ${loading ? 'is-loading' : ''}`} style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--border-card)' }}>
-          <span style={{ color: '#64748b', fontSize: '0.85rem', flex: 1 }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', flex: 1 }}>
             {total} design{total !== 1 ? 's' : ''} found
           </span>
           <label className="records-per-page">
@@ -624,7 +624,7 @@ export default function StockCheck() {
           <tbody>
             {data.length === 0 ? (
               <tr>
-                <td colSpan={15} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
+                <td colSpan={15} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
                   No stock records matched your filter criteria.
                 </td>
               </tr>
@@ -662,11 +662,11 @@ export default function StockCheck() {
                               width: '42px',
                               height: '42px',
                               borderRadius: '6px',
-                              background: '#f1f5f9',
+                              background: 'var(--bg-card-subtle)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              color: '#94a3b8',
+                              color: 'var(--text-light)',
                               fontSize: '0.75rem'
                             }}
                           >
@@ -693,7 +693,7 @@ export default function StockCheck() {
                             {Number(r.pending_orders_pcs).toLocaleString('en-IN')}
                           </span>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>0</span>
+                          <span style={{ color: 'var(--text-light)' }}>0</span>
                         )}
                       </td>
                     )}
@@ -704,18 +704,18 @@ export default function StockCheck() {
                             {Number(r.shipped_orders_pcs).toLocaleString('en-IN')}
                           </span>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>0</span>
+                          <span style={{ color: 'var(--text-light)' }}>0</span>
                         )}
                       </td>
                     )}
                     {isVisible('delivered_orders') && (
                       <td style={{ textAlign: 'right' }}>
                         {Number(r.delivered_orders_pcs) > 0 ? (
-                          <span style={{ padding: '0.2rem 0.5rem', borderRadius: '6px', background: '#dcfce7', color: '#15803d', fontWeight: 700, fontSize: '0.82rem' }}>
+                          <span style={{ padding: '0.2rem 0.5rem', borderRadius: '6px', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', fontWeight: 700, fontSize: '0.82rem' }}>
                             {Number(r.delivered_orders_pcs).toLocaleString('en-IN')}
                           </span>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>0</span>
+                          <span style={{ color: 'var(--text-light)' }}>0</span>
                         )}
                       </td>
                     )}
@@ -741,7 +741,7 @@ export default function StockCheck() {
                     {isVisible('status') && (
                       <td style={{ textAlign: 'center' }}>
                         {available > 5 ? (
-                          <span style={{ padding: '0.25rem 0.6rem', borderRadius: '12px', background: '#dcfce7', color: '#15803d', fontWeight: 600, fontSize: '0.75rem' }}>
+                          <span style={{ padding: '0.25rem 0.6rem', borderRadius: '12px', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', fontWeight: 600, fontSize: '0.75rem' }}>
                             In Stock
                           </span>
                         ) : available > 0 ? (
@@ -749,7 +749,7 @@ export default function StockCheck() {
                             Low Stock
                           </span>
                         ) : (
-                          <span style={{ padding: '0.25rem 0.6rem', borderRadius: '12px', background: '#fee2e2', color: '#b91c1c', fontWeight: 600, fontSize: '0.75rem' }}>
+                          <span style={{ padding: '0.25rem 0.6rem', borderRadius: '12px', background: 'rgba(239,68,68,0.15)', color: '#f87171', fontWeight: 600, fontSize: '0.75rem' }}>
                             Out of Stock
                           </span>
                         )}

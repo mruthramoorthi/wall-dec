@@ -825,7 +825,7 @@ export default function SoftwareBrainMaster() {
         {/* ACTOR IDENTITY & TYPE FILTER BAR */}
         <div className="brain-toolbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#475569' }}>Active Reviewer / Approval Authority:</span>
+            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary, #475569)' }}>Active Reviewer / Approval Authority:</span>
             <input
               type="text"
               value={actorName}
@@ -836,7 +836,7 @@ export default function SoftwareBrainMaster() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Filter Category:</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>Filter Category:</span>
             {['ALL', 'MASTER', 'TRANSACTION', 'REPORT'].map(type => (
               <button
                 key={type}
@@ -844,7 +844,7 @@ export default function SoftwareBrainMaster() {
                 style={{
                   padding: '0.35rem 0.75rem',
                   borderRadius: '6px',
-                  border: pageTypeFilter === type ? '1px solid #2563eb' : '1px solid #e2e8f0',
+                  border: pageTypeFilter === type ? '1px solid #2563eb' : '1px solid var(--border-card, #e2e8f0)',
                   fontSize: '0.75rem',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -884,9 +884,9 @@ export default function SoftwareBrainMaster() {
                   fontSize: '0.68rem',
                   padding: '0.15rem 0.4rem',
                   borderRadius: '4px',
-                  backgroundColor: '#f1f5f9',
-                  color: '#64748b',
-                  border: '1px solid #e2e8f0'
+                  backgroundColor: 'var(--bg-card-subtle, #f1f5f9)',
+                  color: 'var(--text-muted, #64748b)',
+                  border: '1px solid var(--border-card, #e2e8f0)'
                 }}>
                   {p.page_type}
                 </span>
@@ -908,7 +908,7 @@ export default function SoftwareBrainMaster() {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '1.5rem',
-                borderBottom: '1px solid #e2e8f0',
+                borderBottom: '1px solid var(--border-card, #e2e8f0)',
                 paddingBottom: '1.25rem'
               }}>
                 <div>
@@ -919,8 +919,8 @@ export default function SoftwareBrainMaster() {
                     <span style={{ color: '#cbd5e1' }}>•</span>
                     <span style={{ color: '#059669', fontWeight: 600, fontSize: '0.85rem' }}>ROUTE: {details.page.route_path}</span>
                   </div>
-                  <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800, color: '#0f172a' }}>
-                    {details.page.page_name} <span style={{ color: '#64748b', fontSize: '1.1rem', fontWeight: 400 }}>({details.page.page_code})</span>
+                  <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                    {details.page.page_name} <span style={{ color: 'var(--text-muted, #64748b)', fontSize: '1.1rem', fontWeight: 400 }}>({details.page.page_code})</span>
                   </h2>
                 </div>
 
@@ -980,7 +980,7 @@ export default function SoftwareBrainMaster() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.4rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                       <span style={{ fontSize: '1.1rem' }}>👤</span>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         User / Business Page Purpose
                       </span>
                       <span className={details.page.approval_status === 'APPROVED' ? 'badge-approved-light' : details.page.approval_status === 'REJECTED' ? 'badge-rejected-light' : 'badge-pending-light'}>
@@ -1085,10 +1085,10 @@ export default function SoftwareBrainMaster() {
               <div className="brain-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                       Page Fields Dictionary, Intrinsic Standards & Business Reasoning ({details.page?.page_name})
                     </h3>
-                    <p style={{ margin: '0.35rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+                    <p style={{ margin: '0.35rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem' }}>
                       Maintains the intrinsic structural behavior (length, alphanumeric rules, format pattern like <code>XXXX0YYYYYY</code>, anatomical breakdown) alongside human business purpose. Once approved, fields lock in read-only manner.
                     </p>
                   </div>
@@ -1207,20 +1207,20 @@ export default function SoftwareBrainMaster() {
                                 {f.is_mandatory ? (
                                   <span style={{ color: '#dc2626', fontWeight: 700, fontSize: '0.72rem', backgroundColor: '#fee2e2', padding: '1px 5px', borderRadius: '3px' }}>REQUIRED</span>
                                 ) : (
-                                  <span style={{ color: '#64748b', fontSize: '0.72rem', backgroundColor: '#f1f5f9', padding: '1px 5px', borderRadius: '3px' }}>OPTIONAL</span>
+                                  <span style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.72rem', backgroundColor: 'var(--bg-card-subtle, #f1f5f9)', padding: '1px 5px', borderRadius: '3px' }}>OPTIONAL</span>
                                 )}
                               </div>
                             </td>
 
                             <td style={{ padding: '0.9rem 0.6rem' }}>
-                              <div style={{ fontWeight: 700, color: '#0f172a' }}>{f.field_name}</div>
-                              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.2rem' }}>
+                              <div style={{ fontWeight: 700, color: 'var(--text-heading, #0f172a)' }}>{f.field_name}</div>
+                              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)', marginTop: '0.2rem' }}>
                                 Source: {f.source_of_truth}
                               </div>
                             </td>
 
                             <td style={{ padding: '0.9rem 0.6rem' }}>
-                              <span style={{ backgroundColor: '#f1f5f9', padding: '0.2rem 0.45rem', borderRadius: '4px', fontSize: '0.75rem', color: '#475569', border: '1px solid #e2e8f0' }}>
+                              <span style={{ backgroundColor: 'var(--bg-card-subtle, #f1f5f9)', padding: '0.2rem 0.45rem', borderRadius: '4px', fontSize: '0.75rem', color: 'var(--text-secondary, #475569)', border: '1px solid var(--border-card, #e2e8f0)' }}>
                                 {f.data_type}
                               </span>
                             </td>
@@ -1230,7 +1230,7 @@ export default function SoftwareBrainMaster() {
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                                 {/* Format badge & character rules */}
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                  <span style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600 }}>Format:</span>
+                                  <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary, #475569)', fontWeight: 600 }}>Format:</span>
                                   <span style={{
                                     fontFamily: 'monospace',
                                     fontWeight: 700,
@@ -1243,7 +1243,7 @@ export default function SoftwareBrainMaster() {
                                   }}>
                                     {structState.format || f.format_pattern || 'Not Defined'}
                                   </span>
-                                  <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>
                                     ({structState.rules || f.character_rules || 'No length/type rules'})
                                   </span>
                                 </div>
@@ -1271,12 +1271,12 @@ export default function SoftwareBrainMaster() {
 
                                 {/* Structural Breakdown block */}
                                 <div style={{
-                                  backgroundColor: '#f8fafc',
-                                  border: '1px solid #e2e8f0',
+                                  backgroundColor: 'var(--bg-card-subtle, #f8fafc)',
+                                  border: '1px solid var(--border-card, #e2e8f0)',
                                   borderRadius: '6px',
                                   padding: '0.5rem 0.65rem',
                                   fontSize: '0.78rem',
-                                  color: '#334155',
+                                  color: 'var(--text-secondary, #334155)',
                                   lineHeight: '1.45'
                                 }}>
                                   {structState.behavior || f.structural_behavior ? (
@@ -1298,8 +1298,8 @@ export default function SoftwareBrainMaster() {
                                       </span>
                                     )}
                                     {(structState.example || f.example_value) && (
-                                      <span style={{ color: '#475569' }}>
-                                        Example: <strong style={{ color: '#0f172a', fontFamily: 'monospace' }}>{structState.example || f.example_value}</strong>
+                                      <span style={{ color: 'var(--text-secondary, #475569)' }}>
+                                        Example: <strong style={{ color: 'var(--text-heading, #0f172a)', fontFamily: 'monospace' }}>{structState.example || f.example_value}</strong>
                                       </span>
                                     )}
                                   </div>
@@ -1329,7 +1329,7 @@ export default function SoftwareBrainMaster() {
                                   <div style={{
                                     marginTop: '0.4rem',
                                     padding: '0.65rem',
-                                    backgroundColor: '#f1f5f9',
+                                    backgroundColor: 'var(--bg-card-subtle, #f1f5f9)',
                                     border: '1px solid #cbd5e1',
                                     borderRadius: '6px',
                                     display: 'flex',
@@ -1338,7 +1338,7 @@ export default function SoftwareBrainMaster() {
                                   }}>
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
                                       <div>
-                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '2px' }}>
+                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary, #334155)', display: 'block', marginBottom: '2px' }}>
                                           Standard Format Pattern (e.g. XXXX0YYYYYY):
                                         </label>
                                         <input
@@ -1363,7 +1363,7 @@ export default function SoftwareBrainMaster() {
                                       </div>
 
                                       <div>
-                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '2px' }}>
+                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary, #334155)', display: 'block', marginBottom: '2px' }}>
                                           Character Rules & Length:
                                         </label>
                                         <input
@@ -1390,7 +1390,7 @@ export default function SoftwareBrainMaster() {
 
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
                                       <div>
-                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '2px' }}>
+                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary, #334155)', display: 'block', marginBottom: '2px' }}>
                                           Regex Validation Pattern:
                                         </label>
                                         <input
@@ -1415,7 +1415,7 @@ export default function SoftwareBrainMaster() {
                                       </div>
 
                                       <div>
-                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '2px' }}>
+                                        <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary, #334155)', display: 'block', marginBottom: '2px' }}>
                                           Example Standard Value:
                                         </label>
                                         <input
@@ -1441,7 +1441,7 @@ export default function SoftwareBrainMaster() {
                                     </div>
 
                                     {/* Cross-field Computation & Formula */}
-                                    <div style={{ padding: '0.45rem 0.6rem', backgroundColor: '#ffffff', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                                    <div style={{ padding: '0.45rem 0.6rem', backgroundColor: 'var(--bg-card, #ffffff)', borderRadius: '4px', border: '1px solid var(--border-card, #e2e8f0)' }}>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: structState.is_computed ? '0.4rem' : '0' }}>
                                         <input
                                           type="checkbox"
@@ -1464,7 +1464,7 @@ export default function SoftwareBrainMaster() {
                                       {!!structState.is_computed && (
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem', marginTop: '0.35rem' }}>
                                           <div>
-                                            <label style={{ fontSize: '0.68rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '2px' }}>
+                                            <label style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-secondary, #475569)', display: 'block', marginBottom: '2px' }}>
                                               Computation Formula (e.g. width_ft * height_ft):
                                             </label>
                                             <input
@@ -1489,7 +1489,7 @@ export default function SoftwareBrainMaster() {
                                           </div>
 
                                           <div>
-                                            <label style={{ fontSize: '0.68rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '2px' }}>
+                                            <label style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-secondary, #475569)', display: 'block', marginBottom: '2px' }}>
                                               Input Field Dependencies (comma-separated):
                                             </label>
                                             <input
@@ -1517,7 +1517,7 @@ export default function SoftwareBrainMaster() {
                                     </div>
 
                                     <div>
-                                      <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '2px' }}>
+                                      <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary, #334155)', display: 'block', marginBottom: '2px' }}>
                                         Structural Behavior Breakdown (Anatomy):
                                       </label>
                                       <textarea
@@ -1587,7 +1587,7 @@ export default function SoftwareBrainMaster() {
                                   />
 
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)' }}>
                                       Validation: {f.validation_rule}
                                     </span>
 
@@ -1679,18 +1679,18 @@ export default function SoftwareBrainMaster() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                       <span style={{ fontSize: '1.4rem' }}>🧪</span>
-                      <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                         Flow Test Cases & QA Approvals ({details.page?.page_name})
                       </h3>
                     </div>
-                    <p style={{ margin: '0.4rem 0 0 0', color: '#64748b', fontSize: '0.88rem', maxWidth: '850px', lineHeight: '1.5' }}>
+                    <p style={{ margin: '0.4rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem', maxWidth: '850px', lineHeight: '1.5' }}>
                       Standardized QA test cases verifying core business rules and edge scenarios. Once approved by higher authority, test assertions are locked in read-only manner. Rejecting a test case reopens it for developer / QA revisions.
                     </p>
                   </div>
 
                   {/* Summary Metric Badges */}
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span style={{ backgroundColor: '#f1f5f9', color: '#0284c7', border: '1px solid #e2e8f0', padding: '0.35rem 0.75rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 700 }}>
+                    <span style={{ backgroundColor: 'var(--bg-card-subtle, #f1f5f9)', color: '#0284c7', border: '1px solid var(--border-card, #e2e8f0)', padding: '0.35rem 0.75rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 700 }}>
                       Total: {details.testCases?.length || 0}
                     </span>
                     <span className="badge-approved-light">
@@ -1710,8 +1710,8 @@ export default function SoftwareBrainMaster() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  backgroundColor: 'var(--bg-card-subtle, #f8fafc)',
+                  border: '1px solid var(--border-card, #e2e8f0)',
                   borderRadius: '12px',
                   padding: '0.75rem 1rem',
                   marginBottom: '1.5rem',
@@ -1720,16 +1720,16 @@ export default function SoftwareBrainMaster() {
                 }}>
                   {/* Flow Filter */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Target Flow:</span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>Target Flow:</span>
                     <select
                       value={testCaseFilterFlow}
                       onChange={(e) => setTestCaseFilterFlow(e.target.value)}
                       style={{
-                        backgroundColor: '#ffffff',
+                        backgroundColor: 'var(--bg-card, #ffffff)',
                         border: '1px solid #cbd5e1',
                         borderRadius: '6px',
                         padding: '0.35rem 0.65rem',
-                        color: '#0f172a',
+                        color: 'var(--text-heading, #0f172a)',
                         fontSize: '0.8rem',
                         outline: 'none',
                         cursor: 'pointer'
@@ -1747,7 +1747,7 @@ export default function SoftwareBrainMaster() {
                   {/* Status & Type Filter Pills */}
                   <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Status:</span>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>Status:</span>
                       {['ALL', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'].map(st => (
                         <button
                           key={st}
@@ -1769,7 +1769,7 @@ export default function SoftwareBrainMaster() {
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Type:</span>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>Type:</span>
                       {['ALL', 'POSITIVE', 'NEGATIVE', 'EDGE_CASE'].map(tp => (
                         <button
                           key={tp}
@@ -1794,7 +1794,7 @@ export default function SoftwareBrainMaster() {
 
                 {/* Test Cases List */}
                 {filteredTestCases.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted, #64748b)', backgroundColor: 'var(--bg-card-subtle, #f8fafc)', borderRadius: '12px', border: '1px solid var(--border-card, #e2e8f0)' }}>
                     No flow test cases match the selected filter criteria.
                   </div>
                 ) : (
@@ -1818,8 +1818,8 @@ export default function SoftwareBrainMaster() {
                           id={`testcase-${tc.test_id}`}
                           className={highlightedId === tc.test_id ? 'brain-focused-card' : ''}
                           style={{
-                            backgroundColor: '#ffffff',
-                            border: isApproved ? '1px solid #86efac' : isRejected ? '1px solid #fca5a5' : '1px solid #e2e8f0',
+                            backgroundColor: 'var(--bg-card, #ffffff)',
+                            border: isApproved ? '1px solid #86efac' : isRejected ? '1px solid #fca5a5' : '1px solid var(--border-card, #e2e8f0)',
                             borderRadius: '14px',
                             padding: '1.25rem 1.5rem',
                             boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)'
@@ -1917,7 +1917,7 @@ export default function SoftwareBrainMaster() {
                                 {tc.test_type}
                               </span>
 
-                              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
+                              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                                 {tc.test_title}
                               </span>
                             </div>
@@ -1987,17 +1987,17 @@ export default function SoftwareBrainMaster() {
                           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(360px, 1.3fr)', gap: '1.25rem' }}>
                             {/* Scenario Condition */}
                             <div>
-                              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+                              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
                                 Scenario Condition / Setup:
                               </div>
                               {isApproved ? (
                                 <div style={{
-                                  backgroundColor: '#f8fafc',
-                                  border: '1px solid #e2e8f0',
+                                  backgroundColor: 'var(--bg-card-subtle, #f8fafc)',
+                                  border: '1px solid var(--border-card, #e2e8f0)',
                                   borderRadius: '8px',
                                   padding: '0.75rem',
                                   fontSize: '0.86rem',
-                                  color: '#334155',
+                                  color: 'var(--text-secondary, #334155)',
                                   lineHeight: '1.45'
                                 }}>
                                   {tc.test_scenario}
@@ -2021,7 +2021,7 @@ export default function SoftwareBrainMaster() {
 
                             {/* Expected Result & Assertion */}
                             <div>
-                              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+                              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
                                 Expected Outcome & Assertion:
                               </div>
                               {isApproved ? (
@@ -2076,7 +2076,7 @@ export default function SoftwareBrainMaster() {
             {activeTab === 'flows' && (
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 380px) 1fr', gap: '1.5rem' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Registered Page Flows
                   </div>
                   {details.flows?.map(f => {
@@ -2090,7 +2090,7 @@ export default function SoftwareBrainMaster() {
                         onClick={() => setExpandedFlow(f.flow_id)}
                         style={{
                           backgroundColor: isCurrent ? '#eff6ff' : '#ffffff',
-                          border: isCurrent ? '2px solid #2563eb' : '1px solid #e2e8f0',
+                          border: isCurrent ? '2px solid #2563eb' : '1px solid var(--border-card, #e2e8f0)',
                           borderRadius: '12px',
                           padding: '1rem',
                           cursor: 'pointer',
@@ -2119,19 +2119,19 @@ export default function SoftwareBrainMaster() {
                             </span>
                           </div>
                         </div>
-                        <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>
+                        <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)', marginBottom: '0.35rem' }}>
                           {f.flow_name}
                         </div>
-                        <div style={{ fontSize: '0.82rem', color: '#64748b', lineHeight: '1.4' }}>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-muted, #64748b)', lineHeight: '1.4' }}>
                           {f.user_description ? (
-                            <span style={{ color: '#1e293b' }}><strong style={{ color: '#2563eb' }}>User:</strong> {f.user_description}</span>
+                            <span style={{ color: 'var(--text-main, #1e293b)' }}><strong style={{ color: '#2563eb' }}>User:</strong> {f.user_description}</span>
                           ) : (
-                            <span style={{ color: '#64748b' }}><strong style={{ color: '#4f46e5' }}>AI:</strong> {f.ai_description || f.description}</span>
+                            <span style={{ color: 'var(--text-muted, #64748b)' }}><strong style={{ color: '#4f46e5' }}>AI:</strong> {f.ai_description || f.description}</span>
                           )}
                         </div>
-                        <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', color: '#475569', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', color: 'var(--text-secondary, #475569)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span>Trigger: <strong style={{ color: '#0284c7' }}>{f.trigger_type}</strong></span>
-                          <span style={{ color: '#64748b', fontSize: '0.72rem' }}>📜 {f.log_count || 1} logs</span>
+                          <span style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.72rem' }}>📜 {f.log_count || 1} logs</span>
                         </div>
                       </div>
                     );
@@ -2149,7 +2149,7 @@ export default function SoftwareBrainMaster() {
                         {/* Flow Header Card */}
                         <div id={`flow-${curr.flow_id}`} className={`brain-card ${highlightedId === curr.flow_id ? 'brain-focused-card' : ''}`}>
                           {/* Flow Header Title & Actors */}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--border-card, #e2e8f0)', paddingBottom: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
                                 <span style={{ fontSize: '0.75rem', color: '#2563eb', fontWeight: 700, textTransform: 'uppercase' }}>FLOW SPECIFICATION</span>
@@ -2157,10 +2157,10 @@ export default function SoftwareBrainMaster() {
                                   {curr.approval_status === 'APPROVED' ? '✓ APPROVED (LOCKED)' : curr.approval_status === 'REJECTED' ? '✕ REJECTED (UNLOCKED)' : '⏳ PENDING APPROVAL'}
                                 </span>
                               </div>
-                              <h3 style={{ margin: '0.25rem 0 0.35rem 0', fontSize: '1.4rem', fontWeight: 800, color: '#0f172a' }}>
-                                {curr.flow_name} <span style={{ color: '#64748b', fontSize: '1.1rem', fontWeight: 400 }}>({curr.flow_id})</span>
+                              <h3 style={{ margin: '0.25rem 0 0.35rem 0', fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                                {curr.flow_name} <span style={{ color: 'var(--text-muted, #64748b)', fontSize: '1.1rem', fontWeight: 400 }}>({curr.flow_id})</span>
                               </h3>
-                              <div style={{ fontSize: '0.78rem', color: '#64748b', display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
                                 <span>Trigger: <strong style={{ color: '#0284c7' }}>{curr.trigger_type}</strong></span>
                                 {curr.approval_status === 'APPROVED' && curr.approved_by && (
                                   <span style={{ color: '#15803d' }}>
@@ -2169,20 +2169,20 @@ export default function SoftwareBrainMaster() {
                                 )}
                                 {curr.updated_at && (
                                   <span>
-                                    Last Updated: <strong style={{ color: '#334155' }}>{new Date(curr.updated_at).toLocaleString()}</strong>
+                                    Last Updated: <strong style={{ color: 'var(--text-secondary, #334155)' }}>{new Date(curr.updated_at).toLocaleString()}</strong>
                                   </span>
                                 )}
                               </div>
                             </div>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, marginBottom: '0.35rem' }}>AUTHORIZED ACTORS</div>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, marginBottom: '0.35rem' }}>AUTHORIZED ACTORS</div>
                               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                                 {curr.permissions?.length > 0 ? curr.permissions.map((p, idx) => (
-                                  <span key={idx} style={{ backgroundColor: '#f1f5f9', color: '#334155', fontSize: '0.72rem', padding: '0.2rem 0.55rem', borderRadius: '6px', fontWeight: 600, border: '1px solid #e2e8f0' }}>
+                                  <span key={idx} style={{ backgroundColor: 'var(--bg-card-subtle, #f1f5f9)', color: 'var(--text-secondary, #334155)', fontSize: '0.72rem', padding: '0.2rem 0.55rem', borderRadius: '6px', fontWeight: 600, border: '1px solid var(--border-card, #e2e8f0)' }}>
                                     {p.role_name} ({p.allowed_action})
                                   </span>
                                 )) : (
-                                  <span style={{ color: '#64748b', fontSize: '0.8rem' }}>All authenticated users</span>
+                                  <span style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.8rem' }}>All authenticated users</span>
                                 )}
                               </div>
                             </div>
@@ -2219,7 +2219,7 @@ export default function SoftwareBrainMaster() {
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                 <span style={{ fontSize: '1.1rem' }}>👤</span>
-                                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                   User / Business Flow Description
                                 </span>
                                 {curr.approval_status === 'APPROVED' ? (
@@ -2321,7 +2321,7 @@ export default function SoftwareBrainMaster() {
 
                           {/* Ordered Execution Steps */}
                           <div style={{ marginBottom: '1.5rem' }}>
-                            <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.92rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.92rem', color: 'var(--text-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                               Ordered Execution Steps & Branching Decisions
                             </h4>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -2332,7 +2332,7 @@ export default function SoftwareBrainMaster() {
                                     display: 'flex',
                                     gap: '1rem',
                                     backgroundColor: step.is_decision_point ? '#fff5f5' : '#f8fafc',
-                                    border: step.is_decision_point ? '1px solid #fecaca' : '1px solid #e2e8f0',
+                                    border: step.is_decision_point ? '1px solid #fecaca' : '1px solid var(--border-card, #e2e8f0)',
                                     borderRadius: '10px',
                                     padding: '0.85rem 1rem'
                                   }}
@@ -2353,7 +2353,7 @@ export default function SoftwareBrainMaster() {
                                   </div>
                                   <div style={{ flex: 1 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                      <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#0f172a' }}>
+                                      <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-heading, #0f172a)' }}>
                                         {step.step_description}
                                       </span>
                                       {step.is_decision_point === 1 && (
@@ -2375,20 +2375,20 @@ export default function SoftwareBrainMaster() {
 
                           {/* Code Reference */}
                           {curr.codeReferences?.length > 0 && (
-                            <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1rem' }}>
+                            <div style={{ backgroundColor: 'var(--bg-card-subtle, #f8fafc)', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '12px', padding: '1rem' }}>
                               <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#d97706', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
                                 ⚡ Code Reference (Live Repository Mapping)
                               </div>
                               {curr.codeReferences.map((cr, idx) => (
                                 <div key={idx} style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', fontSize: '0.84rem' }}>
                                   <div>
-                                    <span style={{ color: '#64748b' }}>Module File: </span>
-                                    <code style={{ color: '#2563eb', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
+                                    <span style={{ color: 'var(--text-muted, #64748b)' }}>Module File: </span>
+                                    <code style={{ color: '#2563eb', backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid #cbd5e1', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
                                       {cr.module_path}
                                     </code>
                                   </div>
                                   <div>
-                                    <span style={{ color: '#64748b' }}>Handler Function: </span>
+                                    <span style={{ color: 'var(--text-muted, #64748b)' }}>Handler Function: </span>
                                     <strong style={{ color: '#15803d' }}>{cr.function_name}</strong>
                                   </div>
                                 </div>
@@ -2403,11 +2403,11 @@ export default function SoftwareBrainMaster() {
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                 <span style={{ fontSize: '1.25rem' }}>🧪</span>
-                                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
+                                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                                   Flow Test Cases for {curr.flow_name}
                                 </h3>
                               </div>
-                              <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.85rem' }}>
+                              <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.85rem' }}>
                                 Test cases require authority approval. If approved, test specifications lock in read-only manner. If rejected, they unlock for revision.
                               </p>
                             </div>
@@ -2418,7 +2418,7 @@ export default function SoftwareBrainMaster() {
                           </div>
 
                           {curr.testCases?.length === 0 ? (
-                            <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted, #64748b)', backgroundColor: 'var(--bg-card-subtle, #f8fafc)', borderRadius: '10px', border: '1px solid var(--border-card, #e2e8f0)' }}>
                               No test cases registered for this flow yet.
                             </div>
                           ) : (
@@ -2438,8 +2438,8 @@ export default function SoftwareBrainMaster() {
                                     id={`flow-tc-${tc.test_id}`}
                                     className={highlightedId === tc.test_id ? 'brain-focused-card' : ''}
                                     style={{
-                                      backgroundColor: '#ffffff',
-                                      border: isApproved ? '1px solid #86efac' : isRejected ? '1px solid #fca5a5' : '1px solid #e2e8f0',
+                                      backgroundColor: 'var(--bg-card, #ffffff)',
+                                      border: isApproved ? '1px solid #86efac' : isRejected ? '1px solid #fca5a5' : '1px solid var(--border-card, #e2e8f0)',
                                       borderRadius: '12px',
                                       padding: '1.25rem',
                                       boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)'
@@ -2523,7 +2523,7 @@ export default function SoftwareBrainMaster() {
                                         }}>
                                           {tc.test_type}
                                         </span>
-                                        <span style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0f172a' }}>
+                                        <span style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                                           {tc.test_title}
                                         </span>
                                       </div>
@@ -2593,14 +2593,14 @@ export default function SoftwareBrainMaster() {
                                     </div>
 
                                     {/* Scenario Condition */}
-                                    <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '8px', marginBottom: '0.75rem', fontSize: '0.86rem' }}>
-                                      <span style={{ color: '#64748b', fontWeight: 700 }}>Scenario Condition: </span>
-                                      <span style={{ color: '#334155' }}>{tc.test_scenario}</span>
+                                    <div style={{ backgroundColor: 'var(--bg-card-subtle, #f8fafc)', border: '1px solid var(--border-card, #e2e8f0)', padding: '0.75rem', borderRadius: '8px', marginBottom: '0.75rem', fontSize: '0.86rem' }}>
+                                      <span style={{ color: 'var(--text-muted, #64748b)', fontWeight: 700 }}>Scenario Condition: </span>
+                                      <span style={{ color: 'var(--text-secondary, #334155)' }}>{tc.test_scenario}</span>
                                     </div>
 
                                     {/* Expected Result: Read-Only when Approved vs Editable when Pending/Rejected */}
                                     <div>
-                                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase' }}>
                                         Expected Result & Assertion:
                                       </span>
                                       {isApproved ? (
@@ -2663,10 +2663,10 @@ export default function SoftwareBrainMaster() {
               <div className="brain-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                       Enforced Business Rules for {details.page.page_name}
                     </h3>
-                    <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+                    <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem' }}>
                       Every rule is evidence-tagged: Documented business requirements vs assumed integrity rules.
                     </p>
                   </div>
@@ -2700,8 +2700,8 @@ export default function SoftwareBrainMaster() {
                       id={`rule-${r.rule_id}`}
                       className={highlightedId === r.rule_id ? 'brain-focused-card' : ''}
                       style={{
-                        backgroundColor: '#ffffff',
-                        border: '1px solid #e2e8f0',
+                        backgroundColor: 'var(--bg-card, #ffffff)',
+                        border: '1px solid var(--border-card, #e2e8f0)',
                         borderRadius: '12px',
                         padding: '1.25rem',
                         display: 'flex',
@@ -2745,7 +2745,7 @@ export default function SoftwareBrainMaster() {
                             {r.evidence_type}
                           </span>
                         </div>
-                        <p style={{ margin: 0, fontSize: '0.92rem', color: '#1e293b', lineHeight: '1.5' }}>
+                        <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--text-main, #1e293b)', lineHeight: '1.5' }}>
                           {r.rule_description}
                         </p>
 
@@ -2763,7 +2763,7 @@ export default function SoftwareBrainMaster() {
 
                           return (
                             <div style={{ marginTop: '0.75rem', paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9', display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                              <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>Connected:</span>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>Connected:</span>
                               {uniqueFlows.map(fl => (
                                 <button
                                   key={fl}
@@ -2819,11 +2819,11 @@ export default function SoftwareBrainMaster() {
                       <div style={{
                         marginTop: '1rem',
                         paddingTop: '0.75rem',
-                        borderTop: '1px solid #e2e8f0',
+                        borderTop: '1px solid var(--border-card, #e2e8f0)',
                         display: 'flex',
                         justifyContent: 'space-between',
                         fontSize: '0.75rem',
-                        color: '#64748b'
+                        color: 'var(--text-muted, #64748b)'
                       }}>
                         <span>Validated by: <strong>{r.validated_by || 'System'}</strong></span>
                         <span>Version: {r.version}</span>
@@ -2842,11 +2842,11 @@ export default function SoftwareBrainMaster() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                       <span style={{ fontSize: '1.4rem' }}>🐛</span>
-                      <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                         Bug Knowledge & Lifecycle Tracking ({details.page?.page_name})
                       </h3>
                     </div>
-                    <p style={{ margin: '0.4rem 0 0 0', color: '#64748b', fontSize: '0.88rem', maxWidth: '900px', lineHeight: '1.5' }}>
+                    <p style={{ margin: '0.4rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem', maxWidth: '900px', lineHeight: '1.5' }}>
                       Defects and code gaps generated by executing positive test case assertions against the live codebase. Clear differentiation of <strong style={{ color: '#15803d' }}>SOLVED</strong> vs <strong style={{ color: '#b91c1c' }}>UNSOLVED</strong> status with full historical date, time, and actor audit logs. Every bug maps to standardized <strong style={{ color: '#0284c7' }}>Problem Types</strong> and <strong style={{ color: '#7c3aed' }}>Solution Types</strong> in DB.
                     </p>
                   </div>
@@ -2855,10 +2855,10 @@ export default function SoftwareBrainMaster() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                     <div style={{
                       display: 'flex',
-                      backgroundColor: '#f1f5f9',
+                      backgroundColor: 'var(--bg-card-subtle, #f1f5f9)',
                       padding: '0.25rem',
                       borderRadius: '8px',
-                      border: '1px solid #e2e8f0',
+                      border: '1px solid var(--border-card, #e2e8f0)',
                       gap: '0.25rem'
                     }}>
                       {[
@@ -2901,7 +2901,7 @@ export default function SoftwareBrainMaster() {
                 </div>
 
                 {filteredBugs.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted, #64748b)', backgroundColor: 'var(--bg-card-subtle, #f8fafc)', borderRadius: '12px', border: '1px solid var(--border-card, #e2e8f0)' }}>
                     No bug records matching filter "{bugStatusFilter}" for this page.
                   </div>
                 ) : (
@@ -3013,7 +3013,7 @@ export default function SoftwareBrainMaster() {
                                 )}
                               </div>
 
-                              <h4 style={{ margin: '0.4rem 0 0 0', fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', lineHeight: '1.4' }}>
+                              <h4 style={{ margin: '0.4rem 0 0 0', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)', lineHeight: '1.4' }}>
                                 {bug.title}
                               </h4>
                             </div>
@@ -3066,8 +3066,8 @@ export default function SoftwareBrainMaster() {
 
                           {/* Date, Time & Lifecycle Meta Strip */}
                           <div style={{
-                            backgroundColor: '#ffffff',
-                            border: '1px solid #e2e8f0',
+                            backgroundColor: 'var(--bg-card, #ffffff)',
+                            border: '1px solid var(--border-card, #e2e8f0)',
                             borderRadius: '10px',
                             padding: '0.7rem 1.1rem',
                             marginBottom: '1.25rem',
@@ -3075,16 +3075,16 @@ export default function SoftwareBrainMaster() {
                             gap: '1.5rem',
                             flexWrap: 'wrap',
                             fontSize: '0.8rem',
-                            color: '#64748b',
+                            color: 'var(--text-muted, #64748b)',
                             alignItems: 'center'
                           }}>
                             <div>
                               <span>📅 Created: </span>
-                              <strong style={{ color: '#0f172a' }}>{new Date(bug.created_at).toLocaleString()}</strong>
+                              <strong style={{ color: 'var(--text-heading, #0f172a)' }}>{new Date(bug.created_at).toLocaleString()}</strong>
                             </div>
                             <div>
                               <span>⏱️ Updated: </span>
-                              <strong style={{ color: '#0f172a' }}>{new Date(bug.updated_at || bug.created_at).toLocaleString()}</strong>
+                              <strong style={{ color: 'var(--text-heading, #0f172a)' }}>{new Date(bug.updated_at || bug.created_at).toLocaleString()}</strong>
                             </div>
                             {isSolved ? (
                               <div style={{ color: '#15803d', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -3104,7 +3104,7 @@ export default function SoftwareBrainMaster() {
                           {/* Solved Resolution Banner */}
                           {isSolved && bug.resolution_notes && (
                             <div style={{
-                              backgroundColor: '#ffffff',
+                              backgroundColor: 'var(--bg-card, #ffffff)',
                               border: '1px solid #bbf7d0',
                               borderRadius: '10px',
                               padding: '0.85rem 1.15rem',
@@ -3122,8 +3122,8 @@ export default function SoftwareBrainMaster() {
 
                           {/* Standardized Reusable Solution Knowledge Pattern */}
                           <div style={{
-                            backgroundColor: '#ffffff',
-                            border: '1px solid #e2e8f0',
+                            backgroundColor: 'var(--bg-card, #ffffff)',
+                            border: '1px solid var(--border-card, #e2e8f0)',
                             borderLeft: '4px solid #0284c7',
                             borderRadius: '10px',
                             padding: '1.1rem',
@@ -3149,22 +3149,22 @@ export default function SoftwareBrainMaster() {
                                   {bug.solution_id || 'SOL-001'} ↗
                                 </button>
                               </div>
-                              <span style={{ fontSize: '0.72rem', color: '#64748b', backgroundColor: '#f1f5f9', padding: '0.2rem 0.55rem', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)', backgroundColor: 'var(--bg-card-subtle, #f1f5f9)', padding: '0.2rem 0.55rem', borderRadius: '4px', border: '1px solid var(--border-card, #e2e8f0)' }}>
                                 Scope: {bug.reusability_scope || 'GLOBAL_ALL_MASTERS'}
                               </span>
                             </div>
 
-                            <h5 style={{ margin: '0 0 0.6rem 0', fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
+                            <h5 style={{ margin: '0 0 0.6rem 0', fontSize: '1rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                               {bug.solution_name || 'Standardized Fix Pattern'}
                             </h5>
 
                             {bug.fix_pattern_code && (
                               <div style={{ marginBottom: '0.6rem' }}>
-                                <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
+                                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
                                   Reusable Fix Pattern Code:
                                 </div>
                                 <pre style={{
-                                  backgroundColor: '#f8fafc',
+                                  backgroundColor: 'var(--bg-card-subtle, #f8fafc)',
                                   border: '1px solid #cbd5e1',
                                   borderRadius: '6px',
                                   padding: '0.75rem 1rem',
@@ -3181,7 +3181,7 @@ export default function SoftwareBrainMaster() {
                             )}
 
                             {bug.best_practices && (
-                              <div style={{ fontSize: '0.8rem', color: '#475569', lineHeight: '1.45', marginTop: '0.4rem', borderLeft: '2px solid #7c3aed', paddingLeft: '0.65rem' }}>
+                              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #475569)', lineHeight: '1.45', marginTop: '0.4rem', borderLeft: '2px solid #7c3aed', paddingLeft: '0.65rem' }}>
                                 <strong style={{ color: '#7c3aed' }}>AI Architectural Guidance: </strong>
                                 {bug.best_practices}
                               </div>
@@ -3190,8 +3190,8 @@ export default function SoftwareBrainMaster() {
 
                           {/* Multi-Dimensional Traceability Tree */}
                           <div style={{
-                            backgroundColor: '#ffffff',
-                            border: '1px solid #e2e8f0',
+                            backgroundColor: 'var(--bg-card, #ffffff)',
+                            border: '1px solid var(--border-card, #e2e8f0)',
                             borderRadius: '10px',
                             padding: '0.85rem 1rem',
                             marginBottom: '1.25rem',
@@ -3202,7 +3202,7 @@ export default function SoftwareBrainMaster() {
                             alignItems: 'center'
                           }}>
                             <div>
-                              <span style={{ color: '#64748b' }}>Module: </span>
+                              <span style={{ color: 'var(--text-muted, #64748b)' }}>Module: </span>
                               <button
                                 onClick={() => setSelectedPageCode(bug.page_code)}
                                 title={`Switch to Page Module ${bug.page_code}`}
@@ -3218,7 +3218,7 @@ export default function SoftwareBrainMaster() {
                               </button>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <span style={{ color: '#64748b' }}>Violates Rule: </span>
+                              <span style={{ color: 'var(--text-muted, #64748b)' }}>Violates Rule: </span>
                               <button
                                 onClick={() => navigateToEntity({ type: 'rule', id: bug.rule_id, pageCode: bug.page_code || details.page?.page_code })}
                                 title={`Navigate to Rule ${bug.rule_id} in Rules Tab`}
@@ -3234,7 +3234,7 @@ export default function SoftwareBrainMaster() {
                               </button>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <span style={{ color: '#64748b' }}>Triggering Flow: </span>
+                              <span style={{ color: 'var(--text-muted, #64748b)' }}>Triggering Flow: </span>
                               <button
                                 onClick={() => navigateToEntity({ type: 'flow', id: bug.flow_id, pageCode: bug.page_code || details.page?.page_code })}
                                 title={`Navigate to Flow ${bug.flow_id} in Flows Tab`}
@@ -3250,7 +3250,7 @@ export default function SoftwareBrainMaster() {
                               </button>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <span style={{ color: '#64748b' }}>Test Assertion: </span>
+                              <span style={{ color: 'var(--text-muted, #64748b)' }}>Test Assertion: </span>
                               <button
                                 onClick={() => navigateToEntity({ type: 'testcase', id: bug.test_id, pageCode: bug.page_code || details.page?.page_code })}
                                 title={`Navigate to Test Case ${bug.test_id} in QA Tab`}
@@ -3270,23 +3270,23 @@ export default function SoftwareBrainMaster() {
                           {/* 4-Section Grid */}
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
                             {/* Root Cause */}
-                            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem' }}>
+                            <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px', padding: '1rem' }}>
                               <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#dc2626', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                                 🔍 Root Cause Analysis
                               </div>
-                              <p style={{ margin: 0, fontSize: '0.85rem', color: '#334155', lineHeight: '1.45' }}>
+                              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary, #334155)', lineHeight: '1.45' }}>
                                 {bug.root_cause}
                               </p>
                             </div>
 
                             {/* Affected Files */}
-                            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem' }}>
+                            <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px', padding: '1rem' }}>
                               <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                                 📁 Affected Files & Components
                               </div>
-                              <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: '1.45', fontFamily: 'monospace' }}>
+                              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary, #334155)', lineHeight: '1.45', fontFamily: 'monospace' }}>
                                 {bug.affected_files.split(',').map((f, i) => (
-                                  <div key={i} style={{ backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0', padding: '0.2rem 0.5rem', borderRadius: '4px', marginBottom: '0.3rem' }}>
+                                  <div key={i} style={{ backgroundColor: 'var(--bg-card-subtle, #f1f5f9)', border: '1px solid var(--border-card, #e2e8f0)', padding: '0.2rem 0.5rem', borderRadius: '4px', marginBottom: '0.3rem' }}>
                                     {f.trim()}
                                   </div>
                                 ))}
@@ -3294,32 +3294,32 @@ export default function SoftwareBrainMaster() {
                             </div>
 
                             {/* Business Impact */}
-                            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem' }}>
+                            <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px', padding: '1rem' }}>
                               <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                                 ⚠️ Business & Ledger Impact
                               </div>
-                              <p style={{ margin: 0, fontSize: '0.85rem', color: '#334155', lineHeight: '1.45' }}>
+                              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary, #334155)', lineHeight: '1.45' }}>
                                 {bug.business_impact}
                               </p>
                             </div>
 
                             {/* Recommended Solution */}
-                            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem' }}>
+                            <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px', padding: '1rem' }}>
                               <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#059669', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                                 💡 Recommended Solution / Fix Pattern
                               </div>
-                              <p style={{ margin: 0, fontSize: '0.85rem', color: '#334155', lineHeight: '1.45' }}>
+                              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary, #334155)', lineHeight: '1.45' }}>
                                 {bug.solution_summary}
                               </p>
                             </div>
                           </div>
 
                           {/* Reproduction Steps & Behavior Diff */}
-                          <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem' }}>
-                            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                          <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px', padding: '1rem' }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
                               📋 Reproduction Steps (from Positive Test Case)
                             </div>
-                            <pre style={{ margin: '0 0 1rem 0', whiteSpace: 'pre-wrap', color: '#334155', fontSize: '0.82rem', fontFamily: 'inherit', lineHeight: '1.45', backgroundColor: '#f8fafc', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                            <pre style={{ margin: '0 0 1rem 0', whiteSpace: 'pre-wrap', color: 'var(--text-secondary, #334155)', fontSize: '0.82rem', fontFamily: 'inherit', lineHeight: '1.45', backgroundColor: 'var(--bg-card-subtle, #f8fafc)', padding: '0.75rem', borderRadius: '6px', border: '1px solid var(--border-card, #e2e8f0)' }}>
                               {bug.reproduction_steps}
                             </pre>
 
@@ -3358,11 +3358,11 @@ export default function SoftwareBrainMaster() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                       <span style={{ fontSize: '1.4rem' }}>🧠</span>
-                      <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                         Standardized Problem Type ➔ Solution Type Knowledge Base (`solution_knowledge`)
                       </h3>
                     </div>
-                    <p style={{ margin: '0.4rem 0 0 0', color: '#64748b', fontSize: '0.88rem', maxWidth: '950px', lineHeight: '1.5' }}>
+                    <p style={{ margin: '0.4rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem', maxWidth: '950px', lineHeight: '1.5' }}>
                       Central AI and engineering solution library maintained directly in the DB. Whenever an architectural gap or bug arises across different modules, mapping standard <strong style={{ color: '#7c3aed' }}>Problem Types</strong> to established <strong style={{ color: '#0284c7' }}>Solution Types</strong> ensures AI assistants implement identical, battle-tested fixes consistently.
                     </p>
                   </div>
@@ -3387,8 +3387,8 @@ export default function SoftwareBrainMaster() {
                       id={`solution-${sol.solution_id}`}
                       className={highlightedId === sol.solution_id ? 'brain-focused-card' : ''}
                       style={{
-                        backgroundColor: '#ffffff',
-                        border: '1px solid #e2e8f0',
+                        backgroundColor: 'var(--bg-card, #ffffff)',
+                        border: '1px solid var(--border-card, #e2e8f0)',
                         borderRadius: '14px',
                         padding: '1.5rem',
                         display: 'flex',
@@ -3426,14 +3426,14 @@ export default function SoftwareBrainMaster() {
                           </span>
                         </div>
 
-                        <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', lineHeight: '1.35' }}>
+                        <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)', lineHeight: '1.35' }}>
                           {sol.solution_name}
                         </h4>
 
                         {/* Mapping Box: Problem Type ➔ Solution Type */}
                         <div style={{
-                          backgroundColor: '#f8fafc',
-                          border: '1px solid #e2e8f0',
+                          backgroundColor: 'var(--bg-card-subtle, #f8fafc)',
+                          border: '1px solid var(--border-card, #e2e8f0)',
                           borderRadius: '8px',
                           padding: '0.75rem',
                           marginBottom: '1rem',
@@ -3443,7 +3443,7 @@ export default function SoftwareBrainMaster() {
                           flexWrap: 'wrap'
                         }}>
                           <div style={{ flex: 1, minWidth: '160px' }}>
-                            <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase' }}>
                               Problem Type:
                             </div>
                             <div style={{ fontSize: '0.82rem', color: '#7c3aed', fontWeight: 800, fontFamily: 'monospace' }}>
@@ -3452,7 +3452,7 @@ export default function SoftwareBrainMaster() {
                           </div>
                           <span style={{ color: '#94a3b8', fontSize: '1.1rem' }}>➔</span>
                           <div style={{ flex: 1, minWidth: '160px' }}>
-                            <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase' }}>
                               Solution Type:
                             </div>
                             <div style={{ fontSize: '0.82rem', color: '#0284c7', fontWeight: 800, fontFamily: 'monospace' }}>
@@ -3462,18 +3462,18 @@ export default function SoftwareBrainMaster() {
                         </div>
 
                         {/* Description */}
-                        <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: '#334155', lineHeight: '1.45' }}>
+                        <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-secondary, #334155)', lineHeight: '1.45' }}>
                           {sol.description}
                         </p>
 
                         {/* Fix Pattern Code */}
                         {sol.fix_pattern_code && (
                           <div style={{ marginBottom: '1rem' }}>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                               Standard Fix Implementation Pattern:
                             </div>
                             <pre style={{
-                              backgroundColor: '#f8fafc',
+                              backgroundColor: 'var(--bg-card-subtle, #f8fafc)',
                               border: '1px solid #cbd5e1',
                               borderRadius: '6px',
                               padding: '0.75rem 1rem',
@@ -3511,8 +3511,8 @@ export default function SoftwareBrainMaster() {
                           const linkedBugs = (details.bugs || []).filter(b => b.solution_id === sol.solution_id);
                           if (linkedBugs.length === 0) return null;
                           return (
-                            <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 700 }}>Applied in Defect:</span>
+                            <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-card, #e2e8f0)', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)', fontWeight: 700 }}>Applied in Defect:</span>
                               {linkedBugs.map(lb => (
                                 <button
                                   key={lb.bug_id}
@@ -3534,8 +3534,8 @@ export default function SoftwareBrainMaster() {
                         })()}
                       </div>
 
-                      <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginTop: '0.75rem' }}>
-                        <span>Scope: <strong style={{ color: '#0f172a' }}>{sol.reusability_scope}</strong></span>
+                      <div style={{ borderTop: '1px solid var(--border-card, #e2e8f0)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', marginTop: '0.75rem' }}>
+                        <span>Scope: <strong style={{ color: 'var(--text-heading, #0f172a)' }}>{sol.reusability_scope}</strong></span>
                         <span>Updated: {new Date(sol.updated_at).toLocaleDateString()}</span>
                       </div>
                     </div>
@@ -3549,10 +3549,10 @@ export default function SoftwareBrainMaster() {
               <div className="brain-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                       Role-Based Access Control (RBAC Matrix) for {details.page?.page_name}
                     </h3>
-                    <p style={{ margin: '0.35rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+                    <p style={{ margin: '0.35rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem' }}>
                       Defines role-level authorizations (View, Create, Edit, Delete, Approve) and field-level restrictions for this screen.
                     </p>
                   </div>
@@ -3721,10 +3721,10 @@ export default function SoftwareBrainMaster() {
             {/* TAB CONTENT: RELATIONSHIP MAP */}
             {activeTab === 'mapping' && (
               <div className="brain-card">
-                <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                   Traceability Matrix (`brain_relationship_map`)
                 </h3>
-                <p style={{ margin: '0 0 1.5rem 0', color: '#64748b', fontSize: '0.88rem' }}>
+                <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem' }}>
                   Unified link connecting Page Code → Business Rule → Flow ID → Physical Code Reference.
                 </p>
 
@@ -3744,7 +3744,7 @@ export default function SoftwareBrainMaster() {
                     <tbody>
                       {details.mapping?.map(m => (
                         <tr key={m.map_id}>
-                          <td style={{ padding: '0.85rem 0.6rem', color: '#64748b', fontFamily: 'monospace' }}>{m.map_id}</td>
+                          <td style={{ padding: '0.85rem 0.6rem', color: 'var(--text-muted, #64748b)', fontFamily: 'monospace' }}>{m.map_id}</td>
                           <td style={{ padding: '0.85rem 0.6rem', color: '#2563eb', fontWeight: 700 }}>{m.page_code}</td>
                           <td style={{ padding: '0.85rem 0.6rem' }}>
                             {m.rule_id ? (
@@ -3785,10 +3785,10 @@ export default function SoftwareBrainMaster() {
                             )}
                           </td>
                           <td style={{ padding: '0.85rem 0.6rem', color: '#d97706', fontWeight: 600 }}>{m.function_name || '—'}</td>
-                          <td style={{ padding: '0.85rem 0.6rem', color: '#334155', fontFamily: 'monospace', fontSize: '0.8rem' }}>
+                          <td style={{ padding: '0.85rem 0.6rem', color: 'var(--text-secondary, #334155)', fontFamily: 'monospace', fontSize: '0.8rem' }}>
                             {m.module_path || '—'}
                           </td>
-                          <td style={{ padding: '0.85rem 0.6rem', color: '#64748b' }}>{m.notes}</td>
+                          <td style={{ padding: '0.85rem 0.6rem', color: 'var(--text-muted, #64748b)' }}>{m.notes}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -3810,14 +3810,14 @@ export default function SoftwareBrainMaster() {
                   <div style={{ fontSize: '0.75rem', color: '#2563eb', fontWeight: 700, textTransform: 'uppercase' }}>
                     {logModalTarget.type === 'PAGE' ? 'PAGE BUSINESS PURPOSE AUDIT LOG' : logModalTarget.type === 'FIELD' ? 'FIELD REASONING AUDIT LOG' : logModalTarget.type === 'FLOW' ? 'FLOW SPECIFICATION AUDIT LOG' : logModalTarget.type === 'TEST' ? 'FLOW TEST CASE AUDIT LOG' : 'BUG DEFECT LIFECYCLE AUDIT LOG'}
                   </div>
-                  <h3 style={{ margin: '0.2rem 0 0 0', fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
+                  <h3 style={{ margin: '0.2rem 0 0 0', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
                     {logModalTarget.type === 'PAGE' ? logModalTarget.item.page_name : logModalTarget.type === 'FIELD' ? logModalTarget.item.field_name : logModalTarget.item.flow_name ? logModalTarget.item.flow_name : logModalTarget.item.title || logModalTarget.item.test_title}{' '}
-                    <span style={{ color: '#64748b', fontSize: '0.9rem', fontWeight: 400 }}>
+                    <span style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.9rem', fontWeight: 400 }}>
                       ({logModalTarget.type === 'PAGE' ? logModalTarget.item.page_code : logModalTarget.type === 'FIELD' ? logModalTarget.item.field_id : logModalTarget.type === 'FLOW' ? logModalTarget.item.flow_id : logModalTarget.type === 'TEST' ? logModalTarget.item.test_id : logModalTarget.item.bug_id})
                     </span>
                   </h3>
                   {logModalTarget.type === 'BUG' && (
-                    <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '0.2rem' }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary, #475569)', marginTop: '0.2rem' }}>
                       <span style={{ color: '#7c3aed', fontWeight: 700 }}>Problem: {logModalTarget.item.problem_type}</span> • <span style={{ color: '#0284c7', fontWeight: 700 }}>Solution: {logModalTarget.item.solution_type}</span>
                     </div>
                   )}
@@ -3825,9 +3825,9 @@ export default function SoftwareBrainMaster() {
                 <button
                   onClick={() => setLogModalTarget(null)}
                   style={{
-                    backgroundColor: '#f1f5f9',
-                    border: '1px solid #e2e8f0',
-                    color: '#475569',
+                    backgroundColor: 'var(--bg-card-subtle, #f1f5f9)',
+                    border: '1px solid var(--border-card, #e2e8f0)',
+                    color: 'var(--text-secondary, #475569)',
                     width: '32px',
                     height: '32px',
                     borderRadius: '8px',
@@ -3846,9 +3846,9 @@ export default function SoftwareBrainMaster() {
               {/* Modal Body / History List */}
               <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
                 {loadingLogs ? (
-                  <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading log history...</div>
+                  <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted, #64748b)' }}>Loading log history...</div>
                 ) : logData.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>No modification logs recorded yet.</div>
+                  <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted, #64748b)' }}>No modification logs recorded yet.</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     {logData.map((log) => {
@@ -3862,8 +3862,8 @@ export default function SoftwareBrainMaster() {
                         <div
                           key={log.log_id}
                           style={{
-                            border: '1px solid #e2e8f0',
-                            backgroundColor: '#f8fafc',
+                            border: '1px solid var(--border-card, #e2e8f0)',
+                            backgroundColor: 'var(--bg-card-subtle, #f8fafc)',
                             borderRadius: '10px',
                             padding: '1rem'
                           }}
@@ -3888,16 +3888,16 @@ export default function SoftwareBrainMaster() {
                                   fontWeight: 700,
                                   padding: '0.15rem 0.45rem',
                                   borderRadius: '4px',
-                                  backgroundColor: '#ffffff',
-                                  color: '#475569',
-                                  border: '1px solid #e2e8f0'
+                                  backgroundColor: 'var(--bg-card, #ffffff)',
+                                  color: 'var(--text-secondary, #475569)',
+                                  border: '1px solid var(--border-card, #e2e8f0)'
                                 }}>
                                   {log.previous_status ? `${log.previous_status} ➔ ${log.new_status}` : `Initial: ${log.new_status}`}
                                 </span>
                               )}
                             </div>
 
-                            <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
                               📅 {new Date(log.created_at).toLocaleString()}
                             </span>
                           </div>
@@ -3905,8 +3905,8 @@ export default function SoftwareBrainMaster() {
                           {logModalTarget.type === 'BUG' ? (
                             <div>
                               {log.notes && (
-                                <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.65rem 0.85rem', borderRadius: '6px', lineHeight: '1.45', fontSize: '0.85rem', color: '#1e293b' }}>
-                                  <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
+                                <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', padding: '0.65rem 0.85rem', borderRadius: '6px', lineHeight: '1.45', fontSize: '0.85rem', color: 'var(--text-main, #1e293b)' }}>
+                                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
                                     Resolution & Audit Notes:
                                   </div>
                                   {log.notes}
@@ -3915,10 +3915,10 @@ export default function SoftwareBrainMaster() {
                             </div>
                           ) : (
                             <>
-                              <div style={{ fontSize: '0.88rem', color: '#1e293b', marginBottom: '0.5rem' }}>
+                              <div style={{ fontSize: '0.88rem', color: 'var(--text-main, #1e293b)', marginBottom: '0.5rem' }}>
                                 {currentText ? (
-                                  <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.6rem 0.75rem', borderRadius: '6px', lineHeight: '1.4' }}>
-                                    <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 700, marginBottom: '0.2rem' }}>
+                                  <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', padding: '0.6rem 0.75rem', borderRadius: '6px', lineHeight: '1.4' }}>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, marginBottom: '0.2rem' }}>
                                       {logModalTarget.type === 'PAGE' ? 'LOGGED PAGE BUSINESS PURPOSE:' : logModalTarget.type === 'FIELD' ? 'LOGGED BUSINESS REASON:' : logModalTarget.type === 'FLOW' ? 'LOGGED FLOW SPECIFICATION DESCRIPTION:' : 'LOGGED EXPECTED RESULT:'}
                                     </div>
                                     {currentText}
@@ -3929,14 +3929,14 @@ export default function SoftwareBrainMaster() {
                               </div>
 
                               {previousText && (
-                                <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem', borderLeft: '2px solid #cbd5e1', paddingLeft: '0.5rem' }}>
+                                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', marginTop: '0.4rem', borderLeft: '2px solid #cbd5e1', paddingLeft: '0.5rem' }}>
                                   Previous: {previousText}
                                 </div>
                               )}
                             </>
                           )}
 
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.65rem', fontSize: '0.75rem', color: '#64748b' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.65rem', fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
                             <span>Action By: <strong style={{ color: '#2563eb' }}>{log.action_by}</strong></span>
                             {logModalTarget.type !== 'BUG' && log.notes && <span>Notes: {log.notes}</span>}
                           </div>

@@ -212,7 +212,7 @@ export default function DealerMaster() {
           {canEdit ? (
             <button type="submit" disabled={saving}>{editingUid ? 'Update' : 'Save'}</button>
           ) : (
-            <span style={{ fontSize: '0.82rem', color: '#64748b', padding: '0.5rem' }}>🔒 View Only (Editing Disabled)</span>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: '0.5rem' }}>🔒 View Only (Editing Disabled)</span>
           )}
           {editingUid && <button type="button" onClick={resetForm}>Cancel</button>}
         </div>
@@ -299,14 +299,14 @@ export default function DealerMaster() {
                       </button>
                     )}
                     {!checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
-                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                     )}
                   </td>
                 )}
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>{loading ? 'Loading dealers…' : 'No dealers found.'}</td></tr>
+              <tr><td colSpan={8} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem' }}>{loading ? 'Loading dealers…' : 'No dealers found.'}</td></tr>
             )}
           </tbody>
         </table>

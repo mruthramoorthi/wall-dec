@@ -188,7 +188,7 @@ export default function Profile({ onUserUpdated }) {
     <div className="page">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <h1 style={{ margin: 0 }}>👤 User Profile &amp; Settings</h1>
-        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+        <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
           Manage your account credentials, avatar, and security settings
         </span>
       </div>
@@ -207,7 +207,7 @@ export default function Profile({ onUserUpdated }) {
           <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
             {/* Profile Avatar + Crop / Rotate Editor */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', background: '#f8fafc', padding: '1rem', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', background: 'var(--bg-card-subtle)', padding: '1rem', borderRadius: 12, border: '1px solid #e2e8f0' }}>
               <div style={{
                 width: 72,
                 height: 72,
@@ -231,10 +231,10 @@ export default function Profile({ onUserUpdated }) {
                 )}
               </div>
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.25rem' }}>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.25rem' }}>
                   Profile Picture
                 </label>
-                <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.45rem' }}>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.45rem' }}>
                   Upload a photo to crop and rotate using built-in edit tools.
                 </div>
                 <input
@@ -282,7 +282,7 @@ export default function Profile({ onUserUpdated }) {
 
             {/* Gender */}
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-heading)', marginBottom: '0.25rem' }}>
                 Gender <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.25rem' }}>

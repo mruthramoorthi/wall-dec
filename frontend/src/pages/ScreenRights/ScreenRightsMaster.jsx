@@ -482,7 +482,7 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
               {/* Role Dropdown */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <label style={{ fontWeight: 700, fontSize: '0.92rem', color: '#1e293b' }}>
+                <label style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main, #1e293b)' }}>
                   Select Employee Role:
                 </label>
                 <select
@@ -595,7 +595,7 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
           <TableContainer loading={loading} text="Loading page basic settings…" subtext="Fetching role permissions">
             <table className="data-table" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.88rem' }}>
               <thead>
-                <tr style={{ background: '#0f172a', color: '#fff' }}>
+                <tr style={{ background: 'var(--table-head-bg, #f1f5f9)', color: 'var(--text-heading, #0f172a)' }}>
                   <th style={{ padding: '0.75rem 0.8rem', textAlign: 'left', width: '220px' }}>Screen Name & Route</th>
                   <th style={{ padding: '0.75rem 0.8rem', textAlign: 'center', width: '90px' }}>Category</th>
                   <th style={{ padding: '0.75rem 0.8rem', textAlign: 'center', width: '110px' }}>View Access</th>
@@ -706,7 +706,7 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
                               onChange={(e) => updateFeaturePerm(s.screen_key, { can_edit: e.target.checked })}
                               style={{ width: 16, height: 16, accentColor: '#2563eb' }}
                             />
-                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: isEditOn || isAdminRole ? '#1e293b' : '#94a3b8' }}>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: isEditOn || isAdminRole ? 'var(--text-main, #1e293b)' : 'var(--text-light, #94a3b8)' }}>
                               {isEditOn || isAdminRole ? 'Edit On' : 'Edit Off'}
                             </span>
                           </label>
@@ -723,9 +723,9 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
                                   border: '1px solid',
                                   fontWeight: 700,
                                   cursor: 'pointer',
-                                  borderColor: editDays === 1 ? '#eab308' : '#cbd5e1',
-                                  background: editDays === 1 ? '#fefce8' : '#f8fafc',
-                                  color: editDays === 1 ? '#a16207' : '#64748b'
+                                  borderColor: editDays === 1 ? '#eab308' : 'var(--border-card, #cbd5e1)',
+                                  background: editDays === 1 ? 'rgba(234, 179, 8, 0.15)' : 'var(--bg-card-subtle, #f8fafc)',
+                                  color: editDays === 1 ? '#eab308' : 'var(--text-muted, #64748b)'
                                 }}
                                 title="Toggle 1-Day Provision (Only records entered within 1 day can be edited)"
                               >
@@ -754,7 +754,7 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
                               onChange={(e) => updateFeaturePerm(s.screen_key, { can_delete: e.target.checked })}
                               style={{ width: 16, height: 16, accentColor: '#dc2626' }}
                             />
-                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: isDeleteOn || isAdminRole ? '#1e293b' : '#94a3b8' }}>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: isDeleteOn || isAdminRole ? 'var(--text-main, #1e293b)' : 'var(--text-light, #94a3b8)' }}>
                               {isDeleteOn || isAdminRole ? 'Delete On' : 'Delete Off'}
                             </span>
                           </label>
@@ -928,7 +928,7 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
           <TableContainer loading={loading} text="Loading permissions matrix…" subtext="Fetching role screen rights">
             <table className="data-table" style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead>
-                <tr style={{ background: '#0f172a', color: '#fff' }}>
+                <tr style={{ background: 'var(--table-head-bg, #f1f5f9)', color: 'var(--text-heading, #0f172a)' }}>
                   <th style={{ padding: '0.65rem 0.8rem', textAlign: 'left', minWidth: '180px' }}>Screen Name</th>
                   <th style={{ padding: '0.65rem 0.6rem', textAlign: 'left', width: '100px' }}>Category</th>
                   <th style={{ padding: '0.65rem 0.6rem', textAlign: 'center', width: '85px' }}>Active</th>
@@ -941,7 +941,7 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
                             <button
                               type="button"
                               onClick={() => handleSelectAllRole(role, true)}
-                              style={{ background: '#334155', color: '#93c5fd', border: 'none', padding: '1px 5px', borderRadius: 3, cursor: 'pointer' }}
+                              style={{ background: 'var(--bg-card-hover, #e2e8f0)', color: 'var(--accent-sky, #2563eb)', border: '1px solid var(--border-card, #cbd5e1)', padding: '1px 5px', borderRadius: 3, cursor: 'pointer' }}
                               title="Select all screens for this role"
                             >
                               All
@@ -949,7 +949,7 @@ export default function ScreenRightsMaster({ onPermissionsUpdated }) {
                             <button
                               type="button"
                               onClick={() => handleSelectAllRole(role, false)}
-                              style={{ background: '#334155', color: '#fca5a5', border: 'none', padding: '1px 5px', borderRadius: 3, cursor: 'pointer' }}
+                              style={{ background: 'var(--bg-card-hover, #e2e8f0)', color: '#ef4444', border: '1px solid var(--border-card, #cbd5e1)', padding: '1px 5px', borderRadius: 3, cursor: 'pointer' }}
                               title="Clear all screens for this role"
                             >
                               None

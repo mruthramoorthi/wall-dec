@@ -147,7 +147,7 @@ export default function RoleMaster() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.4rem',
-            background: '#0f172a',
+            background: 'var(--accent-primary, #2563eb)',
             color: '#fff',
             padding: '0.55rem 1rem',
             borderRadius: 6,
@@ -309,7 +309,7 @@ export default function RoleMaster() {
                 {isVisible('status') && (
                   <td style={{ textAlign: 'center' }}>
                     {r.is_active ? (
-                      <span style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
+                      <span style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #bbf7d0', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
                         Active
                       </span>
                     ) : (

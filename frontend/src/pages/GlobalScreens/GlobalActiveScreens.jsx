@@ -84,7 +84,7 @@ export default function GlobalActiveScreens() {
               Super User Only
             </span>
           </div>
-          <p style={{ margin: '0.35rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+          <p style={{ margin: '0.35rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             Global master switch: control which pages and features are enabled or deactivated across the entire ERP platform
           </p>
         </div>
@@ -95,8 +95,8 @@ export default function GlobalActiveScreens() {
           disabled={loading}
           style={{
             padding: '0.5rem 0.9rem',
-            background: '#f1f5f9',
-            color: '#334155',
+            background: 'var(--bg-card-subtle)',
+            color: 'var(--text-heading)',
             border: '1px solid #cbd5e1',
             borderRadius: 6,
             fontSize: '0.85rem',
@@ -111,7 +111,7 @@ export default function GlobalActiveScreens() {
       {/* ── Summary Stats ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', borderRadius: 10, padding: '0.9rem 1.1rem' }}>
-          <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Total ERP Screens</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Total ERP Screens</div>
           <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-heading)', marginTop: '0.2rem' }}>{totalCount}</div>
         </div>
         <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '0.9rem 1.1rem' }}>
@@ -120,7 +120,7 @@ export default function GlobalActiveScreens() {
         </div>
         <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '0.9rem 1.1rem' }}>
           <div style={{ fontSize: '0.78rem', color: '#dc2626', fontWeight: 600, textTransform: 'uppercase' }}>Deactivated</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#b91c1c', marginTop: '0.2rem' }}>{inactiveCount}</div>
+          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ef4444', marginTop: '0.2rem' }}>{inactiveCount}</div>
         </div>
       </div>
 
@@ -183,13 +183,13 @@ export default function GlobalActiveScreens() {
 
               return (
                 <tr key={s.screen_key} style={{ opacity: isActive ? 1 : 0.65, background: isActive ? 'transparent' : 'var(--bg-card-subtle, rgba(255,255,255,0.02))' }}>
-                  <td style={{ color: '#64748b', fontSize: '0.85rem' }}>{idx + 1}</td>
+                  <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{idx + 1}</td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <span style={{ fontSize: '1.2rem' }}>{s.icon || '📄'}</span>
                       <div>
                         <div style={{ fontWeight: 700, color: 'var(--text-heading)', fontSize: '0.92rem' }}>{s.screen_name}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontFamily: 'monospace' }}>key: {s.screen_key}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>key: {s.screen_key}</div>
                       </div>
                     </div>
                   </td>
@@ -200,8 +200,8 @@ export default function GlobalActiveScreens() {
                   </td>
                   <td>
                     <span style={{
-                      background: '#f8fafc',
-                      color: '#475569',
+                      background: 'var(--bg-card-subtle)',
+                      color: 'var(--text-secondary)',
                       border: '1px solid #e2e8f0',
                       padding: '0.2rem 0.5rem',
                       borderRadius: 6,
@@ -232,7 +232,7 @@ export default function GlobalActiveScreens() {
                         alignItems: 'center',
                         gap: '0.35rem',
                         background: '#fee2e2',
-                        color: '#b91c1c',
+                        color: '#ef4444',
                         padding: '0.2rem 0.6rem',
                         borderRadius: 20,
                         fontSize: '0.8rem',
@@ -244,7 +244,7 @@ export default function GlobalActiveScreens() {
                   </td>
                   <td style={{ textAlign: 'center' }}>
                     {isSelf ? (
-                      <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontStyle: 'italic' }}>System Core</span>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-light)', fontStyle: 'italic' }}>System Core</span>
                     ) : (
                       <button
                         type="button"
@@ -270,7 +270,7 @@ export default function GlobalActiveScreens() {
             })}
             {filteredScreens.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>
+                <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem' }}>
                   No screens match the search criteria.
                 </td>
               </tr>

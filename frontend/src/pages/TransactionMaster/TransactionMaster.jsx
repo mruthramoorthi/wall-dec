@@ -189,10 +189,10 @@ export default function TransactionMaster() {
 
   return (
     <div style={{ padding: '1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
-      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-heading, #1e293b)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <span>💳</span> Transaction Master (Payment Modes)
       </h2>
-      <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+      <p style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
         Configure payment methods (Cash, Bank Transfer, NEFT, Cheque, UPI, Card) loaded across Billing, Advance, and Credit receipts
       </p>
 
@@ -295,7 +295,7 @@ export default function TransactionMaster() {
       </form>
 
       {/* Table Section */}
-      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem' }}>
+      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-heading, #1e293b)', marginBottom: '0.75rem' }}>
         Configured Payment Modes
       </h3>
       <div className={`table-toolbar ${loading ? 'is-loading' : ''}`}>
@@ -347,7 +347,7 @@ export default function TransactionMaster() {
             </thead>
             <tbody>
               {rows.map((r, idx) => (
-                <tr key={r.uid} style={editingUid === r.uid ? { background: '#f0f9ff' } : {}}>
+                <tr key={r.uid} style={editingUid === r.uid ? { background: 'var(--bg-card-hover, #f0f9ff)' } : {}}>
                   {isVisible('sno') && <td className="num-cell">{(page - 1) * pageSize + idx + 1}</td>}
                   {isVisible('mode_name') && <td><strong>{r.mode_name}</strong></td>}
                   {isVisible('mode_code') && <td><code>{r.mode_code}</code></td>}
@@ -452,7 +452,7 @@ export default function TransactionMaster() {
           >
             ‹
           </button>
-          <span style={{ padding: '0.25rem 0.6rem', fontSize: '0.85rem', fontWeight: 700, color: '#1e293b' }}>
+          <span style={{ padding: '0.25rem 0.6rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main, #1e293b)' }}>
             {page} / {totalPages}
           </span>
           <button

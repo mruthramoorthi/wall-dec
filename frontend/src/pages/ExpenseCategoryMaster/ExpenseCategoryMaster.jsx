@@ -154,7 +154,7 @@ export default function ExpenseCategoryMaster() {
           <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', margin: 0 }}>
             <span>📂</span> Expense Category Master
           </h1>
-          <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+          <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             Manage master expense categories for categorizing shop expenses, bills, maintenance, and supplies
           </p>
         </div>
@@ -266,21 +266,21 @@ export default function ExpenseCategoryMaster() {
           </thead>
           <tbody>
             {categories.map((cat, idx) => (
-              <tr key={cat.uid} style={editingUid === cat.uid ? { background: '#eff6ff' } : {}}>
+              <tr key={cat.uid} style={editingUid === cat.uid ? { background: 'rgba(59,130,246,0.12)' } : {}}>
                 {isVisible('sno') && (
-                  <td className="num-cell" style={{ textAlign: 'right', color: '#94a3b8' }}>
+                  <td className="num-cell" style={{ textAlign: 'right', color: 'var(--text-light)' }}>
                     {(page - 1) * pageSize + idx + 1}
                   </td>
                 )}
                 {isVisible('category_name') && (
                   <td>
-                    <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.92rem' }}>
+                    <span style={{ fontWeight: 700, color: 'var(--text-heading)', fontSize: '0.92rem' }}>
                       {cat.category_name}
                     </span>
                   </td>
                 )}
                 {isVisible('created_at') && (
-                  <td style={{ fontSize: '0.84rem', color: '#64748b' }}>
+                  <td style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
                     {cat.entry_datetime ? new Date(cat.entry_datetime).toLocaleDateString('en-IN') : '—'}
                   </td>
                 )}
@@ -309,7 +309,7 @@ export default function ExpenseCategoryMaster() {
                       </button>
                     )}
                     {!checkActionAllowed('edit', cat.entry_datetime) && !checkActionAllowed('delete', cat.entry_datetime) && (
-                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                     )}
                   </td>
                 )}
@@ -318,7 +318,7 @@ export default function ExpenseCategoryMaster() {
 
             {categories.length === 0 && (
               <tr>
-                <td colSpan={4} style={{ textAlign: 'center', color: '#94a3b8', padding: '2.5rem' }}>
+                <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2.5rem' }}>
                   {loading ? 'Loading categories…' : 'No expense categories found.'}
                 </td>
               </tr>
@@ -346,7 +346,7 @@ export default function ExpenseCategoryMaster() {
         <div className="modal-backdrop" style={{ zIndex: 9999 }}>
           <div className="modal-card" style={{ maxWidth: 400 }}>
             <h3>Confirm Delete Category</h3>
-            <p style={{ fontSize: '0.9rem', color: '#475569', margin: '0.75rem 0' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0.75rem 0' }}>
               Are you sure you want to delete the expense category <strong>"{deleteTarget.category_name}"</strong>?
             </p>
             <div className="modal-actions" style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>

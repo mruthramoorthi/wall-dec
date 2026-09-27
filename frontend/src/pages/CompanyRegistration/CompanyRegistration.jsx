@@ -370,7 +370,7 @@ export default function CompanyRegistration() {
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
         <h1 style={{ margin: 0 }}>Company Registration</h1>
         {hasCompany && (
-          <span style={{ fontSize: '0.78rem', background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '0.2rem 0.6rem', borderRadius: 5, fontWeight: 700 }}>
+          <span style={{ fontSize: '0.78rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #bbf7d0', padding: '0.2rem 0.6rem', borderRadius: 5, fontWeight: 700 }}>
             ✓ Company registered
           </span>
         )}
@@ -529,7 +529,7 @@ export default function CompanyRegistration() {
               </span>
             )}
             {isGst && (
-              <span style={{ fontSize: '0.78rem', background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '0.15rem 0.5rem', borderRadius: 5, fontWeight: 700 }}>
+              <span style={{ fontSize: '0.78rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #bbf7d0', padding: '0.15rem 0.5rem', borderRadius: 5, fontWeight: 700 }}>
                 ✓ Tax will apply in billing
               </span>
             )}
@@ -650,7 +650,7 @@ export default function CompanyRegistration() {
 
             {/* Connection Status Badge */}
             {waStatus.connected ? (
-              <span style={{ fontSize: '0.8rem', background: '#dcfce7', color: '#15803d', border: '1px solid #86efac', padding: '0.25rem 0.65rem', borderRadius: 20, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: '0.8rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #86efac', padding: '0.25rem 0.65rem', borderRadius: 20, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e' }}></span>
                 Connected (+{waStatus.source_number || whatsappSourceMobile || 'Linked'})
               </span>

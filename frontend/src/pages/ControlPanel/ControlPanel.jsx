@@ -479,7 +479,7 @@ export default function ControlPanel() {
                 {/* Light Mode Miniature UI Preview */}
                 <div
                   style={{
-                    background: '#f8fafc',
+                    background: 'var(--bg-card-subtle)',
                     borderRadius: 8,
                     padding: '0.75rem',
                     border: '1px solid #e2e8f0',
@@ -489,13 +489,13 @@ export default function ControlPanel() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0f172a' }}>Invoice #0037</span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-heading)' }}>Invoice #0037</span>
                     <span style={{ fontSize: '0.7rem', background: '#dbeafe', color: '#1e40af', padding: '0.15rem 0.45rem', borderRadius: 4, fontWeight: 700 }}>
                       Paid
                     </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Billing Total</span>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Billing Total</span>
                     <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#2563eb' }}>₹42,600.00</span>
                   </div>
                 </div>
@@ -577,7 +577,7 @@ export default function ControlPanel() {
                     </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Available Balance</span>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-light)' }}>Available Balance</span>
                     <span style={{ fontSize: '0.95rem', fontWeight: 900, color: '#38bdf8' }}>₹42,600.00</span>
                   </div>
                 </div>
@@ -706,7 +706,7 @@ export default function ControlPanel() {
                       height: 22,
                       borderRadius: '50%',
                       border: launcherMode === 'default' ? '6px solid #2563eb' : '2px solid var(--border-input)',
-                      background: '#ffffff'
+                      background: 'var(--bg-card)'
                     }}
                   />
                 </div>
@@ -750,7 +750,7 @@ export default function ControlPanel() {
                       height: 22,
                       borderRadius: '50%',
                       border: launcherMode === 'search_basis' ? '6px solid #2563eb' : '2px solid var(--border-input)',
-                      background: '#ffffff'
+                      background: 'var(--bg-card)'
                     }}
                   />
                 </div>
@@ -794,7 +794,7 @@ export default function ControlPanel() {
                       height: 22,
                       borderRadius: '50%',
                       border: launcherMode === 'app_drawer' ? '6px solid #a855f7' : '2px solid var(--border-input)',
-                      background: '#ffffff'
+                      background: 'var(--bg-card)'
                     }}
                   />
                 </div>
@@ -1786,15 +1786,15 @@ export default function ControlPanel() {
                       borderRadius: 12,
                       overflow: 'hidden',
                       border: '1px solid #cbd5e1',
-                      background: '#ffffff',
+                      background: 'var(--bg-card)',
                       boxShadow: '0 4px 16px rgba(0,0,0,0.08)'
                     }}>
                       {/* Email Top Browser Header */}
-                      <div style={{ background: '#f1f5f9', padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', color: '#1e293b' }}>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>
+                      <div style={{ background: 'var(--bg-card-subtle)', padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', color: 'var(--text-heading)' }}>
+                        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-heading)' }}>
                           Subject: {renderSamplePreview(orderNotifyEmailSubject)}
                         </div>
-                        <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.2rem' }}>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
                           From: <strong>WALLDEC Orders</strong> &lt;no-reply@walldec.local&gt;
                         </div>
                       </div>
@@ -1805,7 +1805,7 @@ export default function ControlPanel() {
                           padding: '1rem',
                           maxHeight: 400,
                           overflowY: 'auto',
-                          background: '#f8fafc'
+                          background: 'var(--bg-card-subtle)'
                         }}
                         dangerouslySetInnerHTML={{ __html: renderSamplePreview(orderNotifyEmailTemplate) }}
                       />
