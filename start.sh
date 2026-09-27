@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 
-# Kill all child background processes on exit or Ctrl+C
-trap 'kill 0' EXIT INT TERM
+# Clean shutdown of all background services on exit or Ctrl+C
+cleanup() {
+  trap - EXIT INT TERM
+  kill $(jobs -p) 2>/dev/null || true
+  wait 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
