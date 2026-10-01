@@ -10,7 +10,7 @@ import { useShortcut } from './hooks/useShortcut.js';
 import AppFooter from './components/AppFooter.jsx';
 import NetworkStatusNotifier from './components/NetworkStatusNotifier.jsx';
 import { getMyScreens } from './api/screen.js';
-import { getSettings } from './api/settings.js';
+import { getSettings, updateSettings } from './api/settings.js';
 import { logScreenVisit } from './api/launcher.js';
 import { applyFontFamily } from './utils/fontManager.js';
 import { applyTheme, getActiveTheme } from './utils/themeManager.js';
@@ -308,8 +308,13 @@ export default function App() {
             applyFontFamily(res.data.font_family);
           }
           if (res.data.theme_mode) {
-            applyTheme(res.data.theme_mode);
-            setTheme(res.data.theme_mode);
+            const localTheme = localStorage.getItem('app_theme');
+            const targetTheme = localTheme || res.data.theme_mode;
+            applyTheme(targetTheme);
+            setTheme(targetTheme);
+            if (localTheme && localTheme !== res.data.theme_mode) {
+              updateSettings({ theme_mode: localTheme }).catch(() => {});
+            }
           }
           if (res.data.launcher_mode) {
             setLauncherMode(res.data.launcher_mode);
@@ -319,6 +324,15 @@ export default function App() {
       })
       .catch((err) => console.warn('Could not sync app settings:', err.message));
   }, []);
+
+  const handleToggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
+    updateSettings({ theme_mode: next }).catch((err) => {
+      console.warn('Could not sync theme setting to backend:', err?.message);
+    });
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('auth_user');
@@ -425,11 +439,7 @@ export default function App() {
                   <TopAppHeader
                     currentUser={currentUser}
                     theme={theme}
-                    onToggleTheme={() => {
-                      const next = theme === 'dark' ? 'light' : 'dark';
-                      setTheme(next);
-                      applyTheme(next);
-                    }}
+                    onToggleTheme={handleToggleTheme}
                     onLogout={handleLogout}
                     onOpenSearch={() => setIsCmdOpen(true)}
                     allowedScreens={allowedScreens}
@@ -570,11 +580,7 @@ export default function App() {
                     </Link>
                     <button
                       type="button"
-                      onClick={() => {
-                        const next = theme === 'dark' ? 'light' : 'dark';
-                        setTheme(next);
-                        applyTheme(next);
-                      }}
+                      onClick={handleToggleTheme}
                       title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
                       style={{
                         background: 'var(--nav-icon-btn)',

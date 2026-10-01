@@ -517,8 +517,6 @@ function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSav
                 style={{
                   flex: 1,
                   padding: '0.55rem',
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
                   borderRadius: 8,
                   fontWeight: 600,
                   fontSize: '0.85rem',
