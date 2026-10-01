@@ -568,3 +568,65 @@ tr.brain-focused-card {
 .brain-link-badge:active {
   transform: translateY(0);
 }
+
+/* ==========================================================================
+   Registered Page Flows Navigation Cards (Light & Dark Theme)
+   ========================================================================== */
+.brain-flow-card {
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-card, #e2e8f0);
+  border-radius: 12px;
+  padding: 1rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.brain-flow-card:hover {
+  border-color: var(--accent-primary, #2563eb);
+  background-color: var(--bg-card-hover, #f8fafc);
+}
+
+.brain-flow-card.active {
+  background-color: #eff6ff;
+  border: 2px solid #2563eb;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+}
+
+[data-theme="dark"] .brain-flow-card,
+.theme-dark .brain-flow-card {
+  background-color: var(--bg-card, #0f172a);
+  border: 1px solid var(--border-card, rgba(255, 255, 255, 0.1));
+}
+
+[data-theme="dark"] .brain-flow-card:hover,
+.theme-dark .brain-flow-card:hover {
+  background-color: var(--bg-card-hover, #1e293b);
+  border-color: #3b82f6;
+}
+
+[data-theme="dark"] .brain-flow-card.active,
+.theme-dark .brain-flow-card.active {
+  background-color: rgba(30, 58, 138, 0.38) !important;
+  border: 2px solid #60a5fa !important;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.3) !important;
+}
+
+.brain-testcase-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  background-color: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+  display: inline-flex;
+  align-items: center;
+}
+
+[data-theme="dark"] .brain-testcase-badge,
+.theme-dark .brain-testcase-badge {
+  background-color: rgba(124, 58, 237, 0.22);
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.35);
+}

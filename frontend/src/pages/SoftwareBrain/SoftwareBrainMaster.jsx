@@ -2088,15 +2088,7 @@ export default function SoftwareBrainMaster() {
                         key={f.flow_id}
                         id={`flow-sidebar-${f.flow_id}`}
                         onClick={() => setExpandedFlow(f.flow_id)}
-                        style={{
-                          backgroundColor: isCurrent ? '#eff6ff' : '#ffffff',
-                          border: isCurrent ? '2px solid #2563eb' : '1px solid var(--border-card, #e2e8f0)',
-                          borderRadius: '12px',
-                          padding: '1rem',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                          boxShadow: isCurrent ? '0 4px 12px rgba(37, 99, 235, 0.12)' : '0 1px 2px rgba(0, 0, 0, 0.03)'
-                        }}
+                        className={`brain-flow-card ${isCurrent ? 'active' : ''}`}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.3rem' }}>
                           <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.5rem', borderRadius: '4px', backgroundColor: '#2563eb', color: '#fff' }}>
@@ -2106,15 +2098,7 @@ export default function SoftwareBrainMaster() {
                             <span className={isApproved ? 'badge-approved-light' : isRejected ? 'badge-rejected-light' : 'badge-pending-light'} style={{ fontSize: '0.68rem', padding: '0.15rem 0.45rem' }}>
                               {isApproved ? '✓ APPROVED' : isRejected ? '✕ REJECTED' : '⏳ PENDING'}
                             </span>
-                            <span style={{
-                              fontSize: '0.7rem',
-                              fontWeight: 700,
-                              padding: '0.15rem 0.5rem',
-                              borderRadius: '10px',
-                              backgroundColor: '#ede9fe',
-                              color: '#6d28d9',
-                              border: '1px solid #ddd6fe'
-                            }}>
+                            <span className="brain-testcase-badge">
                               {f.testCases?.length || 0} Test Cases
                             </span>
                           </div>
