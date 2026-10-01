@@ -216,13 +216,13 @@ export default function DealerPayment() {
       </div>
 
       {successMsg && (
-        <div style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #86efac', padding: '0.85rem 1.25rem', borderRadius: 8, marginBottom: '1.25rem', fontWeight: 700, fontSize: '0.9rem' }}>
+        <div style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #86efac', padding: '0.85rem 1.25rem', borderRadius: 8, marginBottom: '1.25rem', fontWeight: 700, fontSize: '0.9rem' }}>
           {successMsg}
         </div>
       )}
 
       {error && (
-        <div style={{ background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', padding: '0.85rem 1.25rem', borderRadius: 8, marginBottom: '1.25rem', fontWeight: 700, fontSize: '0.9rem' }}>
+        <div style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid #fca5a5', padding: '0.85rem 1.25rem', borderRadius: 8, marginBottom: '1.25rem', fontWeight: 700, fontSize: '0.9rem' }}>
           {error}
         </div>
       )}
@@ -357,12 +357,12 @@ export default function DealerPayment() {
                       </td>
                       <td>{row.inward_datetime ? new Date(row.inward_datetime).toLocaleDateString('en-IN') : '—'}</td>
                       <td>
-                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{row.dealer_name}</div>
-                        {row.dealer_mobile && <small style={{ color: '#64748b' }}>📞 {row.dealer_mobile}</small>}
+                        <div style={{ fontWeight: 700, color: 'var(--text-heading)' }}>{row.dealer_name}</div>
+                        {row.dealer_mobile && <small style={{ color: 'var(--text-muted)' }}>📞 {row.dealer_mobile}</small>}
                       </td>
                       <td>
                         <span>{row.design_number ? `Design #${row.design_number}` : 'Stock Inward'}</span>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{row.pieces} pcs</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{row.pieces} pcs</div>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 700 }}>₹{inr(row.total_purchase_amount)}</td>
                       <td style={{ textAlign: 'right', color: '#16a34a', fontWeight: 600 }}>₹{inr(row.paid_amount)}</td>
@@ -393,7 +393,7 @@ export default function DealerPayment() {
                           </button>
                         )}
                         {!isCleared && !canEdit && (
-                          <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                          <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                         )}
                         {isCleared && <span style={{ color: '#16a34a', fontSize: '0.8rem', fontWeight: 600 }}>Cleared</span>}
                       </td>
@@ -402,7 +402,7 @@ export default function DealerPayment() {
                 })}
                 {inwards.length === 0 && (
                   <tr>
-                    <td colSpan="11" style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                    <td colSpan="11" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-light)' }}>
                       No dealer credit purchase records found matching your filters.
                     </td>
                   </tr>
@@ -442,7 +442,7 @@ export default function DealerPayment() {
                     <td>{p.payment_date ? new Date(p.payment_date).toLocaleDateString('en-IN') : '—'}</td>
                     <td>
                       <div style={{ fontWeight: 700 }}>{p.dealer_name}</div>
-                      {p.dealer_mobile && <small style={{ color: '#64748b' }}>📞 {p.dealer_mobile}</small>}
+                      {p.dealer_mobile && <small style={{ color: 'var(--text-muted)' }}>📞 {p.dealer_mobile}</small>}
                     </td>
                     <td>
                       <span style={{ fontWeight: 600, color: '#2563eb' }}>{p.inward_number}</span>
@@ -468,20 +468,20 @@ export default function DealerPayment() {
                         <button
                           type="button"
                           onClick={() => handleDeletePayment(p.payment_uid, p.payment_voucher_no, p.amount)}
-                          style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', padding: '0.35rem 0.65rem', borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontSize: '0.75rem' }}
+                          style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: 'none', padding: '0.35rem 0.65rem', borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontSize: '0.75rem' }}
                           title="Delete voucher and restore outstanding balance"
                         >
                           🗑 Delete
                         </button>
                       ) : (
-                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                        <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                       )}
                     </td>
                   </tr>
                 ))}
                 {payments.length === 0 && (
                   <tr>
-                    <td colSpan="10" style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                    <td colSpan="10" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-light)' }}>
                       No payment disbursement vouchers found.
                     </td>
                   </tr>
@@ -504,19 +504,19 @@ export default function DealerPayment() {
             {/* Inward Details Summary */}
             <div className="dp-inward-summary-card">
               <div className="dp-summary-row">
-                <span style={{ color: '#64748b' }}>Dealer:</span>
+                <span style={{ color: 'var(--text-muted)' }}>Dealer:</span>
                 <strong>{selectedInward.dealer_name}</strong>
               </div>
               <div className="dp-summary-row">
-                <span style={{ color: '#64748b' }}>Inward Purchase:</span>
+                <span style={{ color: 'var(--text-muted)' }}>Inward Purchase:</span>
                 <span>{selectedInward.inward_number}</span>
               </div>
               <div className="dp-summary-row">
-                <span style={{ color: '#64748b' }}>Total Purchase:</span>
+                <span style={{ color: 'var(--text-muted)' }}>Total Purchase:</span>
                 <span>₹{inr(selectedInward.total_purchase_amount)}</span>
               </div>
               <div className="dp-summary-row">
-                <span style={{ color: '#64748b' }}>Already Paid:</span>
+                <span style={{ color: 'var(--text-muted)' }}>Already Paid:</span>
                 <span style={{ color: '#16a34a' }}>₹{inr(selectedInward.paid_amount)}</span>
               </div>
               <div className="dp-summary-row bold">

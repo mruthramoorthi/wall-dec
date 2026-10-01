@@ -334,6 +334,23 @@
 [data-theme="dark"] .dash-status-paid { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
 [data-theme="dark"] .dash-status-due { background: rgba(239, 68, 68, 0.2); color: #f87171; }
 
+/* ── KPI Card Icon & Tag Semantic Color Classes ── */
+.dash-card-icon { background: var(--bg-card-subtle); color: var(--text-secondary); }
+.dash-card-tag  { background: var(--bg-card-subtle); color: var(--text-secondary); }
+
+.dash-icon-blue  { background: rgba(59,130,246,0.15);  color: #60a5fa; }
+.dash-icon-purple{ background: rgba(139,92,246,0.15);  color: #a78bfa; }
+.dash-icon-cyan  { background: rgba(6,182,212,0.15);   color: #22d3ee; }
+.dash-icon-green { background: rgba(16,185,129,0.15);  color: #34d399; }
+.dash-icon-rose  { background: rgba(244,63,94,0.15);   color: #fb7185; }
+.dash-icon-amber { background: rgba(245,158,11,0.15);  color: #fbbf24; }
+
+.dash-tag-blue   { background: rgba(59,130,246,0.15);  color: #60a5fa; }
+.dash-tag-purple { background: rgba(139,92,246,0.15);  color: #a78bfa; }
+.dash-tag-green  { background: rgba(16,185,129,0.15);  color: #34d399; }
+.dash-tag-rose   { background: rgba(244,63,94,0.15);   color: #fb7185; }
+.dash-tag-amber  { background: rgba(245,158,11,0.15);  color: #fbbf24; }
+
 /* ── Low Stock Alert Card ── */
 .dash-alert-card {
   background: #fffbeb;

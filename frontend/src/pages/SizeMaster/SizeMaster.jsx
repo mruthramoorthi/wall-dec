@@ -267,7 +267,7 @@ export default function SizeMaster() {
           {canEdit ? (
             <button type="submit" disabled={saving} style={{ padding: '0.65rem 1.25rem' }}>{editingUid ? 'Update' : 'Save'}</button>
           ) : (
-            <span style={{ fontSize: '0.82rem', color: '#64748b', alignSelf: 'center', padding: '0.65rem 0.5rem' }}>🔒 View Only (Editing Disabled)</span>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', alignSelf: 'center', padding: '0.65rem 0.5rem' }}>🔒 View Only (Editing Disabled)</span>
           )}
           {editingUid && <button type="button" onClick={resetForm} style={{ padding: '0.65rem 1rem' }}>Cancel</button>}
         </div>
@@ -354,7 +354,7 @@ export default function SizeMaster() {
                         </button>
                       )}
                       {!allowEdit && !allowDelete && (
-                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                        <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                       )}
                     </td>
                   )}
@@ -362,7 +362,7 @@ export default function SizeMaster() {
               );
             })}
             {rows.length === 0 && (
-              <tr><td colSpan={6} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>{loading ? 'Loading sizes…' : 'No sizes found.'}</td></tr>
+              <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem' }}>{loading ? 'Loading sizes…' : 'No sizes found.'}</td></tr>
             )}
           </tbody>
         </table>

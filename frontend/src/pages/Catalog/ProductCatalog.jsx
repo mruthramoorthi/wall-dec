@@ -24,10 +24,10 @@ function StarRating({ rating = 0, size = '0.9rem', showNumber = true, totalCount
         })}
       </div>
       {showNumber && (
-        <span style={{ fontSize: '0.85em', fontWeight: 700, color: '#475569' }}>
+        <span style={{ fontSize: '0.85em', fontWeight: 700, color: 'var(--text-secondary)' }}>
           {num > 0 ? num.toFixed(1) : 'New'}
           {totalCount !== null && (
-            <span style={{ fontWeight: 400, color: '#94a3b8', marginLeft: '0.2rem' }}>
+            <span style={{ fontWeight: 400, color: 'var(--text-light)', marginLeft: '0.2rem' }}>
               ({totalCount})
             </span>
           )}
@@ -351,7 +351,7 @@ function OfferBannerTower({ offer, position = 'left', products = [], onSelectPro
           >
             🔥 {offer.badge_text || 'SPECIAL OFFER'}
           </span>
-          <span style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
+          <span style={{ fontSize: '0.65rem', color: 'var(--text-light)', fontWeight: 700, textTransform: 'uppercase' }}>
             {position === 'left' ? 'Featured' : 'Trending'}
           </span>
         </div>
@@ -387,14 +387,14 @@ function OfferBannerTower({ offer, position = 'left', products = [], onSelectPro
               >
                 #{activeSlideProduct.design_number} {activeSlideProduct.design_name ? `• ${activeSlideProduct.design_name}` : ''}
               </span>
-              <span style={{ fontSize: '0.68rem', color: '#94a3b8', flexShrink: 0 }}>
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-light)', flexShrink: 0 }}>
                 {activeSlideProduct.width_ft || 8}×{activeSlideProduct.height_ft || 4} ft
               </span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem', marginTop: '0.2rem' }}>
               {slideOriginalPrice > slideDiscountedPrice && (
-                <span style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: '#94a3b8' }}>
+                <span style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: 'var(--text-light)' }}>
                   ₹{slideOriginalPrice.toFixed(0)}
                 </span>
               )}
@@ -717,7 +717,7 @@ function ProductCard({
               alignItems: 'center',
               justifyContent: 'center',
               height: '100%',
-              color: '#94a3b8'
+              color: 'var(--text-light)'
             }}
           >
             <span style={{ fontSize: '2.8rem' }}>🖼️</span>
@@ -961,7 +961,7 @@ function ProductCard({
               style={{
                 fontSize: '0.72rem',
                 fontWeight: 800,
-                color: '#64748b',
+                color: 'var(--text-muted)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px'
               }}
@@ -972,8 +972,8 @@ function ProductCard({
               <span
                 style={{
                   fontSize: '0.68rem',
-                  background: '#f1f5f9',
-                  color: '#475569',
+                  background: 'var(--bg-card-subtle)',
+                  color: 'var(--text-secondary)',
                   padding: '0.1rem 0.4rem',
                   borderRadius: 4,
                   fontWeight: 700
@@ -989,7 +989,7 @@ function ProductCard({
               margin: 0,
               fontSize: '1.02rem',
               fontWeight: 800,
-              color: '#0f172a',
+              color: 'var(--text-heading)',
               lineHeight: 1.3,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -1006,11 +1006,11 @@ function ProductCard({
               flexWrap: 'wrap',
               gap: '0.35rem',
               fontSize: '0.75rem',
-              color: '#64748b',
+              color: 'var(--text-muted)',
               marginTop: '0.2rem'
             }}
           >
-            <span style={{ fontWeight: 700, color: '#334155' }}>#{product.design_number}</span>
+            <span style={{ fontWeight: 700, color: 'var(--text-heading)' }}>#{product.design_number}</span>
             <span>•</span>
             <span>{product.width_ft || 8}×{product.height_ft || 4} ft</span>
             <span>•</span>
@@ -1027,7 +1027,7 @@ function ProductCard({
         {/* Pricing & Offer Details */}
         <div
           style={{
-            background: '#f8fafc',
+            background: 'var(--bg-card-subtle)',
             border: '1px solid #e2e8f0',
             borderRadius: 8,
             padding: '0.5rem 0.75rem',
@@ -1037,12 +1037,12 @@ function ProductCard({
           }}
         >
           <div>
-            <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>
               Rate / Sheet
             </span>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
               {offerCalc.hasOffer && (
-                <span style={{ fontSize: '0.82rem', color: '#94a3b8', textDecoration: 'line-through', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-light)', textDecoration: 'line-through', fontWeight: 600 }}>
                   ₹{price.toFixed(2)}
                 </span>
               )}
@@ -1076,7 +1076,7 @@ function ProductCard({
                 Save ₹{offerCalc.discountPerPiece.toFixed(0)} ({offerCalc.discountPercent}%)
               </span>
             ) : (
-              <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                 Incl. taxes
               </span>
             )}
@@ -1558,7 +1558,7 @@ function ProductDetailModal({
         onClick={(e) => e.stopPropagation()}
         className="cust-modal-box"
         style={{
-          background: '#fff',
+          background: 'var(--bg-card)',
           borderRadius: 18,
           maxWidth: 960,
           width: '100%',
@@ -1578,13 +1578,13 @@ function ProductDetailModal({
             alignItems: 'center',
             padding: '1rem 1.25rem',
             borderBottom: '1px solid #e2e8f0',
-            background: '#f8fafc'
+            background: 'var(--bg-card-subtle)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <span
               style={{
-                background: '#0f172a',
+                background: 'var(--nav-bg)',
                 color: '#38bdf8',
                 padding: '0.3rem 0.65rem',
                 borderRadius: 6,
@@ -1599,7 +1599,7 @@ function ProductDetailModal({
               <span
                 style={{
                   fontSize: '0.72rem',
-                  color: '#64748b',
+                  color: 'var(--text-muted)',
                   fontWeight: 800,
                   textTransform: 'uppercase',
                   letterSpacing: '0.5px',
@@ -1609,7 +1609,7 @@ function ProductDetailModal({
               >
                 {product.product_name || 'Wall Panel'}
               </span>
-              <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a', fontWeight: 900, lineHeight: 1.25 }}>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-heading)', fontWeight: 900, lineHeight: 1.25 }}>
                 {product.design_name || `Design #${product.design_number}`}
               </h2>
             </div>
@@ -1618,7 +1618,7 @@ function ProductDetailModal({
             type="button"
             onClick={onClose}
             style={{
-              background: '#f1f5f9',
+              background: 'var(--bg-card-subtle)',
               border: '1.5px solid #cbd5e1',
               width: 36,
               height: 36,
@@ -1628,7 +1628,7 @@ function ProductDetailModal({
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 900,
-              color: '#0f172a',
+              color: 'var(--text-heading)',
               fontSize: '1.1rem',
               transition: 'all 0.15s ease'
             }}
@@ -1655,7 +1655,7 @@ function ProductDetailModal({
                 style={{
                   position: 'relative',
                   height: 330,
-                  background: '#0f172a',
+                  background: 'var(--nav-bg)',
                   borderRadius: 14,
                   overflow: 'hidden',
                   display: 'flex',
@@ -1683,7 +1683,7 @@ function ProductDetailModal({
                     left: 10,
                     background: 'rgba(15, 23, 42, 0.75)',
                     backdropFilter: 'blur(4px)',
-                    color: '#94a3b8',
+                    color: 'var(--text-light)',
                     padding: '0.2rem 0.5rem',
                     borderRadius: 6,
                     fontSize: '0.68rem',
@@ -1721,7 +1721,7 @@ function ProductDetailModal({
                       onClick={handleResetZoom}
                       style={{
                         background: '#38bdf8',
-                        color: '#0f172a',
+                        color: 'var(--text-heading)',
                         border: 'none',
                         borderRadius: 4,
                         padding: '0.15rem 0.45rem',
@@ -1756,7 +1756,7 @@ function ProductDetailModal({
                     }}
                   />
                 ) : (
-                  <div style={{ color: '#94a3b8', textAlign: 'center' }}>
+                  <div style={{ color: 'var(--text-light)', textAlign: 'center' }}>
                     <span style={{ fontSize: '3rem' }}>🖼️</span>
                     <div>No Image Available</div>
                   </div>
@@ -1832,7 +1832,7 @@ function ProductDetailModal({
                       onClick={handleResetZoom}
                       style={{
                         background: '#38bdf8',
-                        color: '#0f172a',
+                        color: 'var(--text-heading)',
                         border: 'none',
                         borderRadius: 4,
                         padding: '0.15rem 0.45rem',
@@ -1908,7 +1908,7 @@ function ProductDetailModal({
                         overflow: 'hidden',
                         border: selectedImageIndex === idx ? '2.5px solid #2563eb' : '1.5px solid #cbd5e1',
                         padding: 0,
-                        background: '#f8fafc',
+                        background: 'var(--bg-card-subtle)',
                         cursor: 'pointer',
                         opacity: selectedImageIndex === idx ? 1 : 0.65
                       }}
@@ -1957,14 +1957,14 @@ function ProductDetailModal({
 
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
                   {offerCalc.hasOffer && (
-                    <span style={{ fontSize: '1.25rem', color: '#94a3b8', textDecoration: 'line-through', fontWeight: 600 }}>
+                    <span style={{ fontSize: '1.25rem', color: 'var(--text-light)', textDecoration: 'line-through', fontWeight: 600 }}>
                       ₹{price.toFixed(2)}
                     </span>
                   )}
                   <span style={{ fontSize: '1.85rem', fontWeight: 900, color: offerCalc.hasOffer ? '#dc2626' : '#0f172a' }}>
                     ₹{effectivePrice.toFixed(2)}
                   </span>
-                  <span style={{ fontSize: '0.85rem', color: '#64748b' }}>per sheet (incl. taxes)</span>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>per sheet (incl. taxes)</span>
                   {offerCalc.badgeText && (
                     <span className="cust-offer-fire-badge" style={{ fontSize: '0.72rem', padding: '0.2rem 0.6rem' }}>
                       🔥 {offerCalc.badgeText}
@@ -1984,50 +1984,50 @@ function ProductDetailModal({
               </div>
 
               {/* Specifications Card */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '0.85rem 1rem' }}>
-                <h4 style={{ margin: '0 0 0.65rem', fontSize: '0.88rem', color: '#0f172a', fontWeight: 800 }}>
+              <div style={{ background: 'var(--bg-card-subtle)', border: '1px solid #e2e8f0', borderRadius: 10, padding: '0.85rem 1rem' }}>
+                <h4 style={{ margin: '0 0 0.65rem', fontSize: '0.88rem', color: 'var(--text-heading)', fontWeight: 800 }}>
                   📐 Complete Product Specifications
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', fontSize: '0.82rem' }}>
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Product Category:</span>
-                    <strong style={{ color: '#0f172a' }}>{product.product_name || 'Wall Panel'}</strong>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Product Category:</span>
+                    <strong style={{ color: 'var(--text-heading)' }}>{product.product_name || 'Wall Panel'}</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Design Name:</span>
-                    <strong style={{ color: '#0f172a' }}>{product.design_name || `Design #${product.design_number}`}</strong>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Design Name:</span>
+                    <strong style={{ color: 'var(--text-heading)' }}>{product.design_name || `Design #${product.design_number}`}</strong>
                   </div>
                   {product.design_code && (
                     <div>
-                      <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Design Code:</span>
-                      <strong style={{ color: '#0f172a' }}>{product.design_code}</strong>
+                      <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Design Code:</span>
+                      <strong style={{ color: 'var(--text-heading)' }}>{product.design_code}</strong>
                     </div>
                   )}
                   {product.color_tone && (
                     <div>
-                      <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Color Tone / Finish:</span>
+                      <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Color Tone / Finish:</span>
                       <strong style={{ color: '#0284c7' }}>{product.color_tone}</strong>
                     </div>
                   )}
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Dimensions:</span>
-                    <strong style={{ color: '#0f172a' }}>{product.width_ft || 8} × {product.height_ft || 4} ft</strong>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Dimensions:</span>
+                    <strong style={{ color: 'var(--text-heading)' }}>{product.width_ft || 8} × {product.height_ft || 4} ft</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Thickness:</span>
-                    <strong style={{ color: '#0f172a' }}>{product.thickness_mm || 6} mm</strong>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Thickness:</span>
+                    <strong style={{ color: 'var(--text-heading)' }}>{product.thickness_mm || 6} mm</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Available Stock:</span>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 600 }}>Available Stock:</span>
                     <strong style={{ color: isSoldOut ? '#dc2626' : '#16a34a' }}>{availablePcs} pcs</strong>
                   </div>
                 </div>
               </div>
 
               {/* Quantity Stepper & Buttons */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '1rem' }}>
+              <div style={{ background: 'var(--bg-card)', border: '1px solid #e2e8f0', borderRadius: 12, padding: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#475569' }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
                     Sheets Quantity:
                   </label>
 
@@ -2062,8 +2062,8 @@ function ProductDetailModal({
 
                 {!isSoldOut && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', fontSize: '0.88rem' }}>
-                    <span style={{ color: '#64748b' }}>Order Subtotal:</span>
-                    <strong style={{ color: '#0f172a' }}>₹{subtotal.toFixed(2)}</strong>
+                    <span style={{ color: 'var(--text-muted)' }}>Order Subtotal:</span>
+                    <strong style={{ color: 'var(--text-heading)' }}>₹{subtotal.toFixed(2)}</strong>
                   </div>
                 )}
 
@@ -2134,7 +2134,7 @@ function ProductDetailModal({
             style={{ marginTop: '1.75rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.25rem' }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h4 style={{ margin: 0, color: '#0f172a', fontSize: '1rem' }}>
+              <h4 style={{ margin: 0, color: 'var(--text-heading)', fontSize: '1rem' }}>
                 ⭐ Verified Reviews ({reviewsData.totalReviews})
               </h4>
               <button
@@ -2143,7 +2143,7 @@ function ProductDetailModal({
                 style={{
                   padding: '0.45rem 0.85rem',
                   borderRadius: 6,
-                  background: '#0f172a',
+                  background: 'var(--nav-bg)',
                   color: '#fff',
                   border: 'none',
                   fontWeight: 700,
@@ -2162,7 +2162,7 @@ function ProductDetailModal({
             )}
 
             {showReviewForm && (
-              <form onSubmit={handleSubmitReview} style={{ background: '#f8fafc', padding: '1rem', borderRadius: 10, marginBottom: '1rem', border: '1px solid #e2e8f0' }}>
+              <form onSubmit={handleSubmitReview} style={{ background: 'var(--bg-card-subtle)', padding: '1rem', borderRadius: 10, marginBottom: '1rem', border: '1px solid #e2e8f0' }}>
                 <div style={{ marginBottom: '0.75rem' }}>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>Rating</label>
                   <StarRatingPicker value={ratingInput} onChange={setRatingInput} />
@@ -2204,16 +2204,16 @@ function ProductDetailModal({
 
             {/* Review List */}
             {reviewsData.reviews.length === 0 ? (
-              <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>No customer reviews yet. Be the first to review!</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>No customer reviews yet. Be the first to review!</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {reviewsData.reviews.map((rev) => (
-                  <div key={rev.id || rev.uid} style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                  <div key={rev.id || rev.uid} style={{ background: 'var(--bg-card-subtle)', padding: '0.75rem', borderRadius: 8, border: '1px solid #e2e8f0' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>{rev.author_name || rev.first_name || 'Verified Buyer'}</strong>
+                      <strong style={{ fontSize: '0.88rem', color: 'var(--text-heading)' }}>{rev.author_name || rev.first_name || 'Verified Buyer'}</strong>
                       <StarRating rating={rev.rating} size="0.8rem" showNumber={false} />
                     </div>
-                    {rev.comment && <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#475569' }}>{rev.comment}</p>}
+                    {rev.comment && <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{rev.comment}</p>}
                   </div>
                 ))}
               </div>
@@ -2222,7 +2222,7 @@ function ProductDetailModal({
         </div>
 
         {/* Modal Bottom Footer with Cancel Button */}
-        <div style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid #e2e8f0', background: 'var(--bg-card-subtle)', display: 'flex', justifyContent: 'flex-end' }}>
           <button
             type="button"
             onClick={onClose}
@@ -2230,8 +2230,8 @@ function ProductDetailModal({
               padding: '0.6rem 1.35rem',
               borderRadius: 8,
               border: '1.5px solid #94a3b8',
-              background: '#fff',
-              color: '#1e293b',
+              background: 'var(--bg-card)',
+              color: 'var(--text-heading)',
               fontWeight: 800,
               fontSize: '0.88rem',
               cursor: 'pointer',
@@ -2277,7 +2277,7 @@ function ProductDetailModal({
               <span style={{ fontWeight: 800, color: '#38bdf8', fontSize: '0.95rem' }}>
                 #{product.design_number}
               </span>
-              <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+              <span style={{ color: 'var(--text-light)', fontSize: '0.85rem' }}>
                 High-Resolution Preview ({selectedImageIndex + 1} of {images.length || 1})
               </span>
             </div>
@@ -2324,7 +2324,7 @@ function ProductDetailModal({
                 onClick={handleResetZoom}
                 style={{
                   background: '#38bdf8',
-                  color: '#0f172a',
+                  color: 'var(--text-heading)',
                   border: 'none',
                   borderRadius: 6,
                   padding: '0.35rem 0.65rem',
@@ -2419,7 +2419,7 @@ function ProductDetailModal({
                     overflow: 'hidden',
                     border: selectedImageIndex === idx ? '2.5px solid #38bdf8' : '1px solid rgba(255,255,255,0.3)',
                     padding: 0,
-                    background: '#0f172a',
+                    background: 'var(--nav-bg)',
                     cursor: 'pointer',
                     opacity: selectedImageIndex === idx ? 1 : 0.6
                   }}
@@ -2713,7 +2713,7 @@ export default function ProductCatalog({
             {/* Filter Toolbar */}
             <div className="cust-filter-bar">
               <div style={{ flex: '2 1 200px', position: 'relative' }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
                   🔍 Search Catalog
                 </label>
                 <div style={{ position: 'relative' }}>
@@ -2742,7 +2742,7 @@ export default function ProductCatalog({
                         transform: 'translateY(-50%)',
                         background: 'none',
                         border: 'none',
-                        color: '#94a3b8',
+                        color: 'var(--text-light)',
                         cursor: 'pointer',
                         fontSize: '0.9rem',
                         fontWeight: 700
@@ -2755,7 +2755,7 @@ export default function ProductCatalog({
               </div>
 
               <div style={{ flex: '1 1 130px' }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
                   Thickness
                 </label>
                 <select
@@ -2767,7 +2767,7 @@ export default function ProductCatalog({
                     borderRadius: 8,
                     border: '1.5px solid #cbd5e1',
                     fontSize: '0.9rem',
-                    background: '#fff'
+                    background: 'var(--bg-card)'
                   }}
                 >
                   <option value="">All Thicknesses</option>
@@ -2782,7 +2782,7 @@ export default function ProductCatalog({
               </div>
 
               <div style={{ flex: '1 1 140px' }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
                   Sort Results
                 </label>
                 <select
@@ -2794,7 +2794,7 @@ export default function ProductCatalog({
                     borderRadius: 8,
                     border: '1.5px solid #cbd5e1',
                     fontSize: '0.9rem',
-                    background: '#fff'
+                    background: 'var(--bg-card)'
                   }}
                 >
                   <option value="featured">✨ Featured</option>
@@ -2807,7 +2807,7 @@ export default function ProductCatalog({
 
               <div style={{ flex: '2 1 180px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>Max Price</label>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Max Price</label>
                   <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#2563eb' }}>Up to ₹{maxPrice}</span>
                 </div>
                 <input
@@ -2824,7 +2824,7 @@ export default function ProductCatalog({
 
             {/* Results Banner */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '0.88rem', color: '#64748b', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.88rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                 Showing <strong>{filtered.length}</strong> designs
               </span>
 
@@ -2854,15 +2854,15 @@ export default function ProductCatalog({
 
             {/* Products Grid */}
             {loading ? (
-              <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--text-muted)' }}>
                 <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>⏳</div>
                 <h3>Loading designs...</h3>
               </div>
             ) : filtered.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0' }}>
+              <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', background: 'var(--bg-card)', borderRadius: 16, border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🔍</div>
-                <h3 style={{ margin: '0 0 0.35rem', color: '#0f172a' }}>No designs matched your filters</h3>
-                <p style={{ color: '#64748b', fontSize: '0.88rem', marginBottom: '1.25rem' }}>Try clearing your search or price filter.</p>
+                <h3 style={{ margin: '0 0 0.35rem', color: 'var(--text-heading)' }}>No designs matched your filters</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1.25rem' }}>Try clearing your search or price filter.</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -2871,7 +2871,7 @@ export default function ProductCatalog({
                     setSelectedCategory('all');
                     setMaxPrice(sliderMax);
                   }}
-                  style={{ padding: '0.55rem 1.25rem', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700 }}
+                  style={{ padding: '0.55rem 1.25rem', background: 'var(--nav-bg)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700 }}
                 >
                   Clear All Filters
                 </button>

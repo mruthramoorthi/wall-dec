@@ -276,7 +276,7 @@ export default function Expense() {
           <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', margin: 0 }}>
             <span>💸</span> Business Expenses
           </h1>
-          <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+          <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             Record all company expense outflows with multi-mode payments, bank linkage, cash denominations & 58mm thermal receipts
           </p>
         </div>
@@ -285,7 +285,7 @@ export default function Expense() {
           <div style={{ fontSize: '0.75rem', color: '#991b1b', fontWeight: 700, textTransform: 'uppercase' }}>
             Total Filtered Expenses ({total} entries)
           </div>
-          <div style={{ fontSize: '1.25rem', color: '#b91c1c', fontWeight: 900 }}>
+          <div style={{ fontSize: '1.25rem', color: '#ef4444', fontWeight: 900 }}>
             ₹{inr(grandTotal)}
           </div>
         </div>
@@ -415,7 +415,7 @@ export default function Expense() {
                   <span>💵</span> {denominations ? '✓ Cash Denominations Added' : 'Add Cash Denominations & Change'}
                 </button>
                 {tenderedAmount > 0 && (
-                  <span style={{ fontSize: '0.82rem', color: '#475569' }}>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                     Tendered: <strong>₹{inr(tenderedAmount)}</strong> {changeReturned > 0 ? `| Change: ₹${inr(changeReturned)}` : ''}
                   </span>
                 )}
@@ -473,7 +473,7 @@ export default function Expense() {
         />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <span style={{ fontSize: '0.82rem', color: '#64748b' }}>From:</span>
+          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>From:</span>
           <input
             type="date"
             value={fromDate}
@@ -484,7 +484,7 @@ export default function Expense() {
             }}
             style={{ fontSize: '0.82rem', padding: '0.35rem 0.5rem' }}
           />
-          <span style={{ fontSize: '0.82rem', color: '#64748b' }}>To:</span>
+          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>To:</span>
           <input
             type="date"
             value={toDate}
@@ -568,26 +568,26 @@ export default function Expense() {
             {expenses.map((exp, idx) => (
               <tr key={exp.uid} style={editingUid === exp.uid ? { background: '#fef2f2' } : {}}>
                 {isVisible('sno') && (
-                  <td className="num-cell" style={{ textAlign: 'right', color: '#94a3b8' }}>
+                  <td className="num-cell" style={{ textAlign: 'right', color: 'var(--text-light)' }}>
                     {(page - 1) * pageSize + idx + 1}
                   </td>
                 )}
                 {isVisible('expense_date') && (
                   <td>
-                    <span style={{ fontWeight: 600, color: '#334155' }}>
+                    <span style={{ fontWeight: 600, color: 'var(--text-heading)' }}>
                       {new Date(exp.expense_date).toLocaleDateString('en-IN')}
                     </span>
                   </td>
                 )}
                 {isVisible('category') && (
                   <td>
-                    <span style={{ fontWeight: 700, color: '#0f172a', background: '#f1f5f9', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.84rem' }}>
+                    <span style={{ fontWeight: 700, color: 'var(--text-heading)', background: 'var(--bg-card-subtle)', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.84rem' }}>
                       {exp.category}
                     </span>
                   </td>
                 )}
                 {isVisible('amount') && (
-                  <td className="num-cell" style={{ fontWeight: 800, color: '#b91c1c', fontSize: '0.94rem' }}>
+                  <td className="num-cell" style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.94rem' }}>
                     ₹{inr(exp.amount)}
                   </td>
                 )}
@@ -598,12 +598,12 @@ export default function Expense() {
                         {exp.payment_mode || 'Cash'}
                       </span>
                       {exp.bank_name && (
-                        <span style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                           🏦 {exp.bank_name} {exp.bank_code ? `(${exp.bank_code})` : ''}
                         </span>
                       )}
                       {exp.ref_number && (
-                        <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                           Ref: {exp.ref_number}
                         </span>
                       )}
@@ -629,7 +629,7 @@ export default function Expense() {
                         title="Print 58mm Thermal Receipt PDF (Opens in new tab)"
                         disabled={loading}
                         onClick={() => openReceiptPdf(exp.uid, 'expense')}
-                        style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                        style={{ background: 'var(--bg-card-hover)', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
                       >
                         🖨️
                       </button>
@@ -659,7 +659,7 @@ export default function Expense() {
                     {!checkActionAllowed('print', exp.entry_datetime || exp.expense_date) &&
                      !checkActionAllowed('edit', exp.entry_datetime || exp.expense_date) &&
                      !checkActionAllowed('delete', exp.entry_datetime || exp.expense_date) && (
-                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                     )}
                   </td>
                 )}
@@ -668,7 +668,7 @@ export default function Expense() {
 
             {expenses.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: '#94a3b8', padding: '2.5rem' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2.5rem' }}>
                   {loading ? 'Loading expenses…' : 'No expense records found.'}
                 </td>
               </tr>
@@ -725,7 +725,7 @@ export default function Expense() {
         <div className="modal-backdrop" style={{ zIndex: 9999 }}>
           <div className="modal-card" style={{ maxWidth: 400 }}>
             <h3>Confirm Delete Expense</h3>
-            <p style={{ fontSize: '0.9rem', color: '#475569', margin: '0.75rem 0' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0.75rem 0' }}>
               Are you sure you want to delete this expense record for <strong>{deleteTarget.category}</strong> of <strong>₹{inr(deleteTarget.amount)}</strong>?
             </p>
             <div className="modal-actions" style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>

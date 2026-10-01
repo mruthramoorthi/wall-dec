@@ -172,7 +172,7 @@ export default function AdvanceTracker({ currentUser }) {
                   boxSizing: 'border-box'
                 }}
               />
-              <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '1.1rem' }}>
+              <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: '1.1rem' }}>
                 🔍
               </span>
             </div>
@@ -226,7 +226,7 @@ export default function AdvanceTracker({ currentUser }) {
         {/* ── Key Metrics Summary ── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
           <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 12, padding: '1rem 1.25rem' }}>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-light)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Total Deposits Made
             </div>
             <div style={{ fontSize: '1.55rem', fontWeight: 900, color: '#38bdf8', marginTop: '0.25rem', textAlign: 'right' }}>
@@ -307,7 +307,7 @@ export default function AdvanceTracker({ currentUser }) {
 
         {/* ── Advances List ── */}
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#94a3b8' }}>
+          <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--text-light)' }}>
             <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.75rem' }}>⏳</span>
             <strong style={{ fontSize: '1.1rem', color: '#f8fafc' }}>Loading Advance &amp; Pre-booking Records…</strong>
             <p style={{ fontSize: '0.85rem', margin: '0.35rem 0 0' }}>Fetching verified payment receipts from ledger</p>
@@ -325,7 +325,7 @@ export default function AdvanceTracker({ currentUser }) {
               borderRadius: 16,
               padding: '3.5rem 1.5rem',
               textAlign: 'center',
-              color: '#94a3b8'
+              color: 'var(--text-light)'
             }}
           >
             <span style={{ fontSize: '3rem', display: 'block', marginBottom: '0.75rem' }}>🏷️</span>
@@ -437,9 +437,9 @@ export default function AdvanceTracker({ currentUser }) {
                         )}
                       </div>
 
-                      <div style={{ color: '#94a3b8', fontSize: '0.82rem', marginTop: '0.4rem' }}>
+                      <div style={{ color: 'var(--text-light)', fontSize: '0.82rem', marginTop: '0.4rem' }}>
                         Customer: <strong style={{ color: '#f8fafc' }}>{adv.customer_name}</strong> • Mobile: <strong>{adv.mobile_number}</strong>
-                        <span style={{ marginLeft: '0.5rem', color: '#64748b' }}>
+                        <span style={{ marginLeft: '0.5rem', color: 'var(--text-muted)' }}>
                           • Deposited on {new Date(adv.entry_datetime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
@@ -447,7 +447,7 @@ export default function AdvanceTracker({ currentUser }) {
 
                     {/* Deposit Amount */}
                     <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         Advance Paid
                       </span>
                       <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#38bdf8', letterSpacing: '-0.02em' }}>
@@ -470,13 +470,13 @@ export default function AdvanceTracker({ currentUser }) {
                     }}
                   >
                     <div>
-                      <span style={{ color: '#64748b' }}>Payment Mode: </span>
+                      <span style={{ color: 'var(--text-muted)' }}>Payment Mode: </span>
                       <strong style={{ color: '#f8fafc', textTransform: 'uppercase' }}>{adv.payment_mode || 'Cash'}</strong>
                     </div>
 
                     {adv.ref_number && (
                       <div>
-                        <span style={{ color: '#64748b' }}>Ref / Txn #: </span>
+                        <span style={{ color: 'var(--text-muted)' }}>Ref / Txn #: </span>
                         <code style={{ color: '#38bdf8', background: 'rgba(0,0,0,0.3)', padding: '0.15rem 0.35rem', borderRadius: 4 }}>
                           {adv.ref_number}
                         </code>
@@ -485,21 +485,21 @@ export default function AdvanceTracker({ currentUser }) {
 
                     {adv.bank_name && (
                       <div>
-                        <span style={{ color: '#64748b' }}>Bank: </span>
+                        <span style={{ color: 'var(--text-muted)' }}>Bank: </span>
                         <strong style={{ color: '#f8fafc' }}>{adv.bank_name} {adv.bank_code ? `(${adv.bank_code})` : ''}</strong>
                       </div>
                     )}
 
                     {adv.change_returned > 0 && (
                       <div>
-                        <span style={{ color: '#64748b' }}>Change Returned: </span>
+                        <span style={{ color: 'var(--text-muted)' }}>Change Returned: </span>
                         <strong style={{ color: '#4ade80' }}>₹{Number(adv.change_returned).toFixed(2)}</strong>
                       </div>
                     )}
                   </div>
 
                   {adv.notes && (
-                    <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: '1rem', fontStyle: 'italic' }}>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-light)', marginBottom: '1rem', fontStyle: 'italic' }}>
                       💬 Note: "{adv.notes}"
                     </div>
                   )}
@@ -556,7 +556,7 @@ export default function AdvanceTracker({ currentUser }) {
                               <div style={{ fontWeight: 800, color: '#f8fafc', fontSize: '0.9rem' }}>
                                 Design #{it.design_number}
                               </div>
-                              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>
                                 {it.width_ft ? `${it.width_ft}×${it.height_ft} ft • ${it.thickness_mm}mm` : 'Acrylic Sheet'}
                               </div>
                             </div>
@@ -565,7 +565,7 @@ export default function AdvanceTracker({ currentUser }) {
                               <div style={{ fontWeight: 800, color: '#c084fc', fontSize: '0.88rem' }}>
                                 {it.pieces} sheet(s)
                               </div>
-                              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                                 ₹{Number(it.line_amount || (it.rate_per_piece * it.pieces)).toFixed(2)}
                               </div>
                             </div>
@@ -577,7 +577,7 @@ export default function AdvanceTracker({ currentUser }) {
 
                   {/* Card Bottom Actions */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.06)', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                       {isBilled
                         ? '✓ This advance has been converted and discounted in final store invoice.'
                         : '💡 Present this pre-booking code or mobile number at billing counter to apply deposit credit.'}

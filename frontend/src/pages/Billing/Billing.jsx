@@ -675,7 +675,7 @@ export default function Billing() {
 
       {/* ── Editing Header Alert ── */}
       {editingBillUid && (
-        <div style={{ background: '#e0f2fe', border: '1px solid #7dd3fc', color: '#0369a1', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600 }}>
+        <div style={{ background: 'rgba(14,165,233,0.15)', border: '1px solid rgba(56,189,248,0.3)', color: 'var(--accent-sky)', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600 }}>
           <span>✏️ Editing Bill — <strong>{customer?.customer_name}</strong> {isHomeBill ? '(🏠 Home Bill)' : ''}</span>
           <button type="button" onClick={cancelEdit} style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '0.35rem 0.85rem', borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
             Cancel editing
@@ -694,7 +694,7 @@ export default function Billing() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
               <h3 style={{ margin: 0, color: 'var(--accent-purple, #a855f7)', fontSize: '0.95rem' }}>🔖 Load from Pre-booking</h3>
               {loadedPrebook && (
-                <span style={{ fontSize: '0.78rem', color: '#15803d', fontWeight: 700, background: '#dcfce7', border: '1px solid #bbf7d0', padding: '0.15rem 0.5rem', borderRadius: 6 }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--accent-emerald)', fontWeight: 700, background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', padding: '0.15rem 0.5rem', borderRadius: 6 }}>
                   ✓ {loadedPrebook.code} Active (Advance ₹{inr(loadedPrebook.amount)})
                 </span>
               )}
@@ -778,8 +778,8 @@ export default function Billing() {
                           onClick={() => pickCustomer(c)}
                           onMouseEnter={() => setCustomerHighlightIndex(idx)}
                           style={{
-                            background: idx === customerHighlightIndex ? '#eff6ff' : 'transparent',
-                            color: idx === customerHighlightIndex ? '#1d4ed8' : '#1a1a1a',
+                            background: idx === customerHighlightIndex ? 'rgba(59,130,246,0.1)' : 'transparent',
+                            color: idx === customerHighlightIndex ? 'var(--accent-primary)' : 'var(--text-main)',
                             fontWeight: idx === customerHighlightIndex ? 700 : 400,
                             padding: '0.5rem 0.75rem',
                             display: 'flex',
@@ -827,14 +827,14 @@ export default function Billing() {
             </div>
             <ImageMatchPicker key={pickerKey} autoStartCamera={false} onResolved={handleImageResolved} />
             {pendingStock && (
-              <div style={{ marginTop: '1rem', padding: '1rem', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8 }}>
+              <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--bg-card-subtle)', border: '1px solid #cbd5e1', borderRadius: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     {pendingStock.image_filename && (
                       <img
                         src={`/images/${pendingStock.image_filename}`}
                         alt={`Design #${pendingStock.design_number}`}
-                        style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff' }}
+                        style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', background: 'var(--bg-card)' }}
                         onError={(e) => { e.target.style.display = 'none'; }}
                       />
                     )}
@@ -842,11 +842,11 @@ export default function Billing() {
                       <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-heading)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                         <span>Design #{pendingStock.design_number}</span>
                         {pendingStock.is_home_bill_item ? (
-                          <span style={{ background: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.72rem', fontWeight: 700 }}>
+                          <span style={{ background: 'rgba(124,58,237,0.15)', color: '#6d28d9', border: '1px solid #ddd6fe', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.72rem', fontWeight: 700 }}>
                             🏠 Non-Stock (Home Bill)
                           </span>
                         ) : (
-                          <span style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.72rem', fontWeight: 700 }}>
+                          <span style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid rgba(34,197,94,0.25)', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.72rem', fontWeight: 700 }}>
                             📦 Store Stock Item
                           </span>
                         )}
@@ -867,7 +867,7 @@ export default function Billing() {
                         fontSize: '1rem',
                         fontWeight: 700,
                         color: Number(pendingStock.available_pcs || 0) > 0 ? '#16a34a' : '#ef4444',
-                        background: Number(pendingStock.available_pcs || 0) > 0 ? '#dcfce7' : '#fee2e2',
+                        background: Number(pendingStock.available_pcs || 0) > 0 ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
                         padding: '0.2rem 0.65rem',
                         borderRadius: 6,
                         display: 'inline-block',
@@ -887,7 +887,7 @@ export default function Billing() {
                     borderRadius: 6,
                     fontSize: '0.84rem',
                     fontWeight: 600,
-                    background: '#f5f3ff',
+                    background: 'rgba(124,58,237,0.15)',
                     border: '1px solid #ddd6fe',
                     color: '#6d28d9'
                   }}>
@@ -900,9 +900,9 @@ export default function Billing() {
                     borderRadius: 6,
                     fontSize: '0.84rem',
                     fontWeight: 600,
-                    background: '#fff1f2',
+                    background: 'rgba(239,68,68,0.12)',
                     border: '1px solid #fecdd3',
-                    color: '#b91c1c'
+                    color: '#f87171'
                   }}>
                     {Number(pendingStock.total_prebooked_pcs || 0) > 0 ? (
                       <span>⛔ <strong>Pre-booked / Reserved:</strong> All {pendingStock.total_prebooked_pcs} pcs are reserved for customer orders. Store stock items must have available stock to bill.</span>
@@ -917,9 +917,9 @@ export default function Billing() {
                     borderRadius: 6,
                     fontSize: '0.84rem',
                     fontWeight: 600,
-                    background: '#f0fdf4',
+                    background: 'rgba(34,197,94,0.12)',
                     border: '1px solid #bbf7d0',
-                    color: '#15803d'
+                    color: 'var(--accent-emerald)'
                   }}>
                     📦 <strong>Store Stock Item:</strong> Available in stock ({Number(pendingStock.available_pcs).toLocaleString('en-IN')} pcs). Billed pieces will deduct from physical store stock.
                   </div>
@@ -1004,11 +1004,11 @@ export default function Billing() {
                       <td style={{ fontWeight: 600 }}>Design #{i.design_number}</td>
                       <td>
                         {i.is_home_bill ? (
-                          <span style={{ background: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe', padding: '0.2rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
+                          <span style={{ background: 'rgba(124,58,237,0.15)', color: '#6d28d9', border: '1px solid #ddd6fe', padding: '0.2rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
                             🏠 Home Bill (Non-Stock)
                           </span>
                         ) : (
-                          <span style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', padding: '0.2rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
+                          <span style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid rgba(34,197,94,0.25)', padding: '0.2rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
                             📦 From Stock
                           </span>
                         )}
@@ -1428,17 +1428,17 @@ export default function Billing() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 600 }}>{b.customer_name}</span>
                       {b.prebook_code ? (
-                        <span style={{ fontSize: '0.72rem', background: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', background: 'rgba(124,58,237,0.15)', color: '#6d28d9', border: '1px solid #ddd6fe', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700 }}>
                           🔖 {b.prebook_code}
                         </span>
                       ) : null}
                       {b.is_home_bill ? (
-                        <span style={{ fontSize: '0.72rem', background: '#fff1f2', color: '#be123c', border: '1px solid #fecdd3', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', background: 'rgba(244,63,94,0.15)', color: '#fb7185', border: '1px solid #fecdd3', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700 }}>
                           🏠 Home Bill
                         </span>
                       ) : null}
                       {b.is_credit ? (
-                        <span style={{ fontSize: '0.72rem', background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', background: 'rgba(245,158,11,0.15)', color: '#fbbf24', border: '1px solid #fde68a', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700 }}>
                           💳 Due: ₹{inr(b.due_amount)}
                         </span>
                       ) : null}
@@ -1471,14 +1471,14 @@ export default function Billing() {
                       <button className="icon-btn delete-btn" title="Delete" disabled={loadingBills} onClick={() => setDeleteTarget({ uid: b.uid, customer_name: b.customer_name })}><IconTrash /></button>
                     )}
                     {!checkActionAllowed('print', b.entry_datetime) && !checkActionAllowed('edit', b.entry_datetime) && !checkActionAllowed('delete', b.entry_datetime) && (
-                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                     )}
                   </td>
                 )}
               </tr>
             ))}
             {billRows.length === 0 && (
-              <tr><td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8', padding: '1.5rem' }}>{loadingBills ? "Loading today's bills…" : "No bills recorded today."}</td></tr>
+              <tr><td colSpan={8} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '1.5rem' }}>{loadingBills ? "Loading today's bills…" : "No bills recorded today."}</td></tr>
             )}
           </tbody>
           {/* ── Grand total footer ── */}

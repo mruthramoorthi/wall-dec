@@ -78,8 +78,8 @@ function DeleteModal({ advanceInfo, onConfirm, onCancel }) {
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
-        <h3 style={{ margin: '0 0 0.75rem 0', color: '#b91c1c' }}>Confirm Deletion</h3>
-        <p style={{ margin: '0 0 1.25rem 0', color: '#475569', fontSize: '0.95rem', lineHeight: 1.5 }}>
+        <h3 style={{ margin: '0 0 0.75rem 0', color: '#ef4444' }}>Confirm Deletion</h3>
+        <p style={{ margin: '0 0 1.25rem 0', color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.5 }}>
           Are you sure you want to delete the {advanceInfo?.is_prebook ? 'Pre-booking' : 'Advance'} of <strong>₹{inr(advanceInfo?.amount)}</strong> for <strong>{advanceInfo?.customer_name}</strong>?
           {advanceInfo?.is_prebook ? (
             <span style={{ display: 'block', marginTop: '0.5rem', color: '#6d28d9', fontSize: '0.85rem' }}>
@@ -586,8 +586,8 @@ export default function Advance() {
             {customer ? (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0' }}>
                 <div>
-                  <strong style={{ fontSize: '1rem', color: '#0f172a' }}>{customer.customer_name}</strong>
-                  <span style={{ color: '#64748b', marginLeft: '0.5rem', fontSize: '0.9rem' }}>({customer.mobile_number})</span>
+                  <strong style={{ fontSize: '1rem', color: 'var(--text-heading)' }}>{customer.customer_name}</strong>
+                  <span style={{ color: 'var(--text-muted)', marginLeft: '0.5rem', fontSize: '0.9rem' }}>({customer.mobile_number})</span>
                 </div>
                 {!editingUid && (
                   <button type="button" style={{ background: '#0284c7', color: '#fff', fontSize: '0.82rem', padding: '0.35rem 0.75rem' }} onClick={() => setCustomer(null)}>
@@ -854,10 +854,10 @@ export default function Advance() {
                       />
                     )}
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>
+                      <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-heading)' }}>
                         Design #{pendingStock.design_number}
                       </div>
-                      <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                         Size: {pendingStock.width_ft ? `${pendingStock.width_ft} x ${pendingStock.height_ft} x ${pendingStock.thickness_mm}mm` : 'Standard'}
                       </div>
                     </div>
@@ -865,7 +865,7 @@ export default function Advance() {
 
                   {/* Stock Counters */}
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 500 }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 500 }}>
                       Physical: {Number(pendingStock.physical_stock_pcs ?? pendingStock.available_pcs ?? 0)} pcs {Number(pendingStock.total_prebooked_pcs || 0) > 0 ? `(${pendingStock.total_prebooked_pcs} already pre-booked)` : ''}
                     </div>
                     <div style={{
@@ -893,7 +893,7 @@ export default function Advance() {
                     fontWeight: 600,
                     background: '#fff1f2',
                     border: '1px solid #fecdd3',
-                    color: '#b91c1c'
+                    color: '#ef4444'
                   }}>
                     ⛔ <strong>Out of Stock (0 pcs available):</strong> This design has 0 free available pieces. You cannot pre-book items without available stock.
                   </div>
@@ -1024,7 +1024,7 @@ export default function Advance() {
             title="From Date"
             style={{ padding: '0.35rem 0.6rem', fontSize: '0.85rem' }}
           />
-          <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>to</span>
+          <span style={{ color: 'var(--text-light)', fontSize: '0.85rem' }}>to</span>
           <input
             type="date"
             value={toDate}
@@ -1178,12 +1178,12 @@ export default function Advance() {
                           </span>
                         )}
                         {r.ref_number && (
-                          <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                             Ref: {r.ref_number}
                           </span>
                         )}
                         {r.transaction_date && (
-                          <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-light)' }}>
                             Txn: {String(r.transaction_date).slice(0, 10)}
                           </span>
                         )}
@@ -1201,7 +1201,7 @@ export default function Advance() {
                     </td>
                   )}
                   {isVisible('date_time') && (
-                    <td style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                    <td style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                       {formatDateTime(r.entry_datetime)}
                     </td>
                   )}
@@ -1214,7 +1214,7 @@ export default function Advance() {
                           title="Print 58mm Thermal PDF (Opens in new tab)"
                           disabled={loading}
                           onClick={() => openReceiptPdf(r.uid, 'advance')}
-                          style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                          style={{ background: 'var(--bg-card-hover)', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
                         >
                           🖨️
                         </button>
@@ -1242,7 +1242,7 @@ export default function Advance() {
                         </button>
                       )}
                       {!checkActionAllowed('print', r.entry_datetime) && !checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
-                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                        <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                       )}
                     </td>
                   )}
@@ -1251,7 +1251,7 @@ export default function Advance() {
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={10} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>
+                <td colSpan={10} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem' }}>
                   {loading ? 'Loading advances…' : 'No advance records found.'}
                 </td>
               </tr>

@@ -101,31 +101,31 @@ export default function CreditReport() {
       {summary && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
           <div className="card" style={{ marginBottom: 0, borderLeft: '4px solid #0284c7' }}>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Total Credit Given</div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', margin: '0.25rem 0' }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Total Credit Given</div>
+            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-heading)', margin: '0.25rem 0' }}>
               ₹{inr(summary.total_credit_extended)}
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Across all credit invoices</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Across all credit invoices</div>
           </div>
 
           <div className="card" style={{ marginBottom: 0, borderLeft: '4px solid #16a34a' }}>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Total Collected</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Total Collected</div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#16a34a', margin: '0.25rem 0' }}>
               ₹{inr(summary.total_recovered)}
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{summary.cleared_bills_count} bill(s) fully cleared</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{summary.cleared_bills_count} bill(s) fully cleared</div>
           </div>
 
           <div className="card" style={{ marginBottom: 0, borderLeft: '4px solid #f59e0b' }}>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Outstanding Balance Due</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Outstanding Balance Due</div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#d97706', margin: '0.25rem 0' }}>
               ₹{inr(summary.total_outstanding_due)}
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{summary.pending_bills_count} pending credit bill(s)</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{summary.pending_bills_count} pending credit bill(s)</div>
           </div>
 
           <div className="card" style={{ marginBottom: 0, borderLeft: '4px solid #dc2626' }}>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Overdue Dues (Late)</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Overdue Dues (Late)</div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#dc2626', margin: '0.25rem 0' }}>
               ₹{inr(summary.total_overdue_amount)}
             </div>
@@ -212,7 +212,7 @@ export default function CreditReport() {
           onChange={(e) => setSearch(e.target.value)}
           style={{ minWidth: 260, fontSize: '0.88rem' }}
         />
-        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
           {total} record{total !== 1 ? 's' : ''}
         </span>
         <label className="records-per-page">
@@ -259,10 +259,10 @@ export default function CreditReport() {
 
               return (
                 <tr key={b.bill_uid} style={{ background: isOverdue ? 'rgba(239, 68, 68, 0.12)' : isCleared ? 'rgba(34, 197, 94, 0.12)' : 'transparent' }}>
-                  {isVisible('sno') && <td className="num-cell" style={{ textAlign: 'right', color: '#94a3b8' }}>{(page - 1) * pageSize + idx + 1}</td>}
+                  {isVisible('sno') && <td className="num-cell" style={{ textAlign: 'right', color: 'var(--text-light)' }}>{(page - 1) * pageSize + idx + 1}</td>}
                   {isVisible('bill_number') && (
                     <td>
-                      <span style={{ fontWeight: 700, color: '#0369a1', background: '#f0f9ff', border: '1px solid #bae6fd', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                      <span style={{ fontWeight: 700, color: '#0369a1', background: 'var(--bg-card-hover)', border: '1px solid #bae6fd', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.78rem', fontFamily: 'monospace' }}>
                         {b.bill_number || (b.bill_id ? `BILL-${String(b.bill_id).padStart(4, '0')}` : '—')}
                       </span>
                     </td>
@@ -285,22 +285,22 @@ export default function CreditReport() {
                   {isVisible('status') && (
                     <td>
                       {isCleared ? (
-                        <span style={{ background: '#dcfce7', color: '#15803d', padding: '0.2rem 0.5rem', borderRadius: 5, fontWeight: 700, fontSize: '0.78rem' }}>
+                        <span style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', padding: '0.2rem 0.5rem', borderRadius: 5, fontWeight: 700, fontSize: '0.78rem' }}>
                           ✓ Cleared
                         </span>
                       ) : isOverdue ? (
-                        <span style={{ background: '#fee2e2', color: '#b91c1c', padding: '0.2rem 0.5rem', borderRadius: 5, fontWeight: 700, fontSize: '0.78rem' }}>
+                        <span style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', padding: '0.2rem 0.5rem', borderRadius: 5, fontWeight: 700, fontSize: '0.78rem' }}>
                           ⚠ {b.overdue_days} days late
                         </span>
                       ) : (
-                        <span style={{ background: '#fef3c7', color: '#92400e', padding: '0.2rem 0.5rem', borderRadius: 5, fontWeight: 700, fontSize: '0.78rem' }}>
+                        <span style={{ background: 'rgba(245,158,11,0.15)', color: '#fbbf24', padding: '0.2rem 0.5rem', borderRadius: 5, fontWeight: 700, fontSize: '0.78rem' }}>
                           ⏳ Pending
                         </span>
                       )}
                     </td>
                   )}
                   {isVisible('narration') && (
-                    <td style={{ color: '#475569', fontSize: '0.82rem', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={b.due_narration}>
+                    <td style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={b.due_narration}>
                       {b.due_narration || '—'}
                     </td>
                   )}
@@ -313,7 +313,7 @@ export default function CreditReport() {
                           title="Print 58mm Thermal Bill PDF (Opens in new tab)"
                           disabled={loading}
                           onClick={() => openReceiptPdf(b.bill_uid, 'bill')}
-                          style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                          style={{ background: 'var(--bg-card-hover)', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
                         >
                           🖨️
                         </button>
@@ -348,7 +348,7 @@ export default function CreditReport() {
 
             {bills.length === 0 && (
               <tr>
-                <td colSpan={visibleColCount || 1} style={{ textAlign: 'center', color: '#94a3b8', padding: '2.5rem' }}>
+                <td colSpan={visibleColCount || 1} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2.5rem' }}>
                   {loading ? 'Loading credit report…' : 'No credit records found.'}
                 </td>
               </tr>

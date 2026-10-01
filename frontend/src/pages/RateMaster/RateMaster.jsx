@@ -242,11 +242,11 @@ function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSav
               {activeIndex + 1} of {items.length}
             </span>
             {hasSellPrice ? (
-              <span style={{ fontSize: '0.78rem', background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '0.2rem 0.55rem', borderRadius: 6, fontWeight: 700 }}>
+              <span style={{ fontSize: '0.78rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #bbf7d0', padding: '0.2rem 0.55rem', borderRadius: 6, fontWeight: 700 }}>
                 ✓ Sell Price: ₹{inr(current.selling_price_per_piece)}
               </span>
             ) : (
-              <span style={{ fontSize: '0.78rem', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', padding: '0.2rem 0.55rem', borderRadius: 6, fontWeight: 700 }}>
+              <span style={{ fontSize: '0.78rem', background: 'rgba(245,158,11,0.15)', color: '#fbbf24', border: '1px solid #fde68a', padding: '0.2rem 0.55rem', borderRadius: 6, fontWeight: 700 }}>
                 ⚠ No Sell Price Set
               </span>
             )}
@@ -517,13 +517,13 @@ function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSav
                 style={{
                   flex: 1,
                   padding: '0.55rem',
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
                   borderRadius: 8,
                   fontWeight: 600,
                   fontSize: '0.85rem',
                   cursor: 'pointer',
-                  color: '#334155',
+                  color: 'var(--text-main, #334155)',
+                  background: 'var(--bg-card-subtle, #f1f5f9)',
+                  border: '1px solid var(--border-card, #cbd5e1)'
                 }}
               >
                 ‹ Previous Item
@@ -534,7 +534,7 @@ function RatePhotoSwipeModal({ items, activeIndex, onIndexChange, onClose, onSav
                 style={{
                   flex: 1,
                   padding: '0.55rem',
-                  background: '#0f172a',
+                  background: 'var(--accent-primary, #2563eb)',
                   border: 'none',
                   borderRadius: 8,
                   fontWeight: 700,
@@ -694,12 +694,12 @@ export default function RateMaster() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <h1 style={{ margin: 0 }}>Rate Master</h1>
           {unpricedCount > 0 && (
-            <span style={{ fontSize: '0.82rem', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', padding: '0.2rem 0.65rem', borderRadius: 5, fontWeight: 700 }}>
+            <span style={{ fontSize: '0.82rem', background: 'rgba(245,158,11,0.15)', color: '#fbbf24', border: '1px solid #fde68a', padding: '0.2rem 0.65rem', borderRadius: 5, fontWeight: 700 }}>
               ⚠ {unpricedCount} row{unpricedCount > 1 ? 's' : ''} without sell price (shown first)
             </span>
           )}
           {unpricedCount === 0 && rows.length > 0 && (
-            <span style={{ fontSize: '0.82rem', background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '0.2rem 0.65rem', borderRadius: 5, fontWeight: 700 }}>
+            <span style={{ fontSize: '0.82rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #bbf7d0', padding: '0.2rem 0.65rem', borderRadius: 5, fontWeight: 700 }}>
               ✓ All rows have sell prices
             </span>
           )}

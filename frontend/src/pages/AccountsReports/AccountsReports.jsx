@@ -279,14 +279,14 @@ export default function AccountsReports() {
 
       {/* Error state */}
       {error && (
-        <div style={{ padding: '1rem', background: '#fee2e2', color: '#b91c1c', borderRadius: 8, marginBottom: '1.5rem', fontWeight: 600 }}>
+        <div style={{ padding: '1rem', background: 'rgba(239,68,68,0.15)', color: '#f87171', borderRadius: 8, marginBottom: '1.5rem', fontWeight: 600 }}>
           ⚠️ {error}
         </div>
       )}
 
       {/* Loading state */}
       {loading && !reportData && (
-        <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b', fontWeight: 600 }}>
+        <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)', fontWeight: 600 }}>
           Fetching {TABS.find((t) => t.id === activeTab)?.label}...
         </div>
       )}
@@ -334,7 +334,7 @@ export default function AccountsReports() {
                   <tbody>
                     {reportData.rows?.length === 0 ? (
                       <tr>
-                        <td colSpan="7" style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                        <td colSpan="7" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-light)' }}>
                           No transactions found for the selected period.
                         </td>
                       </tr>
@@ -591,7 +591,7 @@ export default function AccountsReports() {
                         <td style={{ fontWeight: 600 }}>{acc.account_name}</td>
                         <td>{acc.group_name}</td>
                         <td>
-                          <span className="ar-badge" style={{ background: '#f1f5f9', color: '#334155' }}>
+                          <span className="ar-badge" style={{ background: 'var(--bg-card-subtle)', color: 'var(--text-heading)' }}>
                             {acc.account_type_name || acc.primary_type}
                           </span>
                         </td>
@@ -696,7 +696,7 @@ export default function AccountsReports() {
                   <div key={idx} className="ar-fs-row">
                     <div>
                       <div style={{ fontWeight: 700 }}>[{r.account_code}] {r.account_name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{r.group_name}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{r.group_name}</div>
                     </div>
                     <span style={{ fontWeight: 700 }}>{formatCurrency(r.balance)}</span>
                   </div>
@@ -715,14 +715,14 @@ export default function AccountsReports() {
                 </div>
 
                 {/* Liabilities */}
-                <div style={{ fontWeight: 700, color: '#64748b', fontSize: '0.82rem', margin: '0.5rem 0' }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.82rem', margin: '0.5rem 0' }}>
                   LIABILITIES (OBLIGATIONS)
                 </div>
                 {reportData.liabilities?.rows?.map((r, idx) => (
                   <div key={idx} className="ar-fs-row">
                     <div>
                       <div style={{ fontWeight: 700 }}>[{r.account_code}] {r.account_name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{r.group_name}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{r.group_name}</div>
                     </div>
                     <span style={{ fontWeight: 700 }}>{formatCurrency(r.balance)}</span>
                   </div>
@@ -733,7 +733,7 @@ export default function AccountsReports() {
                 </div>
 
                 {/* Equity */}
-                <div style={{ fontWeight: 700, color: '#64748b', fontSize: '0.82rem', margin: '0.5rem 0' }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.82rem', margin: '0.5rem 0' }}>
                   EQUITY & EARNINGS
                 </div>
                 {reportData.equity?.rows?.map((r, idx) => (

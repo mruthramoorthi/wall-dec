@@ -491,11 +491,11 @@ export default function ProductNameMaster() {
                   {isVisible('is_active') && (
                     <td style={{ textAlign: 'center' }}>
                       {item.is_active ? (
-                        <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600, background: '#dcfce7', color: '#166534' }}>
+                        <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600, background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)' }}>
                           Active
                         </span>
                       ) : (
-                        <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600, background: '#f1f5f9', color: '#64748b' }}>
+                        <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600, background: 'var(--bg-card-subtle)', color: 'var(--text-muted)' }}>
                           Inactive
                         </span>
                       )}
@@ -532,7 +532,7 @@ export default function ProductNameMaster() {
                           </button>
                         )}
                         {!checkActionAllowed('edit', item.entry_datetime) && !checkActionAllowed('delete', item.entry_datetime) && (
-                          <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                          <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                         )}
                       </div>
                     </td>

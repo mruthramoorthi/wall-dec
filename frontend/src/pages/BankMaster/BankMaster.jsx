@@ -184,10 +184,10 @@ export default function BankMaster() {
 
   return (
     <div style={{ padding: '1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
-      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-heading, #1e293b)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <span>🏦</span> Bank Master
       </h2>
-      <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+      <p style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
         Configure bank accounts, codes, IFSC, and branches for transaction processing and ledger tracking
       </p>
 
@@ -288,7 +288,7 @@ export default function BankMaster() {
       </form>
 
       {/* Table Section */}
-      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem' }}>
+      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-heading, #1e293b)', marginBottom: '0.75rem' }}>
         Bank Accounts List
       </h3>
 
@@ -342,7 +342,7 @@ export default function BankMaster() {
             </thead>
             <tbody>
               {rows.map((r, idx) => (
-                <tr key={r.uid} style={editingUid === r.uid ? { background: '#f0f9ff' } : {}}>
+                <tr key={r.uid} style={editingUid === r.uid ? { background: 'var(--bg-card-hover, #f0f9ff)' } : {}}>
                   {isVisible('sno') && <td className="num-cell">{(page - 1) * pageSize + idx + 1}</td>}
                   {isVisible('bank_name') && <td><strong>{r.bank_name}</strong></td>}
                   {isVisible('bank_code') && (
@@ -413,7 +413,7 @@ export default function BankMaster() {
           >
             ‹
           </button>
-          <span style={{ padding: '0.25rem 0.6rem', fontSize: '0.85rem', fontWeight: 700, color: '#1e293b' }}>
+          <span style={{ padding: '0.25rem 0.6rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main, #1e293b)' }}>
             {page} / {totalPages}
           </span>
           <button

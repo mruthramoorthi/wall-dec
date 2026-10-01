@@ -57,8 +57,8 @@ function DeleteModal({ customerInfo, onConfirm, onCancel }) {
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
-        <h3 style={{ margin: '0 0 0.75rem 0', color: '#b91c1c' }}>Confirm Deletion</h3>
-        <p style={{ margin: '0 0 1.25rem 0', color: '#475569', fontSize: '0.95rem', lineHeight: 1.5 }}>
+        <h3 style={{ margin: '0 0 0.75rem 0', color: '#ef4444' }}>Confirm Deletion</h3>
+        <p style={{ margin: '0 0 1.25rem 0', color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.5 }}>
           Are you sure you want to delete customer <strong>{customerInfo?.customer_name}</strong> ({customerInfo?.mobile_number})?
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
@@ -406,7 +406,7 @@ export default function CustomerMaster() {
                 {saving ? 'Saving…' : editingUid ? 'Update Customer' : '+ Save Customer'}
               </button>
             ) : (
-              <span style={{ fontSize: '0.82rem', color: '#64748b', padding: '0.5rem' }}>🔒 View Only (Editing Disabled)</span>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: '0.5rem' }}>🔒 View Only (Editing Disabled)</span>
             )}
             {editingUid && (
               <button
@@ -479,9 +479,9 @@ export default function CustomerMaster() {
           </thead>
           <tbody>
             {rows.map((c, idx) => (
-              <tr key={c.uid} style={editingUid === c.uid ? { background: '#f0f9ff' } : {}}>
+              <tr key={c.uid} style={editingUid === c.uid ? { background: 'var(--bg-card-hover)' } : {}}>
                 {isVisible('sno') && <td className="num-cell">{(page - 1) * pageSize + idx + 1}</td>}
-                {isVisible('customer_name') && <td style={{ fontWeight: 600, color: '#0f172a' }}>{c.customer_name}</td>}
+                {isVisible('customer_name') && <td style={{ fontWeight: 600, color: 'var(--text-heading)' }}>{c.customer_name}</td>}
                 {isVisible('mobile_number') && <td style={{ fontWeight: 600, color: '#0369a1' }}>{c.mobile_number}</td>}
                 {isVisible('email') && (
                   <td style={{ color: c.email ? '#334155' : '#94a3b8', fontStyle: c.email ? 'normal' : 'italic' }}>
@@ -494,20 +494,20 @@ export default function CustomerMaster() {
                       <span>
                         <strong>{c.area || ''}</strong>
                         {c.area && c.city ? ', ' : ''}
-                        <span style={{ color: '#475569' }}>{c.city || ''}</span>
+                        <span style={{ color: 'var(--text-secondary)' }}>{c.city || ''}</span>
                       </span>
                     ) : '—'}
                   </td>
                 )}
-                {isVisible('state') && <td style={{ color: '#475569' }}>{c.state || '—'}</td>}
-                {isVisible('pincode') && <td style={{ fontWeight: 600, color: '#475569' }}>{c.pincode || '—'}</td>}
+                {isVisible('state') && <td style={{ color: 'var(--text-secondary)' }}>{c.state || '—'}</td>}
+                {isVisible('pincode') && <td style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{c.pincode || '—'}</td>}
                 {isVisible('address') && (
                   <td style={{ color: c.address ? '#334155' : '#94a3b8', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {c.address || '—'}
                   </td>
                 )}
                 {isVisible('registered') && (
-                  <td style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                  <td style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                     {formatDateTime(c.entry_datetime)}
                   </td>
                 )}
@@ -524,7 +524,7 @@ export default function CustomerMaster() {
                       </button>
                     )}
                     {!checkActionAllowed('edit', c.entry_datetime) && !checkActionAllowed('delete', c.entry_datetime) && (
-                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                     )}
                   </td>
                 )}
@@ -532,7 +532,7 @@ export default function CustomerMaster() {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={10} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>
+                <td colSpan={10} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem' }}>
                   {loading ? 'Loading customers…' : 'No customers found.'}
                 </td>
               </tr>

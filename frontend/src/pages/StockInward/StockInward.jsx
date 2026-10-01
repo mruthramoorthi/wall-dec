@@ -1097,7 +1097,7 @@ export default function StockInward() {
               <span>⭐</span> 1. Main Display Image <span style={{ color: '#ef4444' }}>* (Mandatory — 1 Image Alone)</span>
             </label>
             {resolvedImage?.image_filename && (
-              <span style={{ fontSize: '0.78rem', background: '#dcfce7', color: '#166534', padding: '0.2rem 0.5rem', borderRadius: 4, fontWeight: 700 }}>
+              <span style={{ fontSize: '0.78rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', padding: '0.2rem 0.5rem', borderRadius: 4, fontWeight: 700 }}>
                 ✓ Display Image Selected
               </span>
             )}
@@ -1200,7 +1200,7 @@ export default function StockInward() {
             <button type="button" onClick={cancelStagedEdit} style={{ background: '#94a3b8', color: '#fff' }}>Cancel edit</button>
           </div>
         ) : (
-          <button type="button" onClick={addOrUpdateItem} style={{ marginTop: '1rem', background: '#0f172a', color: '#fff', padding: '0.6rem 1.25rem', borderRadius: 6, fontWeight: 700 }}>
+          <button type="button" onClick={addOrUpdateItem} style={{ marginTop: '1rem', background: 'var(--accent-primary, #2563eb)', color: '#fff', padding: '0.6rem 1.25rem', borderRadius: 6, fontWeight: 700 }}>
             + Add item to Staging Queue
           </button>
         )}
@@ -1460,7 +1460,7 @@ export default function StockInward() {
                 <button
                   type="button"
                   onClick={handleAddPayment}
-                  style={{ width: '100%', background: '#0f172a', color: '#ffffff', padding: '0.5rem 0.9rem', borderRadius: 6, fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}
+                  style={{ width: '100%', background: 'var(--accent-primary, #2563eb)', color: '#ffffff', padding: '0.5rem 0.9rem', borderRadius: 6, fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}
                 >
                   + Add Payment
                 </button>

@@ -387,7 +387,7 @@ export default function OfferMaster() {
           />
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
               📅 Valid From (Start Date) *
             </label>
             <input
@@ -400,7 +400,7 @@ export default function OfferMaster() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
               📅 Valid Until (End Date) *
             </label>
             <input
@@ -655,7 +655,7 @@ export default function OfferMaster() {
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
               Banner Placement in Catalog
             </label>
             <select
@@ -685,7 +685,7 @@ export default function OfferMaster() {
           />
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
               Theme Accent Color
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -992,7 +992,7 @@ export default function OfferMaster() {
                             </button>
                           )}
                           {!checkActionAllowed('edit', o.entry_datetime) && !checkActionAllowed('delete', o.entry_datetime) && (
-                            <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                            <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                           )}
                         </td>
                       )}

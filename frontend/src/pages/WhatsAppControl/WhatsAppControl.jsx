@@ -574,7 +574,7 @@ export default function WhatsAppControl() {
           <h1 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <span>💬</span> WhatsApp Control Panel & Logs
           </h1>
-          <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+          <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             Live connection monitoring, offline-to-online trigger, and delivery history logs.
           </p>
         </div>
@@ -584,8 +584,8 @@ export default function WhatsAppControl() {
             type="button"
             onClick={() => { fetchStatus(); fetchLogs(page); }}
             style={{
-              background: '#f1f5f9',
-              color: '#334155',
+              background: 'var(--bg-card-subtle)',
+              color: 'var(--text-heading)',
               border: '1px solid #cbd5e1',
               padding: '0.45rem 0.85rem',
               borderRadius: 6,
@@ -619,10 +619,10 @@ export default function WhatsAppControl() {
       {/* Metrics Row */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
         <div className="card" style={{ padding: '1rem 1.25rem', borderLeft: '4px solid #3b82f6', background: 'var(--card-bg, #ffffff)' }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Total Messages Sent
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1e293b', marginTop: '0.35rem' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-heading)', marginTop: '0.35rem' }}>
             {stats.total.toLocaleString()}
           </div>
         </div>
@@ -640,7 +640,7 @@ export default function WhatsAppControl() {
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#dc2626', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Failed Deliveries
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#b91c1c', marginTop: '0.35rem' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#ef4444', marginTop: '0.35rem' }}>
             {stats.failed.toLocaleString()}
           </div>
         </div>
@@ -680,7 +680,7 @@ export default function WhatsAppControl() {
             <span style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0e7490' }}>
               {totalContacts.toLocaleString()}
             </span>
-            <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               ({contactsStats.with_name} named)
             </span>
           </div>
@@ -694,7 +694,7 @@ export default function WhatsAppControl() {
             <h3 style={{ margin: 0, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span>📡</span> Device Connection & Live Status
             </h3>
-            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
               Real-time multi-device bridge monitor & online status trigger
             </span>
           </div>
@@ -759,7 +759,7 @@ export default function WhatsAppControl() {
             ) : statusStr === 'logged_out' ? (
               <span style={{
                 background: '#fee2e2',
-                color: '#b91c1c',
+                color: '#ef4444',
                 border: '1.5px solid #fca5a5',
                 padding: '0.35rem 0.85rem',
                 borderRadius: 20,
@@ -774,8 +774,8 @@ export default function WhatsAppControl() {
               </span>
             ) : (
               <span style={{
-                background: '#f1f5f9',
-                color: '#475569',
+                background: 'var(--bg-card-subtle)',
+                color: 'var(--text-secondary)',
                 border: '1.5px solid #cbd5e1',
                 padding: '0.35rem 0.85rem',
                 borderRadius: 20,
@@ -789,7 +789,7 @@ export default function WhatsAppControl() {
         </div>
 
         {/* Informative description */}
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '0.85rem 1rem', marginBottom: '1rem', fontSize: '0.86rem', color: '#475569', lineHeight: 1.5 }}>
+        <div style={{ background: 'var(--bg-card-subtle)', border: '1px solid #e2e8f0', borderRadius: 8, padding: '0.85rem 1rem', marginBottom: '1rem', fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
           {isConnected ? (
             <span>
               ✓ <strong>Active Connection:</strong> Messages are sending from <strong>+{statusData.source_number}</strong>. If your phone temporarily went to standby or disconnected, click <strong>"⚡ Trigger Online"</strong> below to refresh presence.
@@ -811,22 +811,22 @@ export default function WhatsAppControl() {
 
         {/* QR Code Container if QR ready */}
         {statusStr === 'qr_ready' && statusData.qr_data_url && (
-          <div style={{ background: '#f8fafc', border: '1.5px dashed #94a3b8', borderRadius: 10, padding: '1.25rem', marginBottom: '1rem', textAlign: 'center' }}>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b', marginBottom: '0.5rem' }}>
+          <div style={{ background: 'var(--bg-card-subtle)', border: '1.5px dashed #94a3b8', borderRadius: 10, padding: '1.25rem', marginBottom: '1rem', textAlign: 'center' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-heading)', marginBottom: '0.5rem' }}>
               📷 Scan QR Code with WhatsApp
             </div>
-            <p style={{ fontSize: '0.84rem', color: '#64748b', margin: '0 auto 1rem', maxWidth: 460 }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', margin: '0 auto 1rem', maxWidth: 460 }}>
               1. Open WhatsApp on your phone &rarr; <strong>Linked Devices</strong>.<br />
               2. Tap <strong>Link a Device</strong> and point your camera at this QR code.
             </p>
-            <div style={{ display: 'inline-block', background: '#ffffff', padding: '10px', borderRadius: 12, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
+            <div style={{ display: 'inline-block', background: 'var(--bg-card)', padding: '10px', borderRadius: 12, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
               <img
                 src={statusData.qr_data_url}
                 alt="WhatsApp Web QR Code"
                 style={{ width: 220, height: 220, display: 'block', borderRadius: 6 }}
               />
             </div>
-            <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: '#94a3b8' }}>
+            <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: 'var(--text-light)' }}>
               Auto-syncs live. Once scanned, status will immediately turn green.
             </div>
           </div>
@@ -881,8 +881,8 @@ export default function WhatsAppControl() {
             onClick={handleReconnect}
             disabled={reconnecting}
             style={{
-              background: '#f8fafc',
-              color: '#334155',
+              background: 'var(--bg-card-subtle)',
+              color: 'var(--text-heading)',
               border: '1px solid #cbd5e1',
               padding: '0.55rem 1rem',
               borderRadius: 6,
@@ -940,7 +940,7 @@ export default function WhatsAppControl() {
             📇 Pick from Contacts ({totalContacts})
           </button>
         </div>
-        <p style={{ margin: '0 0 1rem 0', color: '#64748b', fontSize: '0.84rem' }}>
+        <p style={{ margin: '0 0 1rem 0', color: 'var(--text-muted)', fontSize: '0.84rem' }}>
           Send an instant test or notification message to any WhatsApp number. All dispatches are automatically logged below.
         </p>
 
@@ -957,7 +957,7 @@ export default function WhatsAppControl() {
               />
               {sendPhone && (
                 <div style={{ marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                  <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                     Sending to: <strong>+{sendPhone}</strong>
                   </span>
                   <button
@@ -1046,7 +1046,7 @@ export default function WhatsAppControl() {
                 Batch Dispatcher
               </span>
             </div>
-            <p style={{ margin: '0.35rem 0 0 0', color: '#64748b', fontSize: '0.84rem' }}>
+            <p style={{ margin: '0.35rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.84rem' }}>
               Upload customer contact sheets with mandatory columns: <strong>customer name</strong>, <strong>mobile number *</strong>, and <strong>address</strong> to dispatch personalized WhatsApp messages.
             </p>
           </div>
@@ -1078,8 +1078,8 @@ export default function WhatsAppControl() {
               download="whatsapp_bulk_contacts_template.csv"
               style={{
                 textDecoration: 'none',
-                background: '#f8fafc',
-                color: '#334155',
+                background: 'var(--bg-card-subtle)',
+                color: 'var(--text-heading)',
                 border: '1px solid #cbd5e1',
                 padding: '0.42rem 0.85rem',
                 borderRadius: 6,
@@ -1098,7 +1098,7 @@ export default function WhatsAppControl() {
 
         {/* Mandatory Format Spec Banner */}
         <div style={{
-          background: '#f8fafc',
+          background: 'var(--bg-card-subtle)',
           border: '1px dashed #cbd5e1',
           borderRadius: 8,
           padding: '0.75rem 1rem',
@@ -1112,23 +1112,23 @@ export default function WhatsAppControl() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <span style={{ fontSize: '1.2rem' }}>📋</span>
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-heading)' }}>
                 Required Columns in Uploaded Sheet:
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem', flexWrap: 'wrap' }}>
-                <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.76rem', color: '#0f172a', fontFamily: 'monospace' }}>
+                <span style={{ background: 'var(--bg-card-subtle)', border: '1px solid #e2e8f0', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.76rem', color: 'var(--text-heading)', fontFamily: 'monospace' }}>
                   customer name <span style={{ color: '#ef4444' }}>*</span>
                 </span>
                 <span style={{ background: '#fef2f2', border: '1px solid #fecaca', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.76rem', color: '#991b1b', fontFamily: 'monospace' }}>
                   mobile number * <span style={{ color: '#ef4444' }}>*</span> (10+ digits)
                 </span>
-                <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.76rem', color: '#0f172a', fontFamily: 'monospace' }}>
+                <span style={{ background: 'var(--bg-card-subtle)', border: '1px solid #e2e8f0', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.76rem', color: 'var(--text-heading)', fontFamily: 'monospace' }}>
                   address <span style={{ color: '#ef4444' }}>*</span>
                 </span>
               </div>
             </div>
           </div>
-          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
             Supported formats: <strong>.xlsx, .xls, .csv</strong> (Max 10MB)
           </div>
         </div>
@@ -1170,7 +1170,7 @@ export default function WhatsAppControl() {
         ) : (
           /* File Loaded & Parsed Summary Card */
           <div style={{
-            background: '#ffffff',
+            background: 'var(--bg-card)',
             border: '1px solid #e0e7ff',
             borderRadius: 8,
             padding: '0.9rem 1.1rem',
@@ -1182,10 +1182,10 @@ export default function WhatsAppControl() {
                 <span style={{ fontSize: '1.6rem' }}>📊</span>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e293b' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-heading)' }}>
                       {bulkParseResult.fileName}
                     </span>
-                    <span style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600 }}>
+                    <span style={{ background: 'var(--bg-card-subtle)', border: '1px solid #cbd5e1', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600 }}>
                       {bulkParseResult.totalRows} Total Rows
                     </span>
                   </div>
@@ -1205,7 +1205,7 @@ export default function WhatsAppControl() {
                     {bulkParseResult.invalidCount > 0 ? (
                       <span style={{
                         background: '#fee2e2',
-                        color: '#b91c1c',
+                        color: '#ef4444',
                         border: '1px solid #fca5a5',
                         padding: '0.15rem 0.55rem',
                         borderRadius: 12,
@@ -1234,8 +1234,8 @@ export default function WhatsAppControl() {
                     type="button"
                     onClick={() => setShowValidContactsList(!showValidContactsList)}
                     style={{
-                      background: '#f8fafc',
-                      color: '#334155',
+                      background: 'var(--bg-card-subtle)',
+                      color: 'var(--text-heading)',
                       border: '1px solid #cbd5e1',
                       padding: '0.35rem 0.75rem',
                       borderRadius: 6,
@@ -1272,8 +1272,8 @@ export default function WhatsAppControl() {
                   onClick={handleRemoveFile}
                   disabled={bulkSending}
                   style={{
-                    background: '#f1f5f9',
-                    color: '#64748b',
+                    background: 'var(--bg-card-subtle)',
+                    color: 'var(--text-muted)',
                     border: '1px solid #cbd5e1',
                     padding: '0.35rem 0.75rem',
                     borderRadius: 6,
@@ -1290,7 +1290,7 @@ export default function WhatsAppControl() {
             {/* Expandable Table for Invalid Rows */}
             {showInvalidDetails && bulkParseResult.invalidRows?.length > 0 && (
               <div style={{ marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f5f9' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#b91c1c', marginBottom: '0.5rem' }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#ef4444', marginBottom: '0.5rem' }}>
                   ⚠️ Rows with Missing Mandatory Fields or Invalid Formats (These will NOT be messaged):
                 </div>
                 <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid #fecaca', borderRadius: 6 }}>
@@ -1331,7 +1331,7 @@ export default function WhatsAppControl() {
                 <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid #bbf7d0', borderRadius: 6 }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                     <thead>
-                      <tr style={{ background: '#f0fdf4', color: '#166534', textAlign: 'left' }}>
+                      <tr style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', textAlign: 'left' }}>
                         <th style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid #bbf7d0' }}>Row</th>
                         <th style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid #bbf7d0' }}>Customer Name</th>
                         <th style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid #bbf7d0' }}>Mobile Number</th>
@@ -1347,7 +1347,7 @@ export default function WhatsAppControl() {
                           <td style={{ padding: '0.35rem 0.6rem', fontFamily: 'monospace' }}>+{vr.mobileNumber}</td>
                           <td style={{ padding: '0.35rem 0.6rem' }}>{vr.address}</td>
                           <td style={{ padding: '0.35rem 0.6rem' }}>
-                            <span style={{ background: '#dcfce7', color: '#15803d', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700, fontSize: '0.7rem' }}>
+                            <span style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', padding: '0.1rem 0.4rem', borderRadius: 4, fontWeight: 700, fontSize: '0.7rem' }}>
                               READY
                             </span>
                           </td>
@@ -1356,7 +1356,7 @@ export default function WhatsAppControl() {
                     </tbody>
                   </table>
                   {bulkParseResult.validRows.length > 50 && (
-                    <div style={{ textAlign: 'center', padding: '0.4rem', color: '#64748b', fontSize: '0.75rem', background: '#f8fafc' }}>
+                    <div style={{ textAlign: 'center', padding: '0.4rem', color: 'var(--text-muted)', fontSize: '0.75rem', background: 'var(--bg-card-subtle)' }}>
                       Showing first 50 of {bulkParseResult.validRows.length} contacts
                     </div>
                   )}
@@ -1375,7 +1375,7 @@ export default function WhatsAppControl() {
             fontWeight: 600,
             marginBottom: '1rem',
             background: '#fee2e2',
-            color: '#b91c1c',
+            color: '#ef4444',
             border: '1px solid #fca5a5'
           }}>
             ✕ {bulkParseError}
@@ -1387,10 +1387,10 @@ export default function WhatsAppControl() {
           {/* Left: Message Template Editor */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-              <label style={{ fontSize: '0.84rem', fontWeight: 700, color: '#334155' }}>
+              <label style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-heading)' }}>
                 💬 Message Template:
               </label>
-              <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                 Click chips below to insert tag
               </span>
             </div>
@@ -1450,7 +1450,7 @@ export default function WhatsAppControl() {
 
             {/* Dispatch Throttle Setting */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 ⏱️ Anti-Ban Delay:
               </span>
               <div style={{ display: 'flex', gap: '0.35rem' }}>
@@ -1516,7 +1516,7 @@ export default function WhatsAppControl() {
               {/* Chat bubble */}
               <div style={{ padding: '0.85rem 0.5rem' }}>
                 <div style={{
-                  background: '#ffffff',
+                  background: 'var(--bg-card)',
                   padding: '0.75rem 0.95rem',
                   borderRadius: '0 8px 8px 8px',
                   boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
@@ -1535,7 +1535,7 @@ export default function WhatsAppControl() {
               </div>
             </div>
 
-            <div style={{ textAlign: 'center', fontSize: '0.74rem', color: '#64748b', fontStyle: 'italic' }}>
+            <div style={{ textAlign: 'center', fontSize: '0.74rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
               Preview uses dynamic tags replaced with the first contact's values
             </div>
           </div>
@@ -1566,7 +1566,7 @@ export default function WhatsAppControl() {
               </span>
             )}
             {isConnected && !bulkParseResult && (
-              <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                 Upload a CSV or Excel sheet with customer name, mobile number *, address to proceed.
               </span>
             )}
@@ -1639,7 +1639,7 @@ export default function WhatsAppControl() {
                 {totalContacts} Contacts Loaded
               </span>
             </div>
-            <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.82rem' }}>
+            <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
               Contacts and active chats synced directly from your linked source phone (+{statusData.source_number || 'Linked device'})
             </p>
           </div>
@@ -1718,7 +1718,7 @@ export default function WhatsAppControl() {
         )}
 
         {/* Filter and Search Bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', background: '#f8fafc', padding: '0.65rem 0.85rem', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', background: 'var(--bg-card-subtle)', padding: '0.65rem 0.85rem', borderRadius: 8, border: '1px solid #e2e8f0' }}>
           {/* Filter Pills */}
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
             <button
@@ -1817,7 +1817,7 @@ export default function WhatsAppControl() {
                 border: '1px solid #cbd5e1',
                 borderRadius: 6,
                 outline: 'none',
-                background: '#ffffff'
+                background: 'var(--bg-card)'
               }}
             />
             {contactsSearch && (
@@ -1831,7 +1831,7 @@ export default function WhatsAppControl() {
                   transform: 'translateY(-50%)',
                   background: 'transparent',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: 'var(--text-light)',
                   cursor: 'pointer',
                   fontSize: '0.85rem'
                 }}
@@ -1844,13 +1844,13 @@ export default function WhatsAppControl() {
 
         {/* Contacts Table */}
         {loadingContacts ? (
-          <div style={{ textAlign: 'center', padding: '2.5rem', color: '#64748b', fontSize: '0.88rem' }}>
+          <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             ⏳ Loading contacts from WhatsApp session…
           </div>
         ) : contacts.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '2.5rem', color: '#64748b' }}>
+          <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📇</div>
-            <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#334155' }}>No contacts found</div>
+            <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-heading)' }}>No contacts found</div>
             <p style={{ fontSize: '0.84rem', margin: '0.25rem auto 1rem', maxWidth: 420 }}>
               {contactsSearch || contactsFilter !== 'all'
                 ? 'No contacts matched your search filter. Try clearing your query.'
@@ -1860,8 +1860,8 @@ export default function WhatsAppControl() {
         ) : (
           <div style={{ overflowX: 'auto', maxHeight: 420, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 8 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-              <thead style={{ position: 'sticky', top: 0, background: '#f8fafc', zIndex: 1 }}>
-                <tr style={{ borderBottom: '1px solid #cbd5e1', textAlign: 'left', color: '#475569', fontSize: '0.76rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-card-subtle)', zIndex: 1 }}>
+                <tr style={{ borderBottom: '1px solid #cbd5e1', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '0.76rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   <th style={{ padding: '0.65rem 0.85rem' }}>Contact Name</th>
                   <th style={{ padding: '0.65rem 0.85rem' }}>Mobile Number</th>
                   <th style={{ padding: '0.65rem 0.85rem' }}>Source / Category</th>
@@ -1905,11 +1905,11 @@ export default function WhatsAppControl() {
                             {initial}
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                            <div style={{ fontWeight: 600, color: 'var(--text-heading)' }}>
                               {displayName}
                             </div>
                             {c.notify && c.name && c.notify !== c.name && (
-                              <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+                              <div style={{ fontSize: '0.74rem', color: 'var(--text-light)' }}>
                                 ~{c.notify}
                               </div>
                             )}
@@ -1919,7 +1919,7 @@ export default function WhatsAppControl() {
 
                       <td style={{ padding: '0.6rem 0.85rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#334155' }}>
+                          <span style={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--text-heading)' }}>
                             +{c.phone}
                           </span>
                           <button
@@ -1950,23 +1950,23 @@ export default function WhatsAppControl() {
                             🤝 Dealer
                           </span>
                         ) : c.is_saved ? (
-                          <span style={{ fontSize: '0.74rem', background: '#dcfce7', color: '#15803d', padding: '0.15rem 0.5rem', borderRadius: 4, fontWeight: 700 }}>
+                          <span style={{ fontSize: '0.74rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', padding: '0.15rem 0.5rem', borderRadius: 4, fontWeight: 700 }}>
                             📱 Phone Saved
                           </span>
                         ) : (
-                          <span style={{ fontSize: '0.74rem', background: '#f1f5f9', color: '#64748b', padding: '0.15rem 0.5rem', borderRadius: 4, fontWeight: 500 }}>
+                          <span style={{ fontSize: '0.74rem', background: 'var(--bg-card-subtle)', color: 'var(--text-muted)', padding: '0.15rem 0.5rem', borderRadius: 4, fontWeight: 500 }}>
                             💬 WA Chat
                           </span>
                         )}
                       </td>
 
-                      <td style={{ padding: '0.6rem 0.85rem', color: '#475569' }}>
+                      <td style={{ padding: '0.6rem 0.85rem', color: 'var(--text-secondary)' }}>
                         {c.messages_sent ? (
                           <span style={{ fontSize: '0.78rem', background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', padding: '0.15rem 0.5rem', borderRadius: 10, fontWeight: 700 }}>
                             {c.messages_sent} sent
                           </span>
                         ) : (
-                          <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>—</span>
+                          <span style={{ fontSize: '0.78rem', color: 'var(--text-light)' }}>—</span>
                         )}
                       </td>
 
@@ -2002,7 +2002,7 @@ export default function WhatsAppControl() {
 
         {/* Pagination */}
         {contactsTotalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.85rem', fontSize: '0.82rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.85rem', fontSize: '0.82rem', color: 'var(--text-muted)', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div>
               Showing {((contactsPage - 1) * contactsLimit) + 1}–{Math.min(contactsPage * contactsLimit, totalContacts)} of {totalContacts} contacts
             </div>
@@ -2012,7 +2012,7 @@ export default function WhatsAppControl() {
                 onClick={() => fetchContacts(contactsPage - 1)}
                 disabled={contactsPage <= 1}
                 style={{
-                  background: '#f8fafc',
+                  background: 'var(--bg-card-subtle)',
                   border: '1px solid #cbd5e1',
                   borderRadius: 4,
                   padding: '0.25rem 0.65rem',
@@ -2023,7 +2023,7 @@ export default function WhatsAppControl() {
               >
                 ◀ Prev
               </button>
-              <span style={{ fontWeight: 600, color: '#1e293b', padding: '0 0.35rem' }}>
+              <span style={{ fontWeight: 600, color: 'var(--text-heading)', padding: '0 0.35rem' }}>
                 Page {contactsPage} of {contactsTotalPages}
               </span>
               <button
@@ -2031,7 +2031,7 @@ export default function WhatsAppControl() {
                 onClick={() => fetchContacts(contactsPage + 1)}
                 disabled={contactsPage >= contactsTotalPages}
                 style={{
-                  background: '#f8fafc',
+                  background: 'var(--bg-card-subtle)',
                   border: '1px solid #cbd5e1',
                   borderRadius: 4,
                   padding: '0.25rem 0.65rem',
@@ -2065,7 +2065,7 @@ export default function WhatsAppControl() {
         >
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-card)',
               borderRadius: 12,
               width: '100%',
               maxWidth: 540,
@@ -2083,7 +2083,7 @@ export default function WhatsAppControl() {
                 <h3 style={{ margin: 0, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <span>📇</span> Pick Recipient Contact
                 </h3>
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                   Select any contact from your source phone (+{statusData.source_number || 'Linked device'})
                 </span>
               </div>
@@ -2091,7 +2091,7 @@ export default function WhatsAppControl() {
                 type="button"
                 onClick={() => setContactPickerOpen(false)}
                 style={{
-                  background: '#f1f5f9',
+                  background: 'var(--bg-card-subtle)',
                   border: 'none',
                   borderRadius: '50%',
                   width: 28,
@@ -2101,7 +2101,7 @@ export default function WhatsAppControl() {
                   justifyContent: 'center',
                   cursor: 'pointer',
                   fontSize: '0.9rem',
-                  color: '#64748b'
+                  color: 'var(--text-muted)'
                 }}
               >
                 ✕
@@ -2109,7 +2109,7 @@ export default function WhatsAppControl() {
             </div>
 
             {/* Modal Actions & Search */}
-            <div style={{ padding: '0.75rem 1.25rem', borderBottom: '1px solid #f1f5f9', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            <div style={{ padding: '0.75rem 1.25rem', borderBottom: '1px solid #f1f5f9', background: 'var(--bg-card-subtle)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <input
                   type="text"
@@ -2151,7 +2151,7 @@ export default function WhatsAppControl() {
                 </button>
               </div>
 
-              <div style={{ fontSize: '0.74rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span>💡</span>
                 <span>Export contacts from your Android/iPhone as <b>.vcf</b> and click <b>Import Contacts</b> to load all mobile names instantly.</span>
               </div>
@@ -2160,7 +2160,7 @@ export default function WhatsAppControl() {
             {/* Modal List */}
             <div style={{ overflowY: 'auto', flex: 1, padding: '0.5rem 0' }}>
               {contacts.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8', fontSize: '0.85rem' }}>
+                <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-light)', fontSize: '0.85rem' }}>
                   No contacts found.
                 </div>
               ) : (
@@ -2204,10 +2204,10 @@ export default function WhatsAppControl() {
                           {initial}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#0f172a' }}>
+                          <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-heading)' }}>
                             {displayName}
                           </div>
-                          <div style={{ fontSize: '0.78rem', color: '#64748b', fontFamily: 'monospace' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
                             +{c.phone}
                           </div>
                         </div>
@@ -2225,7 +2225,7 @@ export default function WhatsAppControl() {
                           </span>
                         )}
                         {c.source === 'phone_import' && (
-                          <span style={{ fontSize: '0.7rem', background: '#dcfce7', color: '#15803d', padding: '0.1rem 0.45rem', borderRadius: 4, fontWeight: 700 }}>
+                          <span style={{ fontSize: '0.7rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', padding: '0.1rem 0.45rem', borderRadius: 4, fontWeight: 700 }}>
                             Phone
                           </span>
                         )}
@@ -2245,13 +2245,13 @@ export default function WhatsAppControl() {
             </div>
 
             {/* Modal Footer */}
-            <div style={{ padding: '0.65rem 1.25rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: '#64748b' }}>
+            <div style={{ padding: '0.65rem 1.25rem', borderTop: '1px solid #e2e8f0', background: 'var(--bg-card-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               <span>Showing {contacts.length} of {totalContacts} contacts</span>
               <button
                 type="button"
                 onClick={() => setContactPickerOpen(false)}
                 style={{
-                  background: '#ffffff',
+                  background: 'var(--bg-card)',
                   border: '1px solid #cbd5e1',
                   padding: '0.35rem 0.85rem',
                   borderRadius: 6,
@@ -2273,7 +2273,7 @@ export default function WhatsAppControl() {
             <h3 style={{ margin: 0, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span>📜</span> WhatsApp Delivery Logs & History
             </h3>
-            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
               Showing {logs.length} of {totalLogs} total logged messages
             </span>
           </div>
@@ -2302,7 +2302,7 @@ export default function WhatsAppControl() {
                 borderRadius: 6,
                 border: '1px solid #cbd5e1',
                 fontSize: '0.85rem',
-                background: '#fff'
+                background: 'var(--bg-card)'
               }}
             >
               <option value="">All Statuses</option>
@@ -2361,38 +2361,38 @@ export default function WhatsAppControl() {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>ID</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>Date & Time</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>Sender (Source)</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>Recipient (Destination)</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>Type</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700, minWidth: 240 }}>Message Content</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>Delivery Status</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>Recipient Status / Details</th>
-                <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700, textAlign: 'center' }}>Action</th>
+              <tr style={{ background: 'var(--bg-card-subtle)', borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700 }}>ID</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Date & Time</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Sender (Source)</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Recipient (Destination)</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Type</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700, minWidth: 240 }}>Message Content</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Delivery Status</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Recipient Status / Details</th>
+                <th style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)', fontWeight: 700, textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loadingLogs ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
                     Loading message logs...
                   </td>
                 </tr>
               ) : logs.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-light)' }}>
                     No WhatsApp message logs found.
                   </td>
                 </tr>
               ) : (
                 logs.map((log) => (
                   <tr key={log.id} style={{ borderBottom: '1px solid #f1f5f9', background: 'var(--card-bg, #ffffff)' }}>
-                    <td style={{ padding: '0.65rem 0.75rem', fontWeight: 600, color: '#64748b' }}>
+                    <td style={{ padding: '0.65rem 0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                       #{log.id}
                     </td>
-                    <td style={{ padding: '0.65rem 0.75rem', whiteSpace: 'nowrap', color: '#334155' }}>
+                    <td style={{ padding: '0.65rem 0.75rem', whiteSpace: 'nowrap', color: 'var(--text-heading)' }}>
                       {new Date(log.entry_datetime).toLocaleString('en-IN', {
                         day: '2-digit',
                         month: 'short',
@@ -2401,10 +2401,10 @@ export default function WhatsAppControl() {
                         second: '2-digit'
                       })}
                     </td>
-                    <td style={{ padding: '0.65rem 0.75rem', fontFamily: 'monospace', fontWeight: 600, color: '#475569' }}>
+                    <td style={{ padding: '0.65rem 0.75rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--text-secondary)' }}>
                       +{log.source_mobile || '-'}
                     </td>
-                    <td style={{ padding: '0.65rem 0.75rem', fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>
+                    <td style={{ padding: '0.65rem 0.75rem', fontFamily: 'monospace', fontWeight: 700, color: 'var(--text-heading)' }}>
                       +{log.dest_mobile}
                     </td>
                     <td style={{ padding: '0.65rem 0.75rem' }}>
@@ -2412,14 +2412,14 @@ export default function WhatsAppControl() {
                         fontSize: '0.75rem',
                         padding: '0.15rem 0.45rem',
                         borderRadius: 4,
-                        background: '#f1f5f9',
-                        color: '#475569',
+                        background: 'var(--bg-card-subtle)',
+                        color: 'var(--text-secondary)',
                         fontWeight: 600
                       }}>
                         {log.message_type}
                       </span>
                     </td>
-                    <td style={{ padding: '0.65rem 0.75rem', color: '#334155', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={log.message_text}>
+                    <td style={{ padding: '0.65rem 0.75rem', color: 'var(--text-heading)', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={log.message_text}>
                       {log.message_text || (log.media_url ? `[Image: ${log.media_url}]` : '-')}
                     </td>
                     <td style={{ padding: '0.65rem 0.75rem' }}>
@@ -2438,8 +2438,8 @@ export default function WhatsAppControl() {
                       ) : log.is_retried ? (
                         <span style={{
                           fontSize: '0.75rem',
-                          background: '#f1f5f9',
-                          color: '#475569',
+                          background: 'var(--bg-card-subtle)',
+                          color: 'var(--text-secondary)',
                           border: '1px solid #cbd5e1',
                           padding: '0.2rem 0.55rem',
                           borderRadius: 12,
@@ -2451,7 +2451,7 @@ export default function WhatsAppControl() {
                         <span style={{
                           fontSize: '0.75rem',
                           background: '#fee2e2',
-                          color: '#b91c1c',
+                          color: '#ef4444',
                           border: '1px solid #fca5a5',
                           padding: '0.2rem 0.55rem',
                           borderRadius: 12,
@@ -2463,7 +2463,7 @@ export default function WhatsAppControl() {
                     </td>
                     <td style={{ padding: '0.65rem 0.75rem', fontSize: '0.78rem', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={log.error_message || log.whatsapp_message_id}>
                       {log.error_message ? (
-                        <span style={{ color: '#b91c1c', fontWeight: 600 }}>⚠ {log.error_message}</span>
+                        <span style={{ color: '#ef4444', fontWeight: 600 }}>⚠ {log.error_message}</span>
                       ) : (
                         <span style={{ fontFamily: 'monospace', color: '#16a34a' }}>ID: {log.whatsapp_message_id?.slice(0, 16)}...</span>
                       )}
@@ -2476,7 +2476,7 @@ export default function WhatsAppControl() {
                             onClick={() => handleRetry(log.id)}
                             disabled={retryingId === log.id}
                             style={{
-                              background: '#eff6ff',
+                              background: 'rgba(59,130,246,0.12)',
                               color: '#1d4ed8',
                               border: '1px solid #bfdbfe',
                               padding: '0.22rem 0.5rem',
@@ -2519,7 +2519,7 @@ export default function WhatsAppControl() {
         {/* Pagination Footer */}
         {totalPages > 1 && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
-            <span style={{ color: '#64748b' }}>
+            <span style={{ color: 'var(--text-muted)' }}>
               Page {page} of {totalPages}
             </span>
 
@@ -2529,7 +2529,7 @@ export default function WhatsAppControl() {
                 onClick={() => fetchLogs(page - 1)}
                 disabled={page <= 1 || loadingLogs}
                 style={{
-                  background: '#f8fafc',
+                  background: 'var(--bg-card-subtle)',
                   border: '1px solid #cbd5e1',
                   padding: '0.35rem 0.75rem',
                   borderRadius: 6,
@@ -2545,7 +2545,7 @@ export default function WhatsAppControl() {
                 onClick={() => fetchLogs(page + 1)}
                 disabled={page >= totalPages || loadingLogs}
                 style={{
-                  background: '#f8fafc',
+                  background: 'var(--bg-card-subtle)',
                   border: '1px solid #cbd5e1',
                   padding: '0.35rem 0.75rem',
                   borderRadius: 6,

@@ -323,7 +323,7 @@ export default function EmployeeMaster() {
               required
             />
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-heading)', marginBottom: '0.25rem' }}>
                 Role / Designation <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <SearchableSelect
@@ -337,7 +337,7 @@ export default function EmployeeMaster() {
 
           {/* Row 2: Software Login Credentials */}
           <div style={{
-            background: '#f8fafc',
+            background: 'var(--bg-card-subtle)',
             border: '1.5px solid #e2e8f0',
             borderRadius: 8,
             padding: '0.85rem 1rem',
@@ -345,8 +345,8 @@ export default function EmployeeMaster() {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
               <span style={{ fontSize: '1.1rem' }}>🔐</span>
-              <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Software Login Account</strong>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+              <strong style={{ fontSize: '0.9rem', color: 'var(--text-heading)' }}>Software Login Account</strong>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 (Employee will use these credentials to log in and access permitted screens)
               </span>
             </div>
@@ -482,7 +482,7 @@ export default function EmployeeMaster() {
           padding: '1rem'
         }}>
           <div style={{
-            background: '#fff',
+            background: 'var(--bg-card)',
             borderRadius: '12px',
             width: '100%',
             maxWidth: '400px',
@@ -490,17 +490,17 @@ export default function EmployeeMaster() {
             boxShadow: '0 20px 40px rgba(0,0,0,0.25)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#0f172a' }}>✉️ Verify Employee Email</h3>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-heading)' }}>✉️ Verify Employee Email</h3>
               <button
                 type="button"
                 onClick={() => setOtpModalOpen(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', color: '#64748b' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', color: 'var(--text-muted)' }}
               >
                 ✕
               </button>
             </div>
 
-            <p style={{ margin: '0 0 1rem 0', color: '#475569', fontSize: '0.88rem', lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 1rem 0', color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.5 }}>
               A 6-digit verification code has been sent to <strong>{email.trim()}</strong>.
             </p>
 
@@ -532,8 +532,8 @@ export default function EmployeeMaster() {
                   onClick={() => setOtpModalOpen(false)}
                   style={{
                     padding: '0.55rem 0.9rem',
-                    background: '#f1f5f9',
-                    color: '#475569',
+                    background: 'var(--bg-card-subtle)',
+                    color: 'var(--text-secondary)',
                     border: '1px solid #cbd5e1',
                     borderRadius: 6,
                     cursor: 'pointer',
@@ -597,7 +597,7 @@ export default function EmployeeMaster() {
                 {isVisible('username') && (
                   <td>
                     {r.username ? (
-                      <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0284c7', background: '#f0f9ff', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.82rem' }}>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0284c7', background: 'var(--bg-card-hover)', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.82rem' }}>
                         @{r.username}
                       </span>
                     ) : '—'}
@@ -606,14 +606,14 @@ export default function EmployeeMaster() {
                 {isVisible('mobile') && <td>{r.mobile_number}</td>}
                 {isVisible('role') && (
                   <td>
-                    <span style={{ background: '#eff6ff', color: '#1d4ed8', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.82rem', fontWeight: 600 }}>
+                    <span style={{ background: 'rgba(59,130,246,0.12)', color: '#1d4ed8', padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.82rem', fontWeight: 600 }}>
                       {r.role_designation || '—'}
                     </span>
                   </td>
                 )}
                 {isVisible('area_city') && <td>{[r.area, r.city].filter(Boolean).join(', ') || '—'}</td>}
                 {isVisible('state') && <td>{r.state || '—'}</td>}
-                {isVisible('registered') && <td style={{ fontSize: '0.82rem', color: '#64748b' }}>{formatDateTime(r.entry_datetime)}</td>}
+                {isVisible('registered') && <td style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{formatDateTime(r.entry_datetime)}</td>}
                 {isVisible('actions') && (
                   <td className="action-cell">
                     {checkActionAllowed('edit', r.entry_datetime) && (
@@ -623,14 +623,14 @@ export default function EmployeeMaster() {
                       <button type="button" className="icon-btn delete-btn" title="Delete" disabled={loading} onClick={() => setDeleteTarget(r)}><IconTrash /></button>
                     )}
                     {!checkActionAllowed('edit', r.entry_datetime) && !checkActionAllowed('delete', r.entry_datetime) && (
-                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                     )}
                   </td>
                 )}
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={visibleColumns.length} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>{loading ? 'Loading…' : 'No employees registered yet.'}</td></tr>
+              <tr><td colSpan={visibleColumns.length} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem' }}>{loading ? 'Loading…' : 'No employees registered yet.'}</td></tr>
             )}
           </tbody>
         </table>
@@ -668,7 +668,7 @@ export default function EmployeeMaster() {
         <div className="modal-backdrop" style={{ zIndex: 9999 }}>
           <div className="modal-card" style={{ maxWidth: 400 }}>
             <h3>Confirm Delete</h3>
-            <p style={{ fontSize: '0.9rem', color: '#475569', margin: '0.75rem 0' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0.75rem 0' }}>
               Are you sure you want to delete <strong>{deleteTarget.employee_name}</strong> ({deleteTarget.employee_code})?
             </p>
             <div className="modal-actions" style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>

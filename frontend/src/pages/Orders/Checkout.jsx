@@ -137,7 +137,7 @@ export default function Checkout({
         <div style={{ maxWidth: 700, margin: '3rem auto', padding: '1.5rem', textAlign: 'center' }}>
           <div
             style={{
-              background: '#fff',
+              background: 'var(--bg-card)',
               borderRadius: 20,
               padding: '2.5rem 2rem',
               border: '1px solid #e2e8f0',
@@ -162,16 +162,16 @@ export default function Checkout({
               ✓
             </div>
 
-            <h1 style={{ fontSize: '1.85rem', color: '#0f172a', fontWeight: 900, margin: '0 0 0.5rem' }}>
+            <h1 style={{ fontSize: '1.85rem', color: 'var(--text-heading)', fontWeight: 900, margin: '0 0 0.5rem' }}>
               Order Confirmed!
             </h1>
-            <p style={{ color: '#64748b', fontSize: '1rem', margin: '0 0 1.5rem' }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '1rem', margin: '0 0 1.5rem' }}>
               Thank you for choosing WallDec Studio. Your order has been placed into our warehouse queue.
             </p>
 
             <div
               style={{
-                background: '#f8fafc',
+                background: 'var(--bg-card-subtle)',
                 border: '1.5px solid #cbd5e1',
                 borderRadius: 12,
                 padding: '1.25rem',
@@ -180,20 +180,20 @@ export default function Checkout({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ color: '#64748b', fontSize: '0.88rem' }}>Order Reference ID:</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>Order Reference ID:</span>
                 <strong style={{ color: '#2563eb', fontSize: '1.05rem', letterSpacing: '0.5px' }}>
                   {completedOrder.orderNumber}
                 </strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ color: '#64748b', fontSize: '0.88rem' }}>Total Amount:</span>
-                <strong style={{ color: '#0f172a', fontSize: '1.05rem' }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>Total Amount:</span>
+                <strong style={{ color: 'var(--text-heading)', fontSize: '1.05rem' }}>
                   ₹{Number(completedOrder.netAmount).toFixed(2)}
                 </strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b', fontSize: '0.88rem' }}>Shipping Destination:</span>
-                <span style={{ color: '#0f172a', fontSize: '0.88rem', fontWeight: 600 }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>Shipping Destination:</span>
+                <span style={{ color: 'var(--text-heading)', fontSize: '0.88rem', fontWeight: 600 }}>
                   {completedOrder.shipping.city}, {completedOrder.shipping.state} ({completedOrder.shipping.pincode})
                 </span>
               </div>
@@ -218,8 +218,8 @@ export default function Checkout({
               <Link
                 to="/catalog"
                 style={{
-                  background: '#f1f5f9',
-                  color: '#334155',
+                  background: 'var(--bg-card-subtle)',
+                  color: 'var(--text-heading)',
                   padding: '0.75rem 1.5rem',
                   borderRadius: 10,
                   fontWeight: 700,
@@ -318,7 +318,7 @@ export default function Checkout({
           <div
             className="cust-checkout-card"
             style={{
-              background: '#fff',
+              background: 'var(--bg-card)',
               padding: '1.75rem',
               borderRadius: 16,
               border: '1px solid #e2e8f0',
@@ -413,7 +413,7 @@ export default function Checkout({
               </div>
 
               {/* Save Address Toggle */}
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.75rem', cursor: 'pointer', fontSize: '0.85rem', color: '#475569' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.75rem', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                 <input
                   type="checkbox"
                   checked={saveAddressChecked}
@@ -424,7 +424,7 @@ export default function Checkout({
 
               {/* ── Payment Method Selector Cards ── */}
               <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.25rem', marginBottom: '1.5rem' }}>
-                <h3 style={{ fontSize: '1.15rem', color: '#0f172a', fontWeight: 800, margin: '0 0 1rem' }}>
+                <h3 style={{ fontSize: '1.15rem', color: 'var(--text-heading)', fontWeight: 800, margin: '0 0 1rem' }}>
                   💳 Select Payment Mode
                 </h3>
 
@@ -529,7 +529,7 @@ export default function Checkout({
             <div
               className="cust-checkout-card"
               style={{
-                background: '#fff',
+                background: 'var(--bg-card)',
                 padding: '1.5rem',
                 borderRadius: 16,
                 border: '1px solid #e2e8f0',
@@ -543,7 +543,7 @@ export default function Checkout({
               </div>
 
               {cart.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#64748b' }}>
+                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)' }}>
                   Your shopping cart is empty.{' '}
                   <Link to="/catalog" style={{ color: '#2563eb', fontWeight: 700 }}>
                     Browse Wall Decor Designs
@@ -574,7 +574,7 @@ export default function Checkout({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.85rem',
-                          background: '#f8fafc',
+                          background: 'var(--bg-card-subtle)',
                           padding: '0.75rem',
                           borderRadius: 10,
                           border: '1px solid #e2e8f0'
@@ -606,10 +606,10 @@ export default function Checkout({
                         </div>
 
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <strong style={{ display: 'block', fontSize: '0.92rem', color: '#0f172a' }}>
+                          <strong style={{ display: 'block', fontSize: '0.92rem', color: 'var(--text-heading)' }}>
                             Design #{item.design_number}
                           </strong>
-                          <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                             ₹{itemPrice.toFixed(2)} each
                           </span>
                         </div>
@@ -620,7 +620,7 @@ export default function Checkout({
                             style={{
                               display: 'flex',
                               alignItems: 'center',
-                              background: '#fff',
+                              background: 'var(--bg-card)',
                               borderRadius: 6,
                               border: '1px solid #cbd5e1',
                               padding: '0.1rem'
@@ -660,7 +660,7 @@ export default function Checkout({
                           </div>
                         )}
 
-                        <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>
+                        <strong style={{ fontSize: '0.95rem', color: 'var(--text-heading)' }}>
                           ₹{(itemPrice * qty).toFixed(2)}
                         </strong>
 
@@ -690,17 +690,17 @@ export default function Checkout({
 
               {/* Price Calculation Table */}
               <div style={{ borderTop: '1.5px dashed #cbd5e1', paddingTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#64748b' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                   <span>Items Subtotal</span>
-                  <strong style={{ color: '#0f172a' }}>₹{subtotal.toFixed(2)}</strong>
+                  <strong style={{ color: 'var(--text-heading)' }}>₹{subtotal.toFixed(2)}</strong>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#64748b' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                   <span>Estimated GST (Included)</span>
-                  <span style={{ color: '#0f172a' }}>₹{((subtotal * 18) / 118).toFixed(2)} (18%)</span>
+                  <span style={{ color: 'var(--text-heading)' }}>₹{((subtotal * 18) / 118).toFixed(2)} (18%)</span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#64748b' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                   <span>Courier Shipping Fee</span>
                   <span style={{ color: isFreeDelivery ? '#16a34a' : '#0f172a', fontWeight: 700 }}>
                     {isFreeDelivery ? 'FREE SHIPPING' : `₹${deliveryFee.toFixed(2)}`}
@@ -713,7 +713,7 @@ export default function Checkout({
                     justifyContent: 'space-between',
                     fontSize: '1.25rem',
                     fontWeight: 900,
-                    color: '#0f172a',
+                    color: 'var(--text-heading)',
                     borderTop: '1.5px solid #e2e8f0',
                     paddingTop: '0.75rem',
                     marginTop: '0.35rem'
@@ -728,7 +728,7 @@ export default function Checkout({
             {/* Trust Badges */}
             <div
               style={{
-                background: '#f8fafc',
+                background: 'var(--bg-card-subtle)',
                 padding: '1rem 1.25rem',
                 borderRadius: 12,
                 border: '1px solid #e2e8f0',
@@ -736,12 +736,12 @@ export default function Checkout({
                 alignItems: 'center',
                 gap: '1rem',
                 fontSize: '0.82rem',
-                color: '#475569'
+                color: 'var(--text-secondary)'
               }}
             >
               <span style={{ fontSize: '1.75rem' }}>🛡️</span>
               <div>
-                <strong style={{ display: 'block', color: '#0f172a' }}>100% Genuine Guaranteed Panels</strong>
+                <strong style={{ display: 'block', color: 'var(--text-heading)' }}>100% Genuine Guaranteed Panels</strong>
                 <span>Direct warehouse dispatch with high-durability transit packaging</span>
               </div>
             </div>
@@ -768,7 +768,7 @@ export default function Checkout({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#fff',
+              background: 'var(--bg-card)',
               borderRadius: 16,
               padding: '1.5rem',
               maxWidth: 380,
@@ -795,11 +795,11 @@ export default function Checkout({
               🗑️
             </div>
 
-            <h4 style={{ margin: '0 0 0.4rem', color: '#0f172a', fontSize: '1.15rem', fontWeight: 900 }}>
+            <h4 style={{ margin: '0 0 0.4rem', color: 'var(--text-heading)', fontSize: '1.15rem', fontWeight: 900 }}>
               Remove Item from Order?
             </h4>
 
-            <p style={{ margin: '0 0 1.5rem', color: '#64748b', fontSize: '0.88rem', lineHeight: 1.45 }}>
+            <p style={{ margin: '0 0 1.5rem', color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.45 }}>
               Are you sure you want to remove Design #{deleteConfirmModal.item?.design_number} ({deleteConfirmModal.item?.quantity || 1} sheet{(deleteConfirmModal.item?.quantity || 1) > 1 ? 's' : ''}) from your checkout order?
             </p>
 
@@ -812,8 +812,8 @@ export default function Checkout({
                   padding: '0.65rem 1rem',
                   borderRadius: 10,
                   border: '1.5px solid #cbd5e1',
-                  background: '#f8fafc',
-                  color: '#334155',
+                  background: 'var(--bg-card-subtle)',
+                  color: 'var(--text-heading)',
                   fontWeight: 700,
                   fontSize: '0.88rem',
                   cursor: 'pointer'

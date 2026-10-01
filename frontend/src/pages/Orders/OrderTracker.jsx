@@ -188,12 +188,12 @@ export default function OrderTracker({ currentUser }) {
     return (
       <div className="customer-store-wrapper">
         <CustomerNavbar cartCount={0} currentUser={null} />
-        <div style={{ maxWidth: 540, margin: '5rem auto', textAlign: 'center', padding: '2.5rem 1.5rem', background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
+        <div style={{ maxWidth: 540, margin: '5rem auto', textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--bg-card)', borderRadius: 16, border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
           <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem' }}>🔒</span>
-          <h2 style={{ margin: '0 0 0.5rem', color: '#0f172a', fontSize: '1.5rem', fontWeight: 800 }}>
+          <h2 style={{ margin: '0 0 0.5rem', color: 'var(--text-heading)', fontSize: '1.5rem', fontWeight: 800 }}>
             Sign In to Track Your Orders
           </h2>
-          <p style={{ color: '#64748b', fontSize: '0.95rem', marginBottom: '1.75rem', lineHeight: 1.5 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '1.75rem', lineHeight: 1.5 }}>
             Access your live courier shipments, delivery milestones, and product reviews.
           </p>
           <Link
@@ -263,7 +263,7 @@ export default function OrderTracker({ currentUser }) {
               style={{
                 padding: '0.6rem 1.25rem',
                 borderRadius: 10,
-                background: '#0f172a',
+                background: 'var(--nav-bg)',
                 color: '#fff',
                 textDecoration: 'none',
                 fontWeight: 700,
@@ -316,7 +316,7 @@ export default function OrderTracker({ currentUser }) {
         </div>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '4rem', color: '#64748b' }}>
+          <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>⏳</div>
             <h3>Loading your order history...</h3>
           </div>
@@ -325,15 +325,15 @@ export default function OrderTracker({ currentUser }) {
             style={{
               textAlign: 'center',
               padding: '4rem 2rem',
-              background: '#fff',
+              background: 'var(--bg-card)',
               borderRadius: 16,
               border: '1px solid #e2e8f0',
               boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
             }}
           >
             <span style={{ fontSize: '3.5rem', display: 'block', marginBottom: '1rem' }}>🛍️</span>
-            <h3 style={{ margin: '0 0 0.5rem', color: '#0f172a' }}>No orders found</h3>
-            <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+            <h3 style={{ margin: '0 0 0.5rem', color: 'var(--text-heading)' }}>No orders found</h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
               {statusFilter !== 'ALL'
                 ? 'No orders match this status filter.'
                 : 'You have not placed any orders yet. Discover our luxury wall decor panels today!'}
@@ -371,7 +371,7 @@ export default function OrderTracker({ currentUser }) {
                     border: '1px solid #e2e8f0',
                     borderRadius: 16,
                     padding: '1.75rem',
-                    background: '#fff',
+                    background: 'var(--bg-card)',
                     boxShadow: '0 4px 14px rgba(15,23,42,0.04)'
                   }}
                 >
@@ -582,7 +582,7 @@ export default function OrderTracker({ currentUser }) {
                         type="button"
                         onClick={() => handleCopyTracking(o.shipment_number)}
                         style={{
-                          background: '#fff',
+                          background: 'var(--bg-card)',
                           border: '1.5px solid #0284c7',
                           color: '#0284c7',
                           padding: '0.45rem 0.85rem',
@@ -608,7 +608,7 @@ export default function OrderTracker({ currentUser }) {
 
                   {/* Items List */}
                   <div style={{ margin: '1.25rem 0' }}>
-                    <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.9rem', color: '#475569', fontWeight: 700 }}>
+                    <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
                       Ordered Panels:
                     </h4>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -620,7 +620,7 @@ export default function OrderTracker({ currentUser }) {
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            background: '#f8fafc',
+                            background: 'var(--bg-card-subtle)',
                             padding: '0.85rem 1rem',
                             borderRadius: 10,
                             border: '1px solid #e2e8f0',
@@ -739,7 +739,7 @@ export default function OrderTracker({ currentUser }) {
                         type="button"
                         onClick={() => handleOpenIssueModal(o)}
                         style={{
-                          background: '#fff',
+                          background: 'var(--bg-card)',
                           border: '1px solid #fda4af',
                           color: '#be123c',
                           padding: '0.35rem 0.75rem',
@@ -802,7 +802,7 @@ export default function OrderTracker({ currentUser }) {
                           type="button"
                           onClick={() => handleOpenIssueModal(o)}
                           style={{
-                            background: '#fff',
+                            background: 'var(--bg-card)',
                             color: '#e11d48',
                             border: '1.5px solid #fecdd3',
                             padding: '0.55rem 0.95rem',
@@ -847,7 +847,7 @@ export default function OrderTracker({ currentUser }) {
             <div
               className="cust-modal-box"
               style={{
-                background: '#fff',
+                background: 'var(--bg-card)',
                 padding: '1.75rem',
                 borderRadius: 16,
                 maxWidth: 500,
@@ -859,16 +859,16 @@ export default function OrderTracker({ currentUser }) {
               onClick={(e) => e.stopPropagation()}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#0f172a', fontWeight: 800 }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-heading)', fontWeight: 800 }}>
                   ⚠️ Report Issue: Order #{issueModalOrder.order_number}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIssueModalOrder(null)}
                   style={{
-                    background: '#f1f5f9',
+                    background: 'var(--bg-card-subtle)',
                     border: '1.5px solid #cbd5e1',
-                    color: '#0f172a',
+                    color: 'var(--text-heading)',
                     borderRadius: '50%',
                     width: 34,
                     height: 34,
@@ -884,13 +884,13 @@ export default function OrderTracker({ currentUser }) {
                   ✕
                 </button>
               </div>
-              <p style={{ margin: '0 0 1.25rem', color: '#64748b', fontSize: '0.85rem' }}>
+              <p style={{ margin: '0 0 1.25rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                 If you received defective sheets, damaged packaging, or have not received your package, please let us know.
               </p>
 
               <form onSubmit={handleIssueSubmit}>
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.35rem' }}>
                     Issue Category *
                   </label>
                   <select
@@ -902,7 +902,7 @@ export default function OrderTracker({ currentUser }) {
                       borderRadius: 8,
                       border: '1.5px solid #cbd5e1',
                       fontSize: '0.9rem',
-                      background: '#fff'
+                      background: 'var(--bg-card)'
                     }}
                   >
                     <option value="Defect / Damaged Panels">Defect / Damaged Panels</option>
@@ -915,7 +915,7 @@ export default function OrderTracker({ currentUser }) {
                 </div>
 
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.35rem' }}>
                     Describe the Issue / Damage *
                   </label>
                   <textarea
@@ -942,8 +942,8 @@ export default function OrderTracker({ currentUser }) {
                       padding: '0.65rem 1.35rem',
                       borderRadius: 8,
                       border: '1.5px solid #94a3b8',
-                      background: '#f1f5f9',
-                      color: '#1e293b',
+                      background: 'var(--bg-card-subtle)',
+                      color: 'var(--text-heading)',
                       fontWeight: 800,
                       fontSize: '0.88rem',
                       cursor: 'pointer',
@@ -995,7 +995,7 @@ export default function OrderTracker({ currentUser }) {
             <div
               className="cust-modal-box"
               style={{
-                background: '#fff',
+                background: 'var(--bg-card)',
                 padding: '2rem',
                 borderRadius: 16,
                 maxWidth: 480,
@@ -1007,16 +1007,16 @@ export default function OrderTracker({ currentUser }) {
               onClick={(e) => e.stopPropagation()}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#0f172a', fontWeight: 800 }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-heading)', fontWeight: 800 }}>
                   Review Design #{feedbackModal.designNumber}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setFeedbackModal(null)}
                   style={{
-                    background: '#f1f5f9',
+                    background: 'var(--bg-card-subtle)',
                     border: '1.5px solid #cbd5e1',
-                    color: '#0f172a',
+                    color: 'var(--text-heading)',
                     borderRadius: '50%',
                     width: 34,
                     height: 34,
@@ -1032,13 +1032,13 @@ export default function OrderTracker({ currentUser }) {
                   ✕
                 </button>
               </div>
-              <p style={{ margin: '0 0 1.25rem', color: '#64748b', fontSize: '0.88rem' }}>
+              <p style={{ margin: '0 0 1.25rem', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
                 Verified purchase review. Share your thoughts on acrylic finish, panel thickness, and packaging.
               </p>
 
               <form onSubmit={handleFeedbackSubmit}>
                 <div style={{ marginBottom: '1.25rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.4rem' }}>
                     Rating (1 to 5 Stars) *
                   </label>
                   <StarRatingPicker value={rating} onChange={setRating} />
@@ -1072,8 +1072,8 @@ export default function OrderTracker({ currentUser }) {
                       padding: '0.65rem 1.35rem',
                       borderRadius: 8,
                       border: '1.5px solid #94a3b8',
-                      background: '#f1f5f9',
-                      color: '#1e293b',
+                      background: 'var(--bg-card-subtle)',
+                      color: 'var(--text-heading)',
                       fontWeight: 800,
                       fontSize: '0.88rem',
                       cursor: 'pointer',
@@ -1125,7 +1125,7 @@ export default function OrderTracker({ currentUser }) {
             <div
               className="cust-modal-box"
               style={{
-                background: '#fff',
+                background: 'var(--bg-card)',
                 padding: '1.75rem',
                 borderRadius: 16,
                 maxWidth: 480,
@@ -1139,7 +1139,7 @@ export default function OrderTracker({ currentUser }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <span style={{ fontSize: '1.35rem', color: '#e11d48' }}>✕</span>
-                  <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#0f172a', fontWeight: 800 }}>
+                  <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-heading)', fontWeight: 800 }}>
                     Cancel Order #{cancelModalOrder.order_number}
                   </h3>
                 </div>
@@ -1147,9 +1147,9 @@ export default function OrderTracker({ currentUser }) {
                   type="button"
                   onClick={() => !cancelling && setCancelModalOrder(null)}
                   style={{
-                    background: '#f1f5f9',
+                    background: 'var(--bg-card-subtle)',
                     border: '1.5px solid #cbd5e1',
-                    color: '#0f172a',
+                    color: 'var(--text-heading)',
                     borderRadius: '50%',
                     width: 34,
                     height: 34,
@@ -1172,7 +1172,7 @@ export default function OrderTracker({ currentUser }) {
 
               <form onSubmit={handleConfirmCancel}>
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.35rem' }}>
                     Reason for Cancellation *
                   </label>
                   <select
@@ -1185,7 +1185,7 @@ export default function OrderTracker({ currentUser }) {
                       borderRadius: 8,
                       border: '1.5px solid #cbd5e1',
                       fontSize: '0.9rem',
-                      background: '#fff',
+                      background: 'var(--bg-card)',
                       outline: 'none'
                     }}
                   >
@@ -1199,7 +1199,7 @@ export default function OrderTracker({ currentUser }) {
                 </div>
 
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.35rem' }}>
                     Additional Remarks / Notes (Optional)
                   </label>
                   <textarea
@@ -1230,8 +1230,8 @@ export default function OrderTracker({ currentUser }) {
                       padding: '0.65rem 1.35rem',
                       borderRadius: 8,
                       border: '1.5px solid #94a3b8',
-                      background: '#f1f5f9',
-                      color: '#1e293b',
+                      background: 'var(--bg-card-subtle)',
+                      color: 'var(--text-heading)',
                       fontWeight: 800,
                       fontSize: '0.88rem',
                       cursor: 'pointer'

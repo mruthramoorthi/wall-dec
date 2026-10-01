@@ -338,59 +338,59 @@ export default function AmountTransaction() {
       }}>
         {/* Total Income */}
         <div style={{
-          background: '#f0fdf4',
-          border: '1.5px solid #bbf7d0',
+          background: 'rgba(34, 197, 94, 0.1)',
+          border: '1.5px solid rgba(34, 197, 94, 0.3)',
           borderRadius: 12,
           padding: '1rem 1.25rem',
-          boxShadow: '0 2px 4px rgba(22, 163, 74, 0.05)'
+          boxShadow: 'var(--card-shadow, 0 2px 4px rgba(22, 163, 74, 0.05))'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 700, textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--accent-emerald, #16a34a)', fontWeight: 700, textTransform: 'uppercase' }}>
               Total Income / Receipts (+)
             </span>
             <span style={{ fontSize: '1.2rem' }}>📈</span>
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#15803d', marginTop: '0.35rem' }}>
+          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--accent-emerald, #15803d)', marginTop: '0.35rem' }}>
             ₹{inr(totals.total_income)}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#16a34a', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--accent-emerald, #16a34a)', marginTop: '0.2rem' }}>
             Sales Bills + Advances + Credit Receipts
           </div>
         </div>
 
         {/* Total Expenses */}
         <div style={{
-          background: '#fef2f2',
-          border: '1.5px solid #fecaca',
+          background: 'rgba(239, 68, 68, 0.08)',
+          border: '1.5px solid rgba(239, 68, 68, 0.25)',
           borderRadius: 12,
           padding: '1rem 1.25rem',
-          boxShadow: '0 2px 4px rgba(220, 38, 38, 0.05)'
+          boxShadow: 'var(--card-shadow, 0 2px 4px rgba(220, 38, 38, 0.05))'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8rem', color: '#dc2626', fontWeight: 700, textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '0.8rem', color: '#ef4444', fontWeight: 700, textTransform: 'uppercase' }}>
               Total Expenses (-)
             </span>
             <span style={{ fontSize: '1.2rem' }}>📉</span>
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#b91c1c', marginTop: '0.35rem' }}>
+          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#dc2626', marginTop: '0.35rem' }}>
             -₹{inr(totals.total_expenses)}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#dc2626', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#ef4444', marginTop: '0.2rem' }}>
             Store outflows (stored as negative values)
           </div>
         </div>
 
         {/* Net Balance */}
         <div style={{
-          background: '#0f172a',
-          border: '1.5px solid #334155',
+          background: 'var(--bg-card, #ffffff)',
+          border: '1.5px solid var(--border-card, #e2e8f0)',
           borderRadius: 12,
           padding: '1rem 1.25rem',
-          color: '#fff',
-          boxShadow: '0 4px 10px rgba(15, 23, 42, 0.25)'
+          color: 'var(--text-main, #0f172a)',
+          boxShadow: 'var(--card-shadow, 0 4px 10px rgba(15, 23, 42, 0.06))'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #94a3b8)', fontWeight: 700, textTransform: 'uppercase' }}>
               Net Cashflow Balance (=)
             </span>
             <span style={{ fontSize: '1.2rem' }}>💳</span>
@@ -398,39 +398,39 @@ export default function AmountTransaction() {
           <div style={{
             fontSize: '1.65rem',
             fontWeight: 800,
-            color: totals.net_balance >= 0 ? '#4ade80' : '#f87171',
+            color: totals.net_balance >= 0 ? 'var(--accent-emerald, #16a34a)' : '#dc2626',
             marginTop: '0.35rem'
           }}>
             ₹{inr(totals.net_balance)}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #94a3b8)', marginTop: '0.2rem' }}>
             Net = Total Receipts - Total Expenses
           </div>
         </div>
 
         {/* Cash vs Bank */}
         <div style={{
-          background: '#fff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--bg-card, #ffffff)',
+          border: '1px solid var(--border-card, #e2e8f0)',
           borderRadius: 12,
           padding: '1rem 1.25rem'
         }}>
-          <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.4rem' }}>
             Balances by Channel
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-            <span style={{ fontSize: '0.85rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #334155)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               💵 <strong>Cash in Hand:</strong>
             </span>
-            <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+            <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-heading, #0f172a)' }}>
               ₹{inr(totals.cash_balance)}
             </span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.85rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #334155)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               🏦 <strong>Bank / UPI / Online:</strong>
             </span>
-            <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#2563eb' }}>
+            <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--accent-sky, #2563eb)' }}>
               ₹{inr(totals.bank_balance)}
             </span>
           </div>
@@ -597,7 +597,7 @@ export default function AmountTransaction() {
       <TableContainer loading={loading} text="Loading transactions…" subtext="Fetching unified financial ledger">
         <table className="data-table" style={{ borderCollapse: 'collapse', width: '100%' }}>
           <thead>
-            <tr style={{ background: '#0f172a', color: '#fff' }}>
+            <tr style={{ background: 'var(--table-head-bg, #f1f5f9)', color: 'var(--text-heading, #0f172a)' }}>
               {isVisible('sno') && <th style={{ width: 45, textAlign: 'right' }}>#</th>}
               {isVisible('date_time') && (
                 <th style={{ cursor: 'pointer', minWidth: 105 }} onClick={() => handleSort('transaction_date')}>

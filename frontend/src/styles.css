@@ -21,10 +21,16 @@
   --table-border: #e2e8f0;
   --table-row-hover: #f8fafc;
   --table-stripe: #fafafa;
-  --nav-bg: #1e293b;
-  --nav-active: #334155;
-  --nav-text: #cbd5e1;
-  --nav-text-active: #ffffff;
+  --nav-bg: #ffffff;
+  --nav-active: #f1f5f9;
+  --nav-text: #334155;
+  --nav-text-active: #0f172a;
+  --nav-border: #e2e8f0;
+  --nav-profile-bg: #f8fafc;
+  --nav-profile-border: #e2e8f0;
+  --nav-profile-name: #0f172a;
+  --nav-profile-role: #64748b;
+  --nav-icon-btn: #e2e8f0;
   --accent-primary: #2563eb;
   --accent-primary-hover: #1d4ed8;
   --accent-sky: #0284c7;
@@ -66,6 +72,12 @@
   --nav-active: #1e293b;
   --nav-text: #cbd5e1;
   --nav-text-active: #38bdf8;
+  --nav-border: rgba(255, 255, 255, 0.08);
+  --nav-profile-bg: rgba(30, 41, 59, 0.7);
+  --nav-profile-border: rgba(255, 255, 255, 0.1);
+  --nav-profile-name: #f1f5f9;
+  --nav-profile-role: #94a3b8;
+  --nav-icon-btn: #1e293b;
   --accent-primary: #2563eb;
   --accent-primary-hover: #3b82f6;
   --accent-sky: #38bdf8;
@@ -115,10 +127,10 @@ input, select, textarea, button, optgroup {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  border-right: 1px solid var(--border-card);
-  transition: background-color 0.2s ease;
+  border-right: 1px solid var(--nav-border, var(--border-card));
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
-.app-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.75rem; color: #fff; }
+.app-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.75rem; color: var(--nav-text-active); }
 .nav-link {
   color: var(--nav-text);
   text-decoration: none;
@@ -2728,7 +2740,7 @@ input.num-input,
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border-card, #e2e8f0);
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
   display: flex;
   align-items: center;
@@ -2736,9 +2748,22 @@ input.num-input,
   padding: 0 1.25rem;
   z-index: 100;
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--text-muted, #64748b);
   user-select: none;
   box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+[data-theme="dark"] .erp-fixed-footer,
+.theme-dark .erp-fixed-footer {
+  background: rgba(11, 17, 32, 0.96) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.4) !important;
+  color: #94a3b8 !important;
+}
+
+.app-drawer-layout .erp-fixed-footer {
+  left: 0 !important;
 }
 
 .erp-fixed-footer a,

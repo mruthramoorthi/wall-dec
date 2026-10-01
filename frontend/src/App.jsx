@@ -10,7 +10,7 @@ import { useShortcut } from './hooks/useShortcut.js';
 import AppFooter from './components/AppFooter.jsx';
 import NetworkStatusNotifier from './components/NetworkStatusNotifier.jsx';
 import { getMyScreens } from './api/screen.js';
-import { getSettings } from './api/settings.js';
+import { getSettings, updateSettings } from './api/settings.js';
 import { logScreenVisit } from './api/launcher.js';
 import { applyFontFamily } from './utils/fontManager.js';
 import { applyTheme, getActiveTheme } from './utils/themeManager.js';
@@ -308,8 +308,13 @@ export default function App() {
             applyFontFamily(res.data.font_family);
           }
           if (res.data.theme_mode) {
-            applyTheme(res.data.theme_mode);
-            setTheme(res.data.theme_mode);
+            const localTheme = localStorage.getItem('app_theme');
+            const targetTheme = localTheme || res.data.theme_mode;
+            applyTheme(targetTheme);
+            setTheme(targetTheme);
+            if (localTheme && localTheme !== res.data.theme_mode) {
+              updateSettings({ theme_mode: localTheme }).catch(() => {});
+            }
           }
           if (res.data.launcher_mode) {
             setLauncherMode(res.data.launcher_mode);
@@ -319,6 +324,15 @@ export default function App() {
       })
       .catch((err) => console.warn('Could not sync app settings:', err.message));
   }, []);
+
+  const handleToggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
+    updateSettings({ theme_mode: next }).catch((err) => {
+      console.warn('Could not sync theme setting to backend:', err?.message);
+    });
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('auth_user');
@@ -425,11 +439,7 @@ export default function App() {
                   <TopAppHeader
                     currentUser={currentUser}
                     theme={theme}
-                    onToggleTheme={() => {
-                      const next = theme === 'dark' ? 'light' : 'dark';
-                      setTheme(next);
-                      applyTheme(next);
-                    }}
+                    onToggleTheme={handleToggleTheme}
                     onLogout={handleLogout}
                     onOpenSearch={() => setIsCmdOpen(true)}
                     allowedScreens={allowedScreens}
@@ -515,11 +525,11 @@ export default function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.65rem',
-                    background: '#f8fafc',
+                    background: 'var(--nav-profile-bg)',
                     padding: '0.6rem 0.75rem',
                     borderRadius: 8,
                     marginBottom: '0.5rem',
-                    border: '1px solid #e2e8f0'
+                    border: '1px solid var(--nav-profile-border)'
                   }}>
                     <Link
                       to="/profile"
@@ -560,25 +570,21 @@ export default function App() {
                         )}
                       </div>
                       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--nav-profile-name)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                           {currentUser.first_name} {currentUser.last_name}
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--nav-profile-role)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                           {currentUser.role_position || 'Admin'}
                         </div>
                       </div>
                     </Link>
                     <button
                       type="button"
-                      onClick={() => {
-                        const next = theme === 'dark' ? 'light' : 'dark';
-                        setTheme(next);
-                        applyTheme(next);
-                      }}
+                      onClick={handleToggleTheme}
                       title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
                       style={{
-                        background: '#334155',
-                        color: theme === 'dark' ? '#fbbf24' : '#94a3b8',
+                        background: 'var(--nav-icon-btn)',
+                        color: 'var(--nav-text)',
                         border: 'none',
                         borderRadius: 6,
                         padding: '0.4rem 0.5rem',
@@ -598,9 +604,9 @@ export default function App() {
                       onClick={handleLogout}
                       title="Log Out"
                       style={{
-                        background: '#fee2e2',
-                        color: '#dc2626',
-                        border: '1px solid #fecaca',
+                        background: 'rgba(220,38,38,0.12)',
+                        color: '#f87171',
+                        border: '1px solid rgba(220,38,38,0.25)',
                         borderRadius: 6,
                         padding: '0.4rem 0.5rem',
                         fontSize: '0.75rem',
@@ -649,9 +655,9 @@ export default function App() {
                         className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
                         style={({ isActive }) => ({
                           marginTop: '0.5rem',
-                          borderLeft: '3px solid #7c3aed',
-                          background: isActive ? '#ede9fe' : '#f5f3ff',
-                          color: isActive ? '#6d28d9' : '#5b21b6',
+                          borderLeft: '3px solid var(--accent-purple)',
+                          background: isActive ? 'rgba(124,58,237,0.18)' : 'rgba(124,58,237,0.08)',
+                          color: isActive ? 'var(--accent-purple)' : 'var(--nav-text)',
                           fontWeight: isActive ? 700 : 500
                         })}
                       >
@@ -660,7 +666,7 @@ export default function App() {
                       </NavLink>
 
                       {allowedScreens.length === 0 && !loadingScreens && (
-                        <div style={{ padding: '1rem', color: '#94a3b8', fontSize: '0.82rem', textAlign: 'center' }}>
+                        <div style={{ padding: '1rem', color: 'var(--text-light)', fontSize: '0.82rem', textAlign: 'center' }}>
                           No active screens assigned.
                         </div>
                       )}

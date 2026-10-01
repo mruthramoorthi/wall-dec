@@ -106,11 +106,11 @@ export default function AppFooter({ company: propCompany = null }) {
       ) : (
         <span style={{ fontSize: '0.95rem', lineHeight: 1 }}>⚡</span>
       )}
-      <span style={{ fontWeight: 800, color: '#1e293b', letterSpacing: '0.02em' }}>
+      <span style={{ fontWeight: 800, color: 'var(--text-heading, #1e293b)', letterSpacing: '0.02em' }}>
         {poweredBy}
       </span>
       {poweredByUrl && (
-        <span style={{ fontSize: '0.72rem', color: '#2563eb', opacity: 0.7 }}>↗</span>
+        <span style={{ fontSize: '0.72rem', color: 'var(--accent-primary, #2563eb)', opacity: 0.7 }}>↗</span>
       )}
     </div>
   );
@@ -142,18 +142,18 @@ export default function AppFooter({ company: propCompany = null }) {
       <footer className="erp-fixed-footer">
         {/* Left: Copyright & Version */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-          <span style={{ fontWeight: 600, color: '#334155' }}>
+          <span style={{ fontWeight: 600, color: 'var(--text-secondary, #334155)' }}>
             {copyright}
           </span>
           <span
             style={{
               fontSize: '0.72rem',
-              background: '#f1f5f9',
-              color: '#475569',
+              background: 'var(--bg-card-subtle, #f1f5f9)',
+              color: 'var(--text-secondary, #475569)',
               padding: '0.1rem 0.45rem',
               borderRadius: '999px',
               fontWeight: 700,
-              border: '1px solid #e2e8f0'
+              border: '1px solid var(--border-card, #e2e8f0)'
             }}
           >
             ERP {version}
@@ -166,7 +166,7 @@ export default function AppFooter({ company: propCompany = null }) {
               background: 'none',
               border: 'none',
               padding: 0,
-              color: '#2563eb',
+              color: 'var(--accent-primary, #2563eb)',
               cursor: 'pointer',
               fontSize: '0.75rem',
               textDecoration: 'underline'
@@ -185,7 +185,7 @@ export default function AppFooter({ company: propCompany = null }) {
               background: 'none',
               border: 'none',
               padding: '0.2rem 0.4rem',
-              color: '#475569',
+              color: 'var(--text-secondary, #475569)',
               cursor: 'pointer',
               fontWeight: 600,
               fontSize: '0.8rem',
@@ -195,13 +195,13 @@ export default function AppFooter({ company: propCompany = null }) {
               borderRadius: '4px',
               transition: 'color 0.15s'
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = '#2563eb'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = '#475569'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-primary, #2563eb)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-secondary, #475569)'; }}
           >
             <span>🔒</span>
             <span>Privacy Policy</span>
           </button>
-          <span style={{ color: '#cbd5e1' }}>•</span>
+          <span style={{ color: 'var(--border-input, #cbd5e1)' }}>•</span>
           <button
             type="button"
             onClick={() => openLegal('terms')}
@@ -209,7 +209,7 @@ export default function AppFooter({ company: propCompany = null }) {
               background: 'none',
               border: 'none',
               padding: '0.2rem 0.4rem',
-              color: '#475569',
+              color: 'var(--text-secondary, #475569)',
               cursor: 'pointer',
               fontWeight: 600,
               fontSize: '0.8rem',
@@ -219,8 +219,8 @@ export default function AppFooter({ company: propCompany = null }) {
               borderRadius: '4px',
               transition: 'color 0.15s'
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = '#2563eb'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = '#475569'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-primary, #2563eb)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-secondary, #475569)'; }}
           >
             <span>📜</span>
             <span>Terms of Service</span>
@@ -229,7 +229,7 @@ export default function AppFooter({ company: propCompany = null }) {
 
         {/* Right: Powered by Company badge with logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
-          <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Powered by</span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)' }}>Powered by</span>
           {poweredByLink}
         </div>
       </footer>

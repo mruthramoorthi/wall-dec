@@ -348,7 +348,7 @@ export default function CreditReceived() {
     <div className="page">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <h1 style={{ margin: 0 }}>💰 Credit Received Entry</h1>
-        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+        <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
           Record, edit, and settle customer credit / due bills with bill numbers and payment tracking.
         </span>
       </div>
@@ -405,11 +405,11 @@ export default function CreditReceived() {
                       <span style={{ fontSize: '0.78rem', background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd', padding: '0.1rem 0.45rem', borderRadius: 4, fontWeight: 700, fontFamily: 'monospace' }}>
                         {b.bill_number || `BILL-${String(b.bill_id || '').padStart(4, '0')}`}
                       </span>
-                      <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{b.customer_name}</strong>
-                      <span style={{ fontWeight: 400, color: '#64748b', fontSize: '0.82rem' }}>({b.mobile_number})</span>
+                      <strong style={{ fontSize: '0.95rem', color: 'var(--text-heading)' }}>{b.customer_name}</strong>
+                      <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.82rem' }}>({b.mobile_number})</span>
                     </div>
 
-                    <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem' }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
                       Bill Date: {new Date(b.bill_datetime).toLocaleDateString('en-IN')} • Promised: <strong style={{ color: isOverdue ? '#b91c1c' : '#334155' }}>{b.due_date ? new Date(b.due_date).toLocaleDateString('en-IN') : '—'}</strong>
                     </div>
                     {b.due_narration && (
@@ -427,12 +427,12 @@ export default function CreditReceived() {
                   </div>
 
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Due Balance</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Due Balance</div>
                     <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#dc2626' }}>
                       ₹{inr(b.due_amount)}
                     </div>
                     {isOverdue && (
-                      <span style={{ fontSize: '0.7rem', color: '#b91c1c', fontWeight: 700, background: '#fee2e2', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
+                      <span style={{ fontSize: '0.7rem', color: '#ef4444', fontWeight: 700, background: '#fee2e2', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
                         ⚠ {b.overdue_days}d overdue
                       </span>
                     )}
@@ -442,7 +442,7 @@ export default function CreditReceived() {
             })}
 
             {pendingBills.length === 0 && (
-              <div style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem 1rem', fontSize: '0.9rem' }}>
+              <div style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem 1rem', fontSize: '0.9rem' }}>
                 {loadingBills ? 'Loading pending bills…' : '🎉 No pending credit bills found.'}
               </div>
             )}
@@ -458,7 +458,7 @@ export default function CreditReceived() {
           {editingReceipt ? (
             /* Edit Receipt Form */
             <form onSubmit={handleSavePayment} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '0.75rem' }}>
+              <div style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid #bfdbfe', borderRadius: 8, padding: '0.75rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <span style={{ fontSize: '0.78rem', background: '#dbeafe', color: '#1e40af', border: '1px solid #93c5fd', padding: '0.1rem 0.45rem', borderRadius: 4, fontWeight: 700, fontFamily: 'monospace' }}>
@@ -479,7 +479,7 @@ export default function CreditReceived() {
 
               {/* Amount to Edit */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.25rem' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.25rem' }}>
                   Receipt Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <NumericInput
@@ -494,7 +494,7 @@ export default function CreditReceived() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                       Payment Mode
                     </label>
                     {currentModeObj.is_cash ? (
@@ -550,7 +550,7 @@ export default function CreditReceived() {
 
                 {(currentModeObj.is_bank_linked || banksList.length > 0) && (
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
                       Bank Account {currentModeObj.is_bank_linked ? <span style={{ color: '#ef4444' }}>*</span> : '(Optional)'}
                     </label>
                     <SearchableSelect
@@ -626,21 +626,21 @@ export default function CreditReceived() {
               <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '0.75rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <span style={{ fontSize: '0.8rem', background: '#dcfce7', color: '#166534', border: '1px solid #86efac', padding: '0.1rem 0.45rem', borderRadius: 4, fontWeight: 800, fontFamily: 'monospace' }}>
+                    <span style={{ fontSize: '0.8rem', background: 'rgba(34,197,94,0.15)', color: 'var(--accent-emerald)', border: '1px solid #86efac', padding: '0.1rem 0.45rem', borderRadius: 4, fontWeight: 800, fontFamily: 'monospace' }}>
                       {selectedBill.bill_number || `BILL-${String(selectedBill.bill_id || '').padStart(4, '0')}`}
                     </span>
                     <span style={{ fontWeight: 700, color: '#166534', fontSize: '0.92rem' }}>
                       {selectedBill.customer_name}
                     </span>
                   </div>
-                  <button type="button" onClick={clearSelection} style={{ background: '#cbd5e1', color: '#334155', fontSize: '0.75rem', padding: '0.2rem 0.5rem', border: 'none' }}>
+                  <button type="button" onClick={clearSelection} style={{ background: '#cbd5e1', color: 'var(--text-heading)', fontSize: '0.75rem', padding: '0.2rem 0.5rem', border: 'none' }}>
                     Change
                   </button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem', fontSize: '0.8rem', color: '#15803d' }}>
                   <div>Total Bill: <strong>₹{inr(selectedBill.grand_total)}</strong></div>
                   <div>Already Paid: <strong>₹{inr(selectedBill.total_paid_so_far)}</strong></div>
-                  <div style={{ gridColumn: 'span 2', fontSize: '0.92rem', color: '#b91c1c', fontWeight: 700, borderTop: '1px dashed #86efac', paddingTop: '0.3rem', marginTop: '0.2rem' }}>
+                  <div style={{ gridColumn: 'span 2', fontSize: '0.92rem', color: '#ef4444', fontWeight: 700, borderTop: '1px dashed #86efac', paddingTop: '0.3rem', marginTop: '0.2rem' }}>
                     Current Due Balance: ₹{inr(selectedBill.due_amount)}
                   </div>
                 </div>
@@ -648,7 +648,7 @@ export default function CreditReceived() {
 
               {/* Customer Available Advance Prompt */}
               {customerAdvances.length > 0 && paymentMode !== 'advance' && (
-                <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '0.65rem 0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid #bfdbfe', borderRadius: 8, padding: '0.65rem 0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                   <div>
                     <div style={{ fontWeight: 700, color: '#1e40af', fontSize: '0.84rem' }}>
                       💡 Customer has available Advance balance!
@@ -671,7 +671,7 @@ export default function CreditReceived() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                       Payment Mode <span style={{ color: '#ef4444' }}>*</span>
                     </label>
                     {currentModeObj.is_cash && paymentMode !== 'advance' ? (
@@ -739,7 +739,7 @@ export default function CreditReceived() {
 
                   {(currentModeObj.is_bank_linked || banksList.length > 0) && (
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
                         Bank Account {currentModeObj.is_bank_linked ? <span style={{ color: '#ef4444' }}>*</span> : '(Optional)'}
                       </label>
                       <select
@@ -767,12 +767,12 @@ export default function CreditReceived() {
 
               {/* ── ADVANCE / PRE-BOOKING ADJUSTMENT SECTION ── */}
               {paymentMode === 'advance' && (
-                <div style={{ background: '#f8fafc', border: '1.5px solid #3b82f6', borderRadius: 10, padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ background: 'var(--bg-card-subtle)', border: '1.5px solid #3b82f6', borderRadius: 10, padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
                     <span style={{ fontWeight: 800, color: '#1e40af', fontSize: '0.9rem' }}>
                       📋 Select Advance / Pre-booking Record
                     </span>
-                    <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                       {customerAdvances.length} record{customerAdvances.length !== 1 ? 's' : ''} available
                     </span>
                   </div>
@@ -805,20 +805,20 @@ export default function CreditReceived() {
 
                       {/* Selected Advance Info & Pre-booked Items Preview */}
                       {selectedAdvance && (
-                        <div style={{ marginTop: '0.5rem', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '0.65rem', fontSize: '0.8rem' }}>
+                        <div style={{ marginTop: '0.5rem', background: 'var(--bg-card)', border: '1px solid #e2e8f0', borderRadius: 8, padding: '0.65rem', fontSize: '0.8rem' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                            <span style={{ color: '#475569' }}>Available Advance Balance:</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>Available Advance Balance:</span>
                             <strong style={{ color: '#16a34a', fontSize: '0.95rem' }}>₹{inr(selectedAdvance.amount)}</strong>
                           </div>
 
                           {selectedAdvance.is_prebook && selectedAdvance.items?.length > 0 && (
                             <div style={{ marginTop: '0.4rem', borderTop: '1px dashed #cbd5e1', paddingTop: '0.4rem' }}>
-                              <div style={{ fontWeight: 700, color: '#334155', marginBottom: '0.2rem' }}>
+                              <div style={{ fontWeight: 700, color: 'var(--text-heading)', marginBottom: '0.2rem' }}>
                                 Reserved Pre-booking Items ({selectedAdvance.total_pieces} pcs):
                               </div>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                                 {selectedAdvance.items.map((it, i) => (
-                                  <span key={i} style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600 }}>
+                                  <span key={i} style={{ background: 'var(--bg-card-subtle)', border: '1px solid #cbd5e1', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600 }}>
                                     Design #{it.design_number}: {it.pieces} pcs
                                   </span>
                                 ))}
@@ -857,7 +857,7 @@ export default function CreditReceived() {
                                 onChange={(e) => setPrebookAction(e.target.value)}
                                 style={{ accentColor: '#dc2626' }}
                               />
-                              <span style={{ color: '#b91c1c' }}>
+                              <span style={{ color: '#ef4444' }}>
                                 <strong>Release Items back to Stock</strong> (Cancel pre-booking reservation and return items to available inventory)
                               </span>
                             </label>
@@ -872,7 +872,7 @@ export default function CreditReceived() {
               {/* Amount to Receive / Adjust */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-heading)' }}>
                     {paymentMode === 'advance' ? 'Amount to Adjust from Advance (₹)' : 'Received Amount (₹)'} <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   {paymentMode === 'advance' && selectedAdvance && (
@@ -891,16 +891,16 @@ export default function CreditReceived() {
 
               {/* Dynamic summary of remaining balances */}
               {amount && Number(amount) > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: paymentMode === 'advance' && selectedAdvance ? '1fr 1fr' : '1fr', gap: '0.5rem', background: '#f8fafc', padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '0.8rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: paymentMode === 'advance' && selectedAdvance ? '1fr 1fr' : '1fr', gap: '0.5rem', background: 'var(--bg-card-subtle)', padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '0.8rem' }}>
                   <div>
-                    <span style={{ color: '#64748b' }}>Remaining Bill Due: </span>
+                    <span style={{ color: 'var(--text-muted)' }}>Remaining Bill Due: </span>
                     <strong style={{ color: Number(selectedBill.due_amount) - Number(amount) <= 0 ? '#16a34a' : '#dc2626' }}>
                       ₹{inr(Math.max(0, Number(selectedBill.due_amount) - Number(amount)))}
                     </strong>
                   </div>
                   {paymentMode === 'advance' && selectedAdvance && (
                     <div>
-                      <span style={{ color: '#64748b' }}>Remaining Advance: </span>
+                      <span style={{ color: 'var(--text-muted)' }}>Remaining Advance: </span>
                       <strong style={{ color: '#1e40af' }}>
                         ₹{inr(Math.max(0, Number(selectedAdvance.amount) - Number(amount)))}
                       </strong>
@@ -941,9 +941,9 @@ export default function CreditReceived() {
               </button>
             </form>
           ) : (
-            <div style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem 1.5rem', background: '#f8fafc', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
+            <div style={{ textAlign: 'center', color: 'var(--text-light)', padding: '3rem 1.5rem', background: 'var(--bg-card-subtle)', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
               <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>👈</div>
-              <div style={{ fontWeight: 600, color: '#475569' }}>Please select a credit bill on the left to record payment.</div>
+              <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Please select a credit bill on the left to record payment.</div>
             </div>
           )}
         </div>
@@ -964,7 +964,7 @@ export default function CreditReceived() {
           }}
           style={{ minWidth: 280, fontSize: '0.88rem' }}
         />
-        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
           {receiptTotal} receipt{receiptTotal !== 1 ? 's' : ''} recorded
         </span>
         <label className="records-per-page">
@@ -1005,10 +1005,10 @@ export default function CreditReceived() {
           <tbody>
             {receipts.map((r, idx) => (
               <tr key={r.receipt_uid}>
-                {isReceiptColVisible('sno') && <td className="num-cell" style={{ textAlign: 'right', color: '#94a3b8' }}>{(receiptPage - 1) * receiptPageSize + idx + 1}</td>}
+                {isReceiptColVisible('sno') && <td className="num-cell" style={{ textAlign: 'right', color: 'var(--text-light)' }}>{(receiptPage - 1) * receiptPageSize + idx + 1}</td>}
                 {isReceiptColVisible('bill_number') && (
                   <td>
-                    <span style={{ fontWeight: 700, color: '#0369a1', background: '#f0f9ff', border: '1px solid #bae6fd', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                    <span style={{ fontWeight: 700, color: '#0369a1', background: 'var(--bg-card-hover)', border: '1px solid #bae6fd', padding: '0.15rem 0.45rem', borderRadius: 4, fontSize: '0.78rem', fontFamily: 'monospace' }}>
                       {r.bill_number || (r.bill_id ? `BILL-${String(r.bill_id).padStart(4, '0')}` : '—')}
                     </span>
                   </td>
@@ -1029,17 +1029,17 @@ export default function CreditReceived() {
                           ⚡ ADVANCE {r.prebook_code ? `(${r.prebook_code})` : ''}
                         </span>
                       ) : (
-                        <span style={{ textTransform: 'uppercase', fontSize: '0.75rem', background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '0.15rem 0.45rem', borderRadius: 4, fontWeight: 700, color: '#334155' }}>
+                        <span style={{ textTransform: 'uppercase', fontSize: '0.75rem', background: 'var(--bg-card-subtle)', border: '1px solid #cbd5e1', padding: '0.15rem 0.45rem', borderRadius: 4, fontWeight: 700, color: 'var(--text-heading)' }}>
                           {r.payment_mode}
                         </span>
                       )}
                       {r.bank_name && (
-                        <span style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                           🏦 {r.bank_name} {r.bank_code ? `(${r.bank_code})` : ''}
                         </span>
                       )}
                       {r.ref_number && (
-                        <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                           Ref: {r.ref_number}
                         </span>
                       )}
@@ -1051,7 +1051,7 @@ export default function CreditReceived() {
                     </div>
                   </td>
                 )}
-                {isReceiptColVisible('narration') && <td style={{ color: '#475569', fontSize: '0.84rem' }}>{r.narration || '—'}</td>}
+                {isReceiptColVisible('narration') && <td style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>{r.narration || '—'}</td>}
                 {isReceiptColVisible('current_due') && (
                   <td className="num-cell" style={{ fontWeight: 600, color: Number(r.current_due_amount || 0) > 0 ? '#b91c1c' : '#15803d' }}>
                     ₹{inr(r.current_due_amount || 0)}
@@ -1079,7 +1079,7 @@ export default function CreditReceived() {
                         title="Print 58mm Thermal PDF (Opens in new tab)"
                         disabled={loadingReceipts}
                         onClick={() => openReceiptPdf(r.receipt_uid, 'credit')}
-                        style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
+                        style={{ background: 'var(--bg-card-hover)', color: '#0284c7', border: '1px solid #bae6fd', padding: '0.25rem 0.4rem', borderRadius: 4, fontSize: '0.85rem', cursor: 'pointer' }}
                       >
                         🖨️
                       </button>
@@ -1109,7 +1109,7 @@ export default function CreditReceived() {
                     {!checkActionAllowed('print', r.entry_datetime || r.receipt_date) &&
                      !checkActionAllowed('edit', r.entry_datetime || r.receipt_date) &&
                      !checkActionAllowed('delete', r.entry_datetime || r.receipt_date) && (
-                      <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                      <span style={{ color: 'var(--text-light)', fontSize: '0.8rem' }}>—</span>
                     )}
                   </td>
                 )}
@@ -1118,7 +1118,7 @@ export default function CreditReceived() {
 
             {receipts.length === 0 && (
               <tr>
-                <td colSpan={11} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>
+                <td colSpan={11} style={{ textAlign: 'center', color: 'var(--text-light)', padding: '2rem' }}>
                   {loadingReceipts ? 'Loading credit receipts…' : 'No credit receipts recorded yet.'}
                 </td>
               </tr>
@@ -1151,10 +1151,10 @@ export default function CreditReceived() {
           zIndex: 9999,
           padding: '1rem'
         }}>
-          <div style={{ background: '#fff', borderRadius: 14, padding: '1.75rem', maxWidth: '440px', width: '92vw', boxShadow: '0 25px 50px rgba(0,0,0,0.3)', textAlign: 'center' }}>
+          <div style={{ background: 'var(--bg-card)', borderRadius: 14, padding: '1.75rem', maxWidth: '440px', width: '92vw', boxShadow: '0 25px 50px rgba(0,0,0,0.3)', textAlign: 'center' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '0.35rem' }}>🗑️</div>
-            <h3 style={{ margin: '0 0 0.5rem 0', color: '#0f172a' }}>Delete Credit Receipt?</h3>
-            <p style={{ fontSize: '0.9rem', color: '#475569', margin: '0 0 0.85rem 0', lineHeight: 1.5 }}>
+            <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-heading)' }}>Delete Credit Receipt?</h3>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0 0 0.85rem 0', lineHeight: 1.5 }}>
               Are you sure you want to delete this credit receipt of <strong style={{ color: '#15803d' }}>₹{inr(deletingReceipt.amount)}</strong> for <strong>{deletingReceipt.customer_name}</strong> (Bill: <strong>{deletingReceipt.bill_number || '—'}</strong>)?
             </p>
 
@@ -1166,7 +1166,7 @@ export default function CreditReceived() {
               <button
                 type="button"
                 onClick={() => setDeletingReceipt(null)}
-                style={{ flex: 1, padding: '0.65rem', background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', borderRadius: 7, fontWeight: 600 }}
+                style={{ flex: 1, padding: '0.65rem', background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)', border: '1px solid #cbd5e1', borderRadius: 7, fontWeight: 600 }}
               >
                 Cancel
               </button>
