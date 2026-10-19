@@ -24,7 +24,12 @@ import {
   reopenBug,
   getBugLogs,
   getSolutionKnowledge,
-  updateRolePermission
+  updateRolePermission,
+  getSystemOverview,
+  updateSystemOverviewPurpose,
+  approveSystemOverviewPurpose,
+  rejectSystemOverviewPurpose,
+  getSystemOverviewLogs
 } from '../../api/brain.js';
 import './SoftwareBrain.css';
 
@@ -69,6 +74,12 @@ export default function SoftwareBrainMaster() {
   const [savingTestId, setSavingTestId] = useState(null);
   const [actionTestId, setActionTestId] = useState(null);
 
+  // System Overall Product Overview State
+  const [systemOverview, setSystemOverview] = useState(null);
+  const [editedSystemDescription, setEditedSystemDescription] = useState(null);
+  const [savingSystemOverview, setSavingSystemOverview] = useState(false);
+  const [actionSystemOverview, setActionSystemOverview] = useState(false);
+
   // Authority Actor Name
   const [actorName, setActorName] = useState('Super Admin / Lead');
   const [toast, setToast] = useState(null);
@@ -90,11 +101,12 @@ export default function SoftwareBrainMaster() {
     async function loadInitial() {
       try {
         setLoading(true);
-        const [sumRes, pagesRes, mapRes, solRes] = await Promise.all([
+        const [sumRes, pagesRes, mapRes, solRes, sysRes] = await Promise.all([
           getBrainSummary(),
           getBrainPages(),
           getBrainRelationships(),
-          getSolutionKnowledge()
+          getSolutionKnowledge(),
+          getSystemOverview()
         ]);
         if (sumRes?.ok) setSummary(sumRes.data);
         if (pagesRes?.ok) {
@@ -105,6 +117,7 @@ export default function SoftwareBrainMaster() {
         }
         if (mapRes?.ok) setGlobalRelationships(mapRes.data);
         if (solRes?.ok) setSolutionsList(solRes.data || []);
+        if (sysRes?.ok) setSystemOverview(sysRes.data);
       } catch (err) {
         console.error('Failed to load initial brain data', err);
       } finally {
@@ -239,6 +252,122 @@ export default function SoftwareBrainMaster() {
     if (!text) return [];
     const matches = text.match(/BR-[A-Z0-9]+-\d+/g);
     return matches ? Array.from(new Set(matches)) : [];
+  };
+
+  // ================= SYSTEM OVERVIEW HANDLERS =================
+
+  const handleSaveSystemOverview = async () => {
+    if (!systemOverview) return;
+    const current = editedSystemDescription !== null
+      ? editedSystemDescription
+      : (systemOverview.user_description || '');
+
+    if (!current?.trim()) {
+      showToast('error', 'Overall product user opinion/description cannot be empty.');
+      return;
+    }
+    try {
+      setSavingSystemOverview(true);
+      const res = await updateSystemOverviewPurpose({
+        user_description: current.trim(),
+        updated_by: actorName || 'Developer / Business User'
+      });
+      if (res?.ok) {
+        showToast('success', 'Overall product description saved. Submitted for approval.');
+        const refresh = await getSystemOverview();
+        if (refresh?.ok) {
+          setSystemOverview(refresh.data);
+          setEditedSystemDescription(null);
+        }
+      } else {
+        showToast('error', res?.error || 'Failed to update overall product description.');
+      }
+    } catch (err) {
+      showToast('error', err.message || 'Error updating product description.');
+    } finally {
+      setSavingSystemOverview(false);
+    }
+  };
+
+  const handleApproveSystemOverview = async () => {
+    if (!systemOverview) return;
+    const current = editedSystemDescription !== null
+      ? editedSystemDescription
+      : (systemOverview.user_description || '');
+
+    if (!current?.trim()) {
+      showToast('error', 'Cannot approve an empty product description. Please enter and save your description first.');
+      return;
+    }
+
+    try {
+      setActionSystemOverview(true);
+      if (editedSystemDescription !== null && editedSystemDescription.trim() !== (systemOverview.user_description || '').trim()) {
+        await updateSystemOverviewPurpose({
+          user_description: current.trim(),
+          updated_by: actorName || 'Developer / Business User'
+        });
+      }
+
+      const res = await approveSystemOverviewPurpose({
+        approved_by: actorName || 'Super Admin / Lead',
+        notes: 'Overall product business scope verified and approved'
+      });
+      if (res?.ok) {
+        showToast('success', '✅ Approved: Overall product description is locked in read-only manner.');
+        const refresh = await getSystemOverview();
+        if (refresh?.ok) {
+          setSystemOverview(refresh.data);
+          setEditedSystemDescription(null);
+        }
+      } else {
+        showToast('error', res?.error || 'Approval failed.');
+      }
+    } catch (err) {
+      showToast('error', err.message || 'Error approving product description.');
+    } finally {
+      setActionSystemOverview(false);
+    }
+  };
+
+  const handleRejectSystemOverview = async () => {
+    if (!systemOverview) return;
+    try {
+      setActionSystemOverview(true);
+      const res = await rejectSystemOverviewPurpose({
+        rejected_by: actorName || 'Super Admin / Lead',
+        notes: 'Overall product description rejected for revision'
+      });
+      if (res?.ok) {
+        showToast('success', '🔓 Unlocked: Overall product description unlocked for revision.');
+        const refresh = await getSystemOverview();
+        if (refresh?.ok) {
+          setSystemOverview(refresh.data);
+        }
+      } else {
+        showToast('error', res?.error || 'Rejection failed.');
+      }
+    } catch (err) {
+      showToast('error', err.message || 'Error unlocking product description.');
+    } finally {
+      setActionSystemOverview(false);
+    }
+  };
+
+  const handleOpenSystemOverviewLogsModal = async () => {
+    if (!systemOverview) return;
+    setLogModalTarget({ type: 'SYSTEM', item: systemOverview });
+    setLoadingLogs(true);
+    try {
+      const res = await getSystemOverviewLogs();
+      if (res?.ok) {
+        setLogData(res.data.logs || []);
+      }
+    } catch (err) {
+      console.error('Failed to load system overview logs', err);
+    } finally {
+      setLoadingLogs(false);
+    }
   };
 
   // ================= PAGE PURPOSE HANDLERS =================
@@ -706,6 +835,23 @@ export default function SoftwareBrainMaster() {
     }
   };
 
+  const handlePageTypeFilterChange = (type) => {
+    setPageTypeFilter(type);
+    const newFiltered = pages.filter(p => type === 'ALL' || p.page_type === type);
+    if (newFiltered.length > 0 && !newFiltered.some(p => p.page_code === selectedPageCode)) {
+      setSelectedPageCode(newFiltered[0].page_code);
+    }
+  };
+
+  const categoryCounts = {
+    ALL: pages.length,
+    MASTER: pages.filter(p => p.page_type === 'MASTER').length,
+    TRANSACTION: pages.filter(p => p.page_type === 'TRANSACTION').length,
+    REPORT: pages.filter(p => p.page_type === 'REPORT').length,
+    SYSTEM: pages.filter(p => p.page_type === 'SYSTEM').length,
+    PUBLIC: pages.filter(p => p.page_type === 'PUBLIC').length,
+  };
+
   const filteredPages = pages.filter(p => {
     if (pageTypeFilter === 'ALL') return true;
     return p.page_type === pageTypeFilter;
@@ -822,6 +968,174 @@ export default function SoftwareBrainMaster() {
           )}
         </div>
 
+        {/* OVERALL PRODUCT ARCHITECTURE & SYSTEM PURPOSE DUAL CARD */}
+        {systemOverview && (
+          <div className="brain-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', border: '1px solid #bfdbfe' }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '1rem',
+              borderBottom: '1px solid var(--border-card, #e2e8f0)',
+              paddingBottom: '0.75rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <span style={{
+                  backgroundColor: '#3b82f6',
+                  color: '#ffffff',
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: '6px',
+                  letterSpacing: '0.05em',
+                  textTransform: 'uppercase'
+                }}>
+                  Overall System Brain
+                </span>
+                <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                  {systemOverview.product_name || 'Wall-Dec ERP System'} — Enterprise Scope & Purpose
+                </h2>
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)' }}>
+                High-level operational overview & human-governed product ground truth
+              </div>
+            </div>
+
+            {/* Description Panels Grid: AI-Generated vs User-Defined */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1rem' }}>
+              {/* 1. AI-Inferred Technical Product Scope */}
+              <div className="brain-ai-box">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <span style={{ fontSize: '1.1rem' }}>🤖</span>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      AI Inferred Product Architecture (System POV)
+                    </span>
+                  </div>
+                  <span style={{
+                    fontSize: '0.68rem',
+                    padding: '0.15rem 0.5rem',
+                    borderRadius: '4px',
+                    backgroundColor: '#ede9fe',
+                    color: '#4f46e5',
+                    border: '1px solid #ddd6fe',
+                    fontWeight: 700
+                  }}>
+                    AI Generated • Read-Only
+                  </span>
+                </div>
+                <div className="brain-ai-inner" style={{ fontSize: '0.86rem', lineHeight: '1.55' }}>
+                  {systemOverview.ai_description}
+                </div>
+              </div>
+
+              {/* 2. User / Business Product Scope & Opinion */}
+              <div className={`brain-user-box ${systemOverview.approval_status === 'APPROVED' ? 'approved' : systemOverview.approval_status === 'REJECTED' ? 'rejected' : ''}`}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <span style={{ fontSize: '1.1rem' }}>👤</span>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      User / Business Product Opinion & Scope
+                    </span>
+                    <span className={systemOverview.approval_status === 'APPROVED' ? 'badge-approved-light' : systemOverview.approval_status === 'REJECTED' ? 'badge-rejected-light' : 'badge-pending-light'}>
+                      {systemOverview.approval_status === 'APPROVED' ? '✓ APPROVED (LOCKED)' : systemOverview.approval_status === 'REJECTED' ? '✕ REJECTED (UNLOCKED)' : '⏳ PENDING APPROVAL'}
+                    </span>
+                  </div>
+
+                  {/* Action Buttons: Strict Symbol-Alone Rule */}
+                  <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                    {systemOverview.approval_status === 'APPROVED' ? (
+                      <button
+                        onClick={handleRejectSystemOverview}
+                        disabled={actionSystemOverview}
+                        title="Unlock / Reject Product Description (Allows editing & revision)"
+                        className="btn-sym btn-sym-unlock"
+                      >
+                        🔓
+                      </button>
+                    ) : (
+                      <>
+                        {/* Save Button (Symbol Alone) */}
+                        <button
+                          onClick={handleSaveSystemOverview}
+                          disabled={savingSystemOverview}
+                          title="Save Product Description (Submits for approval)"
+                          className="btn-sym btn-sym-save"
+                        >
+                          {savingSystemOverview ? '⏳' : '💾'}
+                        </button>
+
+                        {/* Approve Button (Symbol Alone) */}
+                        <button
+                          onClick={handleApproveSystemOverview}
+                          disabled={actionSystemOverview}
+                          title="Approve Product Description (Locks in read-only manner)"
+                          className="btn-sym btn-sym-approve"
+                        >
+                          ✓
+                        </button>
+
+                        {/* Reject Button (Symbol Alone) */}
+                        <button
+                          onClick={handleRejectSystemOverview}
+                          disabled={actionSystemOverview}
+                          title="Reject Product Description"
+                          className="btn-sym btn-sym-reject"
+                        >
+                          ✕
+                        </button>
+                      </>
+                    )}
+
+                    {/* History Logs Button (Symbol Alone with Count) */}
+                    <button
+                      onClick={handleOpenSystemOverviewLogsModal}
+                      title={`View Product Description History Logs (${systemOverview.log_count || 1} records)`}
+                      className="btn-sym btn-sym-logs"
+                    >
+                      <span>📜</span>
+                      <span style={{
+                        fontSize: '0.7rem',
+                        backgroundColor: '#2563eb',
+                        color: '#ffffff',
+                        padding: '0.1rem 0.35rem',
+                        borderRadius: '10px',
+                        fontWeight: 800
+                      }}>
+                        {systemOverview.log_count || 1}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* User Description Editor or Read-only Container */}
+                {systemOverview.approval_status === 'APPROVED' ? (
+                  <div className="brain-user-inner-approved">
+                    <div style={{ fontSize: '0.86rem', lineHeight: '1.55' }}>
+                      {systemOverview.user_description || '(No user product description defined)'}
+                    </div>
+                    {systemOverview.approved_by && (
+                      <div style={{ fontSize: '0.74rem', color: '#166534', marginTop: '0.4rem', borderTop: '1px solid #bbf7d0', paddingTop: '0.35rem' }}>
+                        Approved by: <strong>{systemOverview.approved_by}</strong> on {new Date(systemOverview.approved_at || Date.now()).toLocaleDateString()}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <textarea
+                    rows={3}
+                    value={editedSystemDescription !== null ? editedSystemDescription : (systemOverview.user_description || '')}
+                    onChange={(e) => setEditedSystemDescription(e.target.value)}
+                    placeholder="Define your business opinion or product scope (e.g., ERP specifically engineered for wall decorate products selling, inventory stock, customer management & accounts)..."
+                    className="brain-textarea"
+                    style={{ fontSize: '0.86rem', lineHeight: '1.5' }}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ACTOR IDENTITY & TYPE FILTER BAR */}
         <div className="brain-toolbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -837,10 +1151,10 @@ export default function SoftwareBrainMaster() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>Filter Category:</span>
-            {['ALL', 'MASTER', 'TRANSACTION', 'REPORT'].map(type => (
+            {['ALL', 'MASTER', 'TRANSACTION', 'REPORT', 'SYSTEM', 'PUBLIC'].map(type => (
               <button
                 key={type}
-                onClick={() => setPageTypeFilter(type)}
+                onClick={() => handlePageTypeFilterChange(type)}
                 style={{
                   padding: '0.35rem 0.75rem',
                   borderRadius: '6px',
@@ -853,7 +1167,7 @@ export default function SoftwareBrainMaster() {
                   transition: 'all 0.15s ease'
                 }}
               >
-                {type}
+                {type} <span style={{ opacity: 0.85, fontSize: '0.7rem', marginLeft: '0.2rem' }}>({categoryCounts[type] || 0})</span>
               </button>
             ))}
           </div>
@@ -3792,12 +4106,12 @@ export default function SoftwareBrainMaster() {
               <div className="brain-modal-header">
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#2563eb', fontWeight: 700, textTransform: 'uppercase' }}>
-                    {logModalTarget.type === 'PAGE' ? 'PAGE BUSINESS PURPOSE AUDIT LOG' : logModalTarget.type === 'FIELD' ? 'FIELD REASONING AUDIT LOG' : logModalTarget.type === 'FLOW' ? 'FLOW SPECIFICATION AUDIT LOG' : logModalTarget.type === 'TEST' ? 'FLOW TEST CASE AUDIT LOG' : 'BUG DEFECT LIFECYCLE AUDIT LOG'}
+                    {logModalTarget.type === 'SYSTEM' ? 'OVERALL PRODUCT DESCRIPTION AUDIT LOG' : logModalTarget.type === 'PAGE' ? 'PAGE BUSINESS PURPOSE AUDIT LOG' : logModalTarget.type === 'FIELD' ? 'FIELD REASONING AUDIT LOG' : logModalTarget.type === 'FLOW' ? 'FLOW SPECIFICATION AUDIT LOG' : logModalTarget.type === 'TEST' ? 'FLOW TEST CASE AUDIT LOG' : 'BUG DEFECT LIFECYCLE AUDIT LOG'}
                   </div>
                   <h3 style={{ margin: '0.2rem 0 0 0', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
-                    {logModalTarget.type === 'PAGE' ? logModalTarget.item.page_name : logModalTarget.type === 'FIELD' ? logModalTarget.item.field_name : logModalTarget.item.flow_name ? logModalTarget.item.flow_name : logModalTarget.item.title || logModalTarget.item.test_title}{' '}
+                    {logModalTarget.type === 'SYSTEM' ? (logModalTarget.item.product_name || 'Wall-Dec ERP System') : logModalTarget.type === 'PAGE' ? logModalTarget.item.page_name : logModalTarget.type === 'FIELD' ? logModalTarget.item.field_name : logModalTarget.item.flow_name ? logModalTarget.item.flow_name : logModalTarget.item.title || logModalTarget.item.test_title}{' '}
                     <span style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.9rem', fontWeight: 400 }}>
-                      ({logModalTarget.type === 'PAGE' ? logModalTarget.item.page_code : logModalTarget.type === 'FIELD' ? logModalTarget.item.field_id : logModalTarget.type === 'FLOW' ? logModalTarget.item.flow_id : logModalTarget.type === 'TEST' ? logModalTarget.item.test_id : logModalTarget.item.bug_id})
+                      ({logModalTarget.type === 'SYSTEM' ? 'SYSTEM-OVERVIEW' : logModalTarget.type === 'PAGE' ? logModalTarget.item.page_code : logModalTarget.type === 'FIELD' ? logModalTarget.item.field_id : logModalTarget.type === 'FLOW' ? logModalTarget.item.flow_id : logModalTarget.type === 'TEST' ? logModalTarget.item.test_id : logModalTarget.item.bug_id})
                     </span>
                   </h3>
                   {logModalTarget.type === 'BUG' && (
@@ -3903,7 +4217,7 @@ export default function SoftwareBrainMaster() {
                                 {currentText ? (
                                   <div style={{ backgroundColor: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-card, #e2e8f0)', padding: '0.6rem 0.75rem', borderRadius: '6px', lineHeight: '1.4' }}>
                                     <div style={{ fontSize: '0.7rem', color: 'var(--text-muted, #64748b)', fontWeight: 700, marginBottom: '0.2rem' }}>
-                                      {logModalTarget.type === 'PAGE' ? 'LOGGED PAGE BUSINESS PURPOSE:' : logModalTarget.type === 'FIELD' ? 'LOGGED BUSINESS REASON:' : logModalTarget.type === 'FLOW' ? 'LOGGED FLOW SPECIFICATION DESCRIPTION:' : 'LOGGED EXPECTED RESULT:'}
+                                      {logModalTarget.type === 'SYSTEM' ? 'LOGGED PRODUCT DESCRIPTION / OPINION:' : logModalTarget.type === 'PAGE' ? 'LOGGED PAGE BUSINESS PURPOSE:' : logModalTarget.type === 'FIELD' ? 'LOGGED BUSINESS REASON:' : logModalTarget.type === 'FLOW' ? 'LOGGED FLOW SPECIFICATION DESCRIPTION:' : 'LOGGED EXPECTED RESULT:'}
                                     </div>
                                     {currentText}
                                   </div>

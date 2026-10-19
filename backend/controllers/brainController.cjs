@@ -1159,4 +1159,200 @@ exports.getPageLogs = async (req, res, next) => {
   }
 };
 
+// ==========================================
+// SYSTEM OVERALL PRODUCT DESCRIPTION & HUMAN OPINION
+// ==========================================
+exports.getSystemOverview = async (req, res, next) => {
+  try {
+    const [[overview]] = await brainPool.query(`
+      SELECT so.*, COUNT(sol.log_id) as log_count
+      FROM system_overview so
+      LEFT JOIN system_overview_logs sol ON so.id = sol.overview_id
+      WHERE so.id = 1
+      GROUP BY so.id
+    `);
+
+    if (!overview) {
+      return res.json({
+        ok: true,
+        data: {
+          id: 1,
+          product_name: 'Wall-Dec ERP',
+          ai_description: 'Wall-Dec is an enterprise ERP system purpose-built for the decorative wall surfaces industry. It centralizes and automates the complete operational lifecycle for selling wall decor materials (such as PVC wall panels, charcoal louvers, acrylic sheets, and decorative textures)—integrating showroom counter sales, real-time warehouse inventory and stock inwards, dealer and contractor customer management, automated WhatsApp order alerts, and double-entry financial accounting into a unified, secure platform.',
+          user_description: null,
+          approval_status: 'PENDING_APPROVAL',
+          log_count: 0
+        }
+      });
+    }
+
+    res.json({ ok: true, data: overview });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.updateSystemOverviewPurpose = async (req, res, next) => {
+  const conn = await brainPool.getConnection();
+  try {
+    const { user_description, updated_by = 'Developer / Business User' } = req.body;
+
+    const [[existing]] = await conn.query('SELECT * FROM system_overview WHERE id = 1');
+    if (existing && existing.approval_status === 'APPROVED') {
+      return res.status(403).json({
+        ok: false,
+        error: 'The product overview description has been APPROVED and is locked in read-only manner. A higher authority must unlock/reject it first before it can be updated.'
+      });
+    }
+
+    const trimmedDescription = user_description !== undefined ? user_description.trim() : (existing?.user_description || '');
+
+    await conn.beginTransaction();
+
+    await conn.query(`
+      INSERT INTO system_overview (id, product_name, ai_description, user_description, approval_status, updated_by, updated_at)
+      VALUES (
+        1,
+        'Wall-Dec ERP',
+        'Wall-Dec is an enterprise ERP system purpose-built for the decorative wall surfaces industry. It centralizes and automates the complete operational lifecycle for selling wall decor materials (such as PVC wall panels, charcoal louvers, acrylic sheets, and decorative textures)—integrating showroom counter sales, real-time warehouse inventory and stock inwards, dealer and contractor customer management, automated WhatsApp order alerts, and double-entry financial accounting into a unified, secure platform.',
+        ?,
+        'PENDING_APPROVAL',
+        ?,
+        NOW()
+      )
+      ON DUPLICATE KEY UPDATE
+        user_description = VALUES(user_description),
+        approval_status = 'PENDING_APPROVAL',
+        updated_by = VALUES(updated_by),
+        updated_at = NOW()
+    `, [trimmedDescription, updated_by]);
+
+    await conn.query(`
+      INSERT INTO system_overview_logs (overview_id, action_type, previous_description, new_description, action_by, notes)
+      VALUES (1, 'UPDATE', ?, ?, ?, 'User/Business product perspective updated')
+    `, [existing?.user_description || null, trimmedDescription, updated_by]);
+
+    await conn.commit();
+
+    const [[updated]] = await conn.query(`
+      SELECT so.*, COUNT(sol.log_id) as log_count
+      FROM system_overview so
+      LEFT JOIN system_overview_logs sol ON so.id = sol.overview_id
+      WHERE so.id = 1
+      GROUP BY so.id
+    `);
+
+    res.json({ ok: true, message: 'Overall product description updated and submitted for approval', data: updated });
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
+};
+
+exports.approveSystemOverviewPurpose = async (req, res, next) => {
+  const conn = await brainPool.getConnection();
+  try {
+    const { approved_by = 'Super Admin / Lead', notes = 'Approved overall system purpose and business scope' } = req.body;
+
+    const [[existing]] = await conn.query('SELECT * FROM system_overview WHERE id = 1');
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: 'System overview not found' });
+    }
+
+    await conn.beginTransaction();
+
+    await conn.query(`
+      UPDATE system_overview
+      SET approval_status = 'APPROVED', approved_by = ?, approved_at = NOW()
+      WHERE id = 1
+    `, [approved_by]);
+
+    await conn.query(`
+      INSERT INTO system_overview_logs (overview_id, action_type, previous_description, new_description, action_by, notes)
+      VALUES (1, 'APPROVE', ?, ?, ?, ?)
+    `, [existing.user_description, existing.user_description, approved_by, notes]);
+
+    await conn.commit();
+
+    const [[updated]] = await conn.query(`
+      SELECT so.*, COUNT(sol.log_id) as log_count
+      FROM system_overview so
+      LEFT JOIN system_overview_logs sol ON so.id = sol.overview_id
+      WHERE so.id = 1
+      GROUP BY so.id
+    `);
+
+    res.json({ ok: true, message: 'Overall product description approved and locked in read-only manner', data: updated });
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
+};
+
+exports.rejectSystemOverviewPurpose = async (req, res, next) => {
+  const conn = await brainPool.getConnection();
+  try {
+    const { rejected_by = 'Super Admin / Lead', notes = 'Reopened for revision of business perspective' } = req.body;
+
+    const [[existing]] = await conn.query('SELECT * FROM system_overview WHERE id = 1');
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: 'System overview not found' });
+    }
+
+    await conn.beginTransaction();
+
+    await conn.query(`
+      UPDATE system_overview
+      SET approval_status = 'REJECTED', approved_by = NULL, approved_at = NULL
+      WHERE id = 1
+    `, [1]);
+
+    await conn.query(`
+      INSERT INTO system_overview_logs (overview_id, action_type, previous_description, new_description, action_by, notes)
+      VALUES (1, 'REJECT', ?, ?, ?, ?)
+    `, [existing.user_description, existing.user_description, rejected_by, notes]);
+
+    await conn.commit();
+
+    const [[updated]] = await conn.query(`
+      SELECT so.*, COUNT(sol.log_id) as log_count
+      FROM system_overview so
+      LEFT JOIN system_overview_logs sol ON so.id = sol.overview_id
+      WHERE so.id = 1
+      GROUP BY so.id
+    `);
+
+    res.json({ ok: true, message: 'Overall product description rejected/unlocked and updatable again', data: updated });
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
+};
+
+exports.getSystemOverviewLogs = async (req, res, next) => {
+  try {
+    const [rows] = await brainPool.query(`
+      SELECT * FROM system_overview_logs
+      WHERE overview_id = 1
+      ORDER BY created_at DESC, log_id DESC
+    `);
+
+    const [[overview]] = await brainPool.query(`
+      SELECT * FROM system_overview
+      WHERE id = 1
+    `);
+
+    res.json({ ok: true, data: { overview, logs: rows } });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
 

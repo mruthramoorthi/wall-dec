@@ -80,3 +80,20 @@ export const getSolutionKnowledge = () =>
 export const updateRolePermission = (permId, data) =>
   request(`/brain/permissions/${permId}`, { method: 'PUT', body: data });
 
+// Overall System Product Overview Management & Logs
+export const getSystemOverview = () =>
+  request('/brain/overview');
+
+export const updateSystemOverviewPurpose = (data) =>
+  request('/brain/overview/purpose', { method: 'PUT', body: data });
+
+export const approveSystemOverviewPurpose = (data = {}) =>
+  request('/brain/overview/approve', { method: 'POST', body: data });
+
+export const rejectSystemOverviewPurpose = (data = {}) =>
+  request('/brain/overview/reject', { method: 'POST', body: data });
+
+export const getSystemOverviewLogs = () =>
+  request('/brain/overview/logs');
+
+
