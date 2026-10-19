@@ -4,6 +4,13 @@ const brainController = require('../controllers/brainController.cjs');
 
 router.get('/summary', brainController.getSummary);
 
+// System Overall Product Architecture & Purpose
+router.get('/overview', brainController.getSystemOverview);
+router.put('/overview/purpose', brainController.updateSystemOverviewPurpose);
+router.post('/overview/approve', brainController.approveSystemOverviewPurpose);
+router.post('/overview/reject', brainController.rejectSystemOverviewPurpose);
+router.get('/overview/logs', brainController.getSystemOverviewLogs);
+
 // Primary Routes: Pages
 router.get('/pages', brainController.listPages);
 router.get('/pages/:page_code', brainController.getPageDetails);
