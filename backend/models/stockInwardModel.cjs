@@ -233,6 +233,46 @@ async function edit(uid, item) {
   return findByUid(uid);
 }
 
+async function checkDeletionBlocker(uid) {
+  const [[inward]] = await pool.query(
+    'SELECT uid, stock_uid, pieces, is_opening, dealer_uid FROM stock_inward WHERE uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (!inward) return { blocked: false };
+
+  // Check if dealer_payments exist for this inward record
+  const [[paymentCount]] = await pool.query(
+    'SELECT COUNT(*) AS count FROM dealer_payments WHERE inward_uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (paymentCount && paymentCount.count > 0) {
+    return {
+      blocked: true,
+      reason: `Cannot delete inward record: linked to ${paymentCount.count} payment disbursement voucher(s) in Accounts Payable`
+    };
+  }
+
+  // Check current available on-hand stock for this stock_uid
+  const [[stockBalance]] = await pool.query(`
+    SELECT
+      (COALESCE((SELECT SUM(si.pieces) FROM stock_inward si WHERE si.stock_uid = ? AND si.delete_datetime IS NULL), 0) -
+       COALESCE((SELECT SUM(bi.pieces) FROM bill_items bi JOIN bill_master b ON b.uid = bi.bill_uid WHERE bi.stock_uid = ? AND b.delete_datetime IS NULL AND bi.delete_datetime IS NULL), 0) -
+       COALESCE((SELECT SUM(api.pieces) FROM advance_prebook_items api JOIN customer_advance ca ON ca.uid = api.advance_uid AND ca.is_prebook = 1 AND ca.is_converted_to_bill = 0 AND ca.delete_datetime IS NULL WHERE api.stock_uid = ? AND api.delete_datetime IS NULL), 0) -
+       COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders_master om ON om.uid = oi.order_uid AND om.status IN ('Pending', 'Placed', 'Processing', 'Confirmed', 'Shipped') AND om.delete_datetime IS NULL WHERE oi.stock_uid = ?), 0)
+      ) AS available_pieces
+  `, [inward.stock_uid, inward.stock_uid, inward.stock_uid, inward.stock_uid]);
+
+  const available = Number(stockBalance?.available_pieces || 0);
+  if (available < Number(inward.pieces)) {
+    return {
+      blocked: true,
+      reason: `Cannot delete inward record: only ${available} piece(s) available on-hand, but this entry added ${inward.pieces} piece(s). Items have already been sold or committed in customer bills/orders.`
+    };
+  }
+
+  return { blocked: false };
+}
+
 async function softDelete(uid) {
   return withTransaction(pool, async (conn) => {
     await accountingService.voidJournalEntry(conn, TABLE, uid);
@@ -240,4 +280,4 @@ async function softDelete(uid) {
   });
 }
 
-module.exports = { list, findByUid, createBatch, edit, softDelete, SORT_COLUMNS };
+module.exports = { list, findByUid, createBatch, edit, checkDeletionBlocker, softDelete, SORT_COLUMNS };

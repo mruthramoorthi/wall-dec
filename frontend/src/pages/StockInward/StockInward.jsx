@@ -707,10 +707,15 @@ export default function StockInward() {
 
   const confirmDelete = async () => {
     if (!deleteUid) return;
-    await deleteStockInward(deleteUid);
-    setDeleteUid(null);
-    if (editingUid === deleteUid) cancelEdit();
-    await load(page);
+    try {
+      await deleteStockInward(deleteUid);
+      setDeleteUid(null);
+      if (editingUid === deleteUid) cancelEdit();
+      await load(page);
+    } catch (err) {
+      setError(err.message || 'Cannot delete inward entry linked to transactions.');
+      setDeleteUid(null);
+    }
   };
 
   /* Pagination helpers */
