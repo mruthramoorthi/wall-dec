@@ -29,7 +29,16 @@ import {
   updateSystemOverviewPurpose,
   approveSystemOverviewPurpose,
   rejectSystemOverviewPurpose,
-  getSystemOverviewLogs
+  getSystemOverviewLogs,
+  getPageCodeIndex,
+  lockPageCodeIndex,
+  checkPageDrift,
+  getPageScenarios,
+  getPageDecisions,
+  submitDecision,
+  getPageScopeLog,
+  addScopeLogItem,
+  getBrainProgress
 } from '../../api/brain.js';
 import './SoftwareBrain.css';
 
@@ -96,6 +105,23 @@ export default function SoftwareBrainMaster() {
   const [logModalTarget, setLogModalTarget] = useState(null);
   const [logData, setLogData] = useState([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+
+  // Scope Guard, Code Index, Drift Check, Scenarios & Decision Queue State
+  const [codeIndexData, setCodeIndexData] = useState(null);
+  const [scenariosList, setScenariosList] = useState([]);
+  const [decisionsList, setDecisionsList] = useState([]);
+  const [scopeLogList, setScopeLogList] = useState([]);
+  const [driftResult, setDriftResult] = useState(null);
+  const [checkingDrift, setCheckingDrift] = useState(false);
+  const [lockingIndex, setLockingIndex] = useState(false);
+  const [selectedDecisionOption, setSelectedDecisionOption] = useState({});
+  const [decisionNotes, setDecisionNotes] = useState({});
+  const [submittingDecisionId, setSubmittingDecisionId] = useState(null);
+  const [scenarioFilterCategory, setScenarioFilterCategory] = useState('ALL');
+  const [scenarioFilterStatus, setScenarioFilterStatus] = useState('ALL');
+  const [newScopeFile, setNewScopeFile] = useState('');
+  const [newScopeReason, setNewScopeReason] = useState('');
+  const [submittingScopeItem, setSubmittingScopeItem] = useState(false);
 
   useEffect(() => {
     async function loadInitial() {
@@ -180,9 +206,121 @@ export default function SoftwareBrainMaster() {
           });
         });
         setEditedTestCases(initialTests);
+
+        // Fetch Scope Lock, Code Index, Scenarios, and Decisions
+        try {
+          const [indexRes, scenRes, decRes, scopeRes] = await Promise.all([
+            getPageCodeIndex(pageCode),
+            getPageScenarios(pageCode),
+            getPageDecisions(pageCode),
+            getPageScopeLog(pageCode)
+          ]);
+          if (indexRes?.ok) setCodeIndexData(indexRes.data);
+          if (scenRes?.ok) setScenariosList(scenRes.data || []);
+          if (decRes?.ok) setDecisionsList(decRes.data || []);
+          if (scopeRes?.ok) setScopeLogList(scopeRes.data || []);
+        } catch (e) {
+          console.warn('Code index / scenario load warning:', e);
+        }
       }
     } catch (err) {
       console.error('Failed to load page details', err);
+    }
+  };
+
+  const handleLockIndex = async () => {
+    if (!selectedPageCode) return;
+    setLockingIndex(true);
+    try {
+      const res = await lockPageCodeIndex(selectedPageCode);
+      if (res?.ok) {
+        showToast('success', res.message || 'Code Index LOCKED successfully.');
+        await loadCurrentPageDetails(selectedPageCode);
+      } else {
+        showToast('error', res?.message || 'Failed to lock code index.');
+      }
+    } catch (e) {
+      showToast('error', e.message || 'Error locking index');
+    } finally {
+      setLockingIndex(false);
+    }
+  };
+
+  const handleCheckDrift = async () => {
+    if (!selectedPageCode) return;
+    setCheckingDrift(true);
+    setDriftResult(null);
+    try {
+      const res = await checkPageDrift(selectedPageCode);
+      if (res?.ok) {
+        setDriftResult(res);
+        if (res.hasDrift) {
+          showToast('error', `Drift detected! ${res.driftedFiles.length} file(s) changed on disk.`);
+        } else {
+          showToast('success', 'Zero drift! All file hashes and lines perfectly match.');
+        }
+        await loadCurrentPageDetails(selectedPageCode);
+      }
+    } catch (e) {
+      showToast('error', e.message || 'Error checking drift');
+    } finally {
+      setCheckingDrift(false);
+    }
+  };
+
+  const handleSubmitDecision = async (scenarioId, questionNo, questionText) => {
+    const selected = selectedDecisionOption[scenarioId || questionNo];
+    if (!selected) {
+      showToast('error', 'Please select an option (A, B, C, D, or E) first.');
+      return;
+    }
+    setSubmittingDecisionId(scenarioId || questionNo);
+    try {
+      const res = await submitDecision(selectedPageCode, {
+        scenario_id: scenarioId,
+        question_no: questionNo,
+        question_text: questionText,
+        decision: selected,
+        notes: decisionNotes[scenarioId || questionNo] || '',
+        actor_name: actorName
+      });
+      if (res?.ok) {
+        showToast('success', `Decision [${selected}] recorded successfully.`);
+        await loadCurrentPageDetails(selectedPageCode);
+      } else {
+        showToast('error', res?.message || 'Failed to submit decision.');
+      }
+    } catch (e) {
+      showToast('error', e.message || 'Error recording decision');
+    } finally {
+      setSubmittingDecisionId(null);
+    }
+  };
+
+  const handleAddScopeItem = async (e) => {
+    e.preventDefault();
+    if (!newScopeFile.trim()) {
+      showToast('error', 'File path is required');
+      return;
+    }
+    setSubmittingScopeItem(true);
+    try {
+      const res = await addScopeLogItem(selectedPageCode, {
+        file_path: newScopeFile.trim(),
+        reason: newScopeReason.trim(),
+        kind: 'OUTSIDE_INDEX_NEEDED',
+        user_decision: 'PENDING'
+      });
+      if (res?.ok) {
+        showToast('success', 'Logged into Scope Parking Lot for review.');
+        setNewScopeFile('');
+        setNewScopeReason('');
+        await loadCurrentPageDetails(selectedPageCode);
+      }
+    } catch (e) {
+      showToast('error', e.message || 'Error logging scope item');
+    } finally {
+      setSubmittingScopeItem(false);
     }
   };
 
@@ -1241,6 +1379,9 @@ export default function SoftwareBrainMaster() {
                 {/* Sub-Nav Pill Tabs */}
                 <div className="brain-nav-tabs">
                   {[
+                    { key: 'codeindex', label: `Scope & Code Index (${codeIndexData?.codeMap?.length || 0})` },
+                    { key: 'scenarios', label: `17-Category Matrix (${scenariosList?.length || 0})` },
+                    { key: 'decisions', label: `Decision Queue (${decisionsList?.length || 0})` },
                     { key: 'fields', label: `Page Fields & Reasoning (${details.fields?.length || 0})` },
                     { key: 'permissions', label: `Role Permissions (${details.permissions?.length || 0})` },
                     { key: 'testcases', label: `Flow Test Cases (${details.testCases?.length || 0})` },
@@ -1393,6 +1534,537 @@ export default function SoftwareBrainMaster() {
                 </div>
               </div>
             </div>
+
+            {/* TAB CONTENT: CODE SCOPE & INDEX (SCOPE GUARD) */}
+            {activeTab === 'codeindex' && (
+              <div className="brain-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                        Scope Guard & Code Index Boundary ({details.page?.page_name})
+                      </h3>
+                      <span className={
+                        details.page?.index_status === 'LOCKED' ? 'badge-scope-core' :
+                        details.page?.index_status === 'STALE' ? 'badge-status-broken' :
+                        details.page?.index_status === 'BUILT_UNCONFIRMED' ? 'badge-scope-shared' : 'badge-scope-boundary'
+                      }>
+                        {details.page?.index_status === 'LOCKED' ? '🔒 LOCKED SCOPE' :
+                         details.page?.index_status === 'STALE' ? '🚨 STALE / DRIFT DETECTED' :
+                         details.page?.index_status === 'BUILT_UNCONFIRMED' ? '⚠️ BUILT (UNCONFIRMED)' : 'NOT BUILT'}
+                      </span>
+                    </div>
+                    <p style={{ margin: '0.35rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem' }}>
+                      Defines the strict physical code boundary (files, functions, line ranges). Tracks SHA-256 file hashes to detect line drift before code modifications.
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={handleCheckDrift}
+                      disabled={checkingDrift}
+                      className="brain-btn"
+                      style={{
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid #cbd5e1',
+                        color: '#334155',
+                        fontWeight: 700,
+                        padding: '0.55rem 1rem',
+                        borderRadius: '8px',
+                        cursor: checkingDrift ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.4rem'
+                      }}
+                    >
+                      {checkingDrift ? 'Verifying Hashes...' : '⚡ Verify Drift (Check Hashes)'}
+                    </button>
+                    {details.page?.index_status !== 'LOCKED' && (
+                      <button
+                        type="button"
+                        onClick={handleLockIndex}
+                        disabled={lockingIndex}
+                        className="brain-btn"
+                        style={{
+                          backgroundColor: '#059669',
+                          border: 'none',
+                          color: '#ffffff',
+                          fontWeight: 700,
+                          padding: '0.55rem 1.1rem',
+                          borderRadius: '8px',
+                          cursor: lockingIndex ? 'not-allowed' : 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.4rem'
+                        }}
+                      >
+                        {lockingIndex ? 'Locking...' : '🔒 Lock Scope Boundary'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Drift Alert Banner */}
+                {driftResult?.hasDrift && (
+                  <div className="drift-alert-banner">
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '0.98rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span>🚨</span> Workspace Code Drift Detected!
+                      </div>
+                      <div style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                        {driftResult.driftedFiles.length} file(s) have been modified outside the index. Line numbers may have shifted.
+                        {driftResult.driftedFiles.map((df, idx) => (
+                          <div key={idx} style={{ marginTop: '0.2rem', fontFamily: 'monospace' }}>
+                            • {df.file_path} ({df.status})
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Summary Metrics */}
+                <div className="scope-card-grid">
+                  <div className="scope-metric-box">
+                    <span style={{ fontSize: '2rem' }}>📁</span>
+                    <div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', fontWeight: 700 }}>MAPPED FILES</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                        {codeIndexData?.files?.length || details.page?.total_files || 0}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="scope-metric-box">
+                    <span style={{ fontSize: '2rem' }}>📝</span>
+                    <div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', fontWeight: 700 }}>CODE LINES</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                        {details.page?.total_lines?.toLocaleString() || 0}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="scope-metric-box">
+                    <span style={{ fontSize: '2rem' }}>🎯</span>
+                    <div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', fontWeight: 700 }}>SCOPE ITEMS</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                        {codeIndexData?.codeMap?.length || 0}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="scope-metric-box">
+                    <span style={{ fontSize: '2rem' }}>🗄️</span>
+                    <div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', fontWeight: 700 }}>DB DEPENDENCIES</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                        {codeIndexData?.schemaSnapshots?.length || 0} Tables
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mapped Files Table */}
+                <div style={{ marginBottom: '2rem' }}>
+                  <h4 style={{ margin: '0 0 0.85rem 0', fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                    1. Mapped Physical Files ({codeIndexData?.files?.length || 0})
+                  </h4>
+                  <div style={{ overflowX: 'auto', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: 'var(--bg-app, #f8fafc)', borderBottom: '1px solid var(--border-card, #e2e8f0)' }}>
+                          <th style={{ padding: '0.75rem 1rem' }}>Scope Level</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>File Path</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Type</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Lines</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Size</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>SHA-256 Hash</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Shared With</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {codeIndexData?.files?.map((f, i) => (
+                          <tr key={i} style={{ borderBottom: '1px solid var(--border-card, #e2e8f0)' }}>
+                            <td style={{ padding: '0.7rem 1rem' }}>
+                              <span className={f.shared_with_pages ? 'badge-scope-shared' : 'badge-scope-core'}>
+                                {f.shared_with_pages ? 'SHARED' : 'CORE'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem', fontFamily: 'monospace', fontWeight: 600 }}>
+                              {f.file_path}
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem' }}>{f.file_type}</td>
+                            <td style={{ padding: '0.7rem 1rem' }}>{f.line_count}</td>
+                            <td style={{ padding: '0.7rem 1rem' }}>{(f.size_bytes / 1024).toFixed(1)} KB</td>
+                            <td style={{ padding: '0.7rem 1rem', fontFamily: 'monospace', color: 'var(--text-muted, #64748b)' }}>
+                              {f.file_hash ? `${f.file_hash.substring(0, 14)}...` : '-'}
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem', color: 'var(--text-muted, #64748b)' }}>
+                              {f.shared_with_pages || 'Page Exclusive'}
+                            </td>
+                          </tr>
+                        ))}
+                        {(!codeIndexData?.files || codeIndexData.files.length === 0) && (
+                          <tr>
+                            <td colSpan={7} style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted, #64748b)' }}>
+                              No files mapped yet for this page. Run Phase 0 Index Build to populate.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Scope Map Table */}
+                <div style={{ marginBottom: '2rem' }}>
+                  <h4 style={{ margin: '0 0 0.85rem 0', fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                    2. Code Scope Boundary Items ({codeIndexData?.codeMap?.length || 0})
+                  </h4>
+                  <div style={{ overflowX: 'auto', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: 'var(--bg-app, #f8fafc)', borderBottom: '1px solid var(--border-card, #e2e8f0)' }}>
+                          <th style={{ padding: '0.75rem 1rem' }}>Item Type</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Item Name</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Function / Component</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>File & Lines</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Scope</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Access Mode</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {codeIndexData?.codeMap?.map((item, i) => (
+                          <tr key={i} style={{ borderBottom: '1px solid var(--border-card, #e2e8f0)' }}>
+                            <td style={{ padding: '0.7rem 1rem' }}>
+                              <span style={{
+                                padding: '0.2rem 0.5rem',
+                                borderRadius: '4px',
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                backgroundColor: '#f1f5f9',
+                                color: '#334155'
+                              }}>
+                                {item.item_type}
+                              </span>
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem', fontWeight: 700, color: 'var(--text-heading, #0f172a)' }}>
+                              {item.item_name}
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem', fontFamily: 'monospace' }}>
+                              {item.function_name || '-'}
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem', fontFamily: 'monospace' }}>
+                              <span style={{ color: '#2563eb' }}>{item.file_name}</span>: L{item.start_line}–L{item.end_line}
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem' }}>
+                              <span className={item.scope_level === 'CORE' ? 'badge-scope-core' : 'badge-scope-shared'}>
+                                {item.scope_level}
+                              </span>
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem' }}>
+                              <span style={{
+                                color: item.access_mode === 'EDITABLE' ? '#059669' : '#475569',
+                                fontWeight: 700
+                              }}>
+                                {item.access_mode}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                        {(!codeIndexData?.codeMap || codeIndexData.codeMap.length === 0) && (
+                          <tr>
+                            <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted, #64748b)' }}>
+                              No code items mapped yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Schema Snapshot */}
+                <div>
+                  <h4 style={{ margin: '0 0 0.85rem 0', fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                    3. Database Schema Dependency Signatures ({codeIndexData?.schemaSnapshots?.length || 0})
+                  </h4>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '0.75rem' }}>
+                    {codeIndexData?.schemaSnapshots?.map((s, idx) => (
+                      <div key={idx} style={{
+                        padding: '0.85rem',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border-card, #e2e8f0)',
+                        backgroundColor: 'var(--bg-app, #f8fafc)',
+                        fontSize: '0.82rem'
+                      }}>
+                        <div style={{ fontWeight: 800, color: 'var(--text-heading, #0f172a)', marginBottom: '0.25rem' }}>
+                          🗄️ {s.object_name} ({s.object_type})
+                        </div>
+                        <div style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.78rem', wordBreak: 'break-all' }}>
+                          {s.definition}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT: 17-CATEGORY SCENARIOS MATRIX */}
+            {activeTab === 'scenarios' && (
+              <div className="brain-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                      17-Category Scenario Matrix ({details.page?.page_name})
+                    </h3>
+                    <p style={{ margin: '0.35rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem' }}>
+                      Tests actual code reality across 17 comprehensive categories: Create, Update, Delete blocks, Concurrency, Legacy/Null data, and Calculations.
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                    <select
+                      value={scenarioFilterStatus}
+                      onChange={(e) => setScenarioFilterStatus(e.target.value)}
+                      style={{ padding: '0.45rem 0.8rem', borderRadius: '8px', border: '1px solid var(--border-card, #cbd5e1)', fontSize: '0.85rem' }}
+                    >
+                      <option value="ALL">All Statuses</option>
+                      <option value="WORKS">WORKS</option>
+                      <option value="BROKEN">BROKEN</option>
+                      <option value="NOT_HANDLED">NOT_HANDLED</option>
+                      <option value="NO_PROVISION">NO_PROVISION</option>
+                      <option value="BLOCKED_BY_DESIGN">BLOCKED_BY_DESIGN</option>
+                      <option value="UNCLEAR">UNCLEAR</option>
+                    </select>
+                  </div>
+                </div>
+
+                {scenariosList.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--text-muted, #64748b)' }}>
+                    <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>🧪</div>
+                    <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>No 17-Category Scenarios Registered Yet</div>
+                    <div style={{ fontSize: '0.88rem', marginTop: '0.4rem', maxWidth: '500px', margin: '0.4rem auto 0 auto' }}>
+                      Scenarios are cataloged during Phase 2 analysis to test edge cases, concurrency, and validation rules against real code.
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
+                    {scenariosList
+                      .filter(s => scenarioFilterStatus === 'ALL' || s.code_status === scenarioFilterStatus)
+                      .map((sc, idx) => (
+                        <div key={idx} style={{
+                          padding: '1.1rem',
+                          borderRadius: '12px',
+                          border: '1px solid var(--border-card, #e2e8f0)',
+                          backgroundColor: 'var(--bg-card, #ffffff)',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                        }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                            <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#2563eb' }}>
+                              #{sc.scenario_no} • {sc.category}
+                            </span>
+                            <span className={
+                              sc.code_status === 'WORKS' ? 'badge-status-works' :
+                              sc.code_status === 'BROKEN' ? 'badge-status-broken' :
+                              sc.code_status === 'NOT_HANDLED' ? 'badge-status-nothandled' :
+                              sc.code_status === 'NO_PROVISION' ? 'badge-status-noprovision' : 'badge-scope-boundary'
+                            }>
+                              {sc.code_status}
+                            </span>
+                          </div>
+                          <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-heading, #0f172a)', marginBottom: '0.4rem' }}>
+                            {sc.scenario_text}
+                          </div>
+                          {sc.what_happens && (
+                            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted, #64748b)', marginBottom: '0.4rem' }}>
+                              <strong>Result:</strong> {sc.what_happens}
+                            </div>
+                          )}
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)', display: 'flex', justifyContent: 'space-between', marginTop: '0.6rem' }}>
+                            <span>Evidence: {sc.file_name || 'Code'}:{sc.evidence_line || '-'}</span>
+                            <span style={{ fontWeight: 700, color: sc.risk === 'HIGH' ? '#dc2626' : sc.risk === 'MEDIUM' ? '#d97706' : '#16a34a' }}>
+                              Risk: {sc.risk}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB CONTENT: DECISION QUEUE & SCOPE PARKING LOT */}
+            {activeTab === 'decisions' && (
+              <div className="brain-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                      Human Decision Queue & Scope Parking Lot ({details.page?.page_name})
+                    </h3>
+                    <p style={{ margin: '0.35rem 0 0 0', color: 'var(--text-muted, #64748b)', fontSize: '0.88rem' }}>
+                      Structured decision questions (A: Bug Fix Later, B: Fix Now, C: Leave As Is, D: Investigate, E: Other) and Out-of-Scope boundary management.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Scope Parking Lot Section */}
+                <div style={{ marginBottom: '2.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                    <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                      🚧 Out-of-Scope Parking Lot ({scopeLogList.length})
+                    </h4>
+                  </div>
+                  <div style={{ overflowX: 'auto', border: '1px solid var(--border-card, #e2e8f0)', borderRadius: '10px', marginBottom: '1rem' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: 'var(--bg-app, #f8fafc)', borderBottom: '1px solid var(--border-card, #e2e8f0)' }}>
+                          <th style={{ padding: '0.75rem 1rem' }}>Kind</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>File & Lines</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Reason / Context</th>
+                          <th style={{ padding: '0.75rem 1rem' }}>Decision</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {scopeLogList.map((log, idx) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid var(--border-card, #e2e8f0)' }}>
+                            <td style={{ padding: '0.7rem 1rem' }}>
+                              <span className="badge-scope-shared">{log.kind}</span>
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem', fontFamily: 'monospace' }}>
+                              {log.file_path} {log.start_line ? `(L${log.start_line}–L${log.end_line})` : ''}
+                            </td>
+                            <td style={{ padding: '0.7rem 1rem' }}>{log.reason}</td>
+                            <td style={{ padding: '0.7rem 1rem' }}>
+                              <span className={log.user_decision === 'PENDING' ? 'badge-pending-light' : 'badge-approved-light'}>
+                                {log.user_decision}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                        {scopeLogList.length === 0 && (
+                          <tr>
+                            <td colSpan={4} style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted, #64748b)' }}>
+                              Zero boundary violations or out-of-scope issues logged.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Quick Add Scope Item Form */}
+                  <form onSubmit={handleAddScopeItem} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      placeholder="File path outside index (e.g. backend/helpers/tax.js)..."
+                      value={newScopeFile}
+                      onChange={(e) => setNewScopeFile(e.target.value)}
+                      style={{ flex: '1 1 240px', padding: '0.55rem 0.8rem', borderRadius: '8px', border: '1px solid var(--border-card, #cbd5e1)', fontSize: '0.85rem' }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Reason needed or observation..."
+                      value={newScopeReason}
+                      onChange={(e) => setNewScopeReason(e.target.value)}
+                      style={{ flex: '2 1 320px', padding: '0.55rem 0.8rem', borderRadius: '8px', border: '1px solid var(--border-card, #cbd5e1)', fontSize: '0.85rem' }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingScopeItem}
+                      className="brain-btn"
+                      style={{
+                        backgroundColor: '#4f46e5',
+                        border: 'none',
+                        color: '#ffffff',
+                        fontWeight: 700,
+                        padding: '0.55rem 1rem',
+                        borderRadius: '8px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {submittingScopeItem ? 'Logging...' : '+ Log Observation'}
+                    </button>
+                  </form>
+                </div>
+
+                {/* Decisions List Section */}
+                <div>
+                  <h4 style={{ margin: '0 0 0.85rem 0', fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)' }}>
+                    ❓ Decision Questions & Choices ({decisionsList.length})
+                  </h4>
+                  {decisionsList.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted, #64748b)' }}>
+                      No unresolved decision questions pending for this page.
+                    </div>
+                  ) : (
+                    decisionsList.map((dec, idx) => (
+                      <div key={idx} className="decision-action-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                          <span style={{ fontWeight: 800, color: '#4f46e5', fontSize: '0.95rem' }}>
+                            Q{dec.question_no}: {dec.question_text || dec.scenario_text}
+                          </span>
+                          <span className={dec.decision ? 'badge-approved-light' : 'badge-pending-light'}>
+                            {dec.decision ? `Decision: [${dec.decision}]` : 'PENDING'}
+                          </span>
+                        </div>
+                        {dec.notes && (
+                          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted, #64748b)', marginBottom: '0.6rem' }}>
+                            <strong>Context:</strong> {dec.notes}
+                          </div>
+                        )}
+                        {!dec.decision && (
+                          <div style={{ marginTop: '0.75rem' }}>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
+                              {[
+                                { key: 'A', label: 'A) Bug Fix Later' },
+                                { key: 'B', label: 'B) Fix Now' },
+                                { key: 'C', label: 'C) Leave As Is' },
+                                { key: 'D', label: 'D) Investigate' },
+                                { key: 'E', label: 'E) Other' }
+                              ].map(opt => (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => setSelectedDecisionOption({ ...selectedDecisionOption, [dec.decision_id]: opt.key })}
+                                  className={`decision-option-btn ${selectedDecisionOption[dec.decision_id] === opt.key ? 'selected' : ''}`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              <input
+                                type="text"
+                                placeholder="Add optional decision notes..."
+                                value={decisionNotes[dec.decision_id] || ''}
+                                onChange={(e) => setDecisionNotes({ ...decisionNotes, [dec.decision_id]: e.target.value })}
+                                style={{ flex: 1, padding: '0.45rem 0.75rem', borderRadius: '6px', border: '1px solid var(--border-card, #cbd5e1)', fontSize: '0.82rem' }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSubmitDecision(dec.scenario_id, dec.question_no, dec.question_text)}
+                                disabled={submittingDecisionId === dec.decision_id}
+                                style={{
+                                  backgroundColor: '#059669',
+                                  color: '#fff',
+                                  border: 'none',
+                                  padding: '0.45rem 1rem',
+                                  borderRadius: '6px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                Submit Decision
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* TAB CONTENT: PAGE FIELDS & BUSINESS REASONING */}
             {activeTab === 'fields' && (
@@ -3873,7 +4545,7 @@ export default function SoftwareBrainMaster() {
                         <th style={{ padding: '0.75rem 0.6rem', width: '80px', textAlign: 'center' }}>Approve</th>
                         <th style={{ padding: '0.75rem 0.6rem', minWidth: '220px' }}>Field-Level Restrictions</th>
                         <th style={{ padding: '0.75rem 0.6rem', minWidth: '220px' }}>Operational Notes</th>
-                        <th style={{ padding: '0.75rem 0.6rem', width: '70px', textAlign: 'center' }}>Save</th>
+                        <th style={{ padding: '0.75rem 0.6rem', width: '90px', textAlign: 'center' }}>Specification</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3881,14 +4553,27 @@ export default function SoftwareBrainMaster() {
                         const current = editedPermissions[p.perm_id] || p;
                         const isSaving = savingPermId === p.perm_id;
 
-                        const togglePerm = (key) => {
-                          setEditedPermissions(prev => ({
-                            ...prev,
-                            [p.perm_id]: {
-                              ...(prev[p.perm_id] || p),
-                              [key]: current[key] ? 0 : 1
-                            }
-                          }));
+                        const renderPermBadge = (val) => {
+                          const allowed = !!val;
+                          return (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '0.2rem 0.55rem',
+                                borderRadius: '6px',
+                                fontSize: '0.8rem',
+                                fontWeight: 800,
+                                backgroundColor: allowed ? '#dcfce7' : '#f1f5f9',
+                                color: allowed ? '#15803d' : '#94a3b8',
+                                border: allowed ? '1px solid #86efac' : '1px solid #e2e8f0'
+                              }}
+                              title={allowed ? 'Action Allowed in AI Specification' : 'Action Restricted / Denied'}
+                            >
+                              {allowed ? '✓' : '✕'}
+                            </span>
+                          );
                         };
 
                         return (
@@ -3908,104 +4593,45 @@ export default function SoftwareBrainMaster() {
                             </td>
 
                             <td style={{ padding: '0.85rem 0.6rem', textAlign: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={!!current.can_view}
-                                onChange={() => togglePerm('can_view')}
-                                style={{ cursor: 'pointer', transform: 'scale(1.15)' }}
-                              />
+                              {renderPermBadge(p.can_view)}
                             </td>
 
                             <td style={{ padding: '0.85rem 0.6rem', textAlign: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={!!current.can_create}
-                                onChange={() => togglePerm('can_create')}
-                                style={{ cursor: 'pointer', transform: 'scale(1.15)' }}
-                              />
+                              {renderPermBadge(p.can_create)}
                             </td>
 
                             <td style={{ padding: '0.85rem 0.6rem', textAlign: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={!!current.can_update}
-                                onChange={() => togglePerm('can_update')}
-                                style={{ cursor: 'pointer', transform: 'scale(1.15)' }}
-                              />
+                              {renderPermBadge(p.can_update)}
                             </td>
 
                             <td style={{ padding: '0.85rem 0.6rem', textAlign: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={!!current.can_delete}
-                                onChange={() => togglePerm('can_delete')}
-                                style={{ cursor: 'pointer', transform: 'scale(1.15)' }}
-                              />
+                              {renderPermBadge(p.can_delete)}
                             </td>
 
                             <td style={{ padding: '0.85rem 0.6rem', textAlign: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={!!current.can_approve}
-                                onChange={() => togglePerm('can_approve')}
-                                style={{ cursor: 'pointer', transform: 'scale(1.15)' }}
-                              />
+                              {renderPermBadge(p.can_approve)}
                             </td>
 
-                            <td style={{ padding: '0.85rem 0.6rem' }}>
-                              <input
-                                type="text"
-                                value={current.field_restrictions || ''}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setEditedPermissions(prev => ({
-                                    ...prev,
-                                    [p.perm_id]: { ...(prev[p.perm_id] || p), field_restrictions: val }
-                                  }));
-                                }}
-                                placeholder="None (e.g. Cannot edit opening balance)"
-                                style={{
-                                  width: '100%',
-                                  padding: '0.35rem 0.5rem',
-                                  fontSize: '0.78rem',
-                                  border: '1px solid #cbd5e1',
-                                  borderRadius: '4px'
-                                }}
-                              />
+                            <td style={{ padding: '0.85rem 0.6rem', fontSize: '0.83rem', color: p.field_restrictions ? '#1e293b' : '#94a3b8', lineHeight: 1.4 }}>
+                              {p.field_restrictions || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>None</span>}
                             </td>
 
-                            <td style={{ padding: '0.85rem 0.6rem' }}>
-                              <input
-                                type="text"
-                                value={current.notes || ''}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setEditedPermissions(prev => ({
-                                    ...prev,
-                                    [p.perm_id]: { ...(prev[p.perm_id] || p), notes: val }
-                                  }));
-                                }}
-                                placeholder="Operational notes for this role"
-                                style={{
-                                  width: '100%',
-                                  padding: '0.35rem 0.5rem',
-                                  fontSize: '0.78rem',
-                                  border: '1px solid #cbd5e1',
-                                  borderRadius: '4px'
-                                }}
-                              />
+                            <td style={{ padding: '0.85rem 0.6rem', fontSize: '0.83rem', color: p.notes ? '#475569' : '#94a3b8', lineHeight: 1.4 }}>
+                              {p.notes || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>—</span>}
                             </td>
 
                             <td style={{ padding: '0.85rem 0.6rem', textAlign: 'center' }}>
-                              <button
-                                onClick={() => handleSavePermission(p)}
-                                disabled={isSaving}
-                                title="Save Role Permissions"
-                                className="btn-sym btn-sym-save"
-                                style={{ width: '30px', height: '30px', fontSize: '0.9rem' }}
-                              >
-                                {isSaving ? '⏳' : '💾'}
-                              </button>
+                              <span style={{
+                                fontSize: '0.72rem',
+                                fontWeight: 800,
+                                padding: '0.2rem 0.5rem',
+                                borderRadius: '4px',
+                                backgroundColor: '#eff6ff',
+                                color: '#2563eb',
+                                border: '1px solid #bfdbfe'
+                              }} title="Authoritative Specification Locked">
+                                LOCKED
+                              </span>
                             </td>
                           </tr>
                         );

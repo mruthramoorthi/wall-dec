@@ -335,6 +335,15 @@ async function edit(uid, data) {
   const items = Array.isArray(data.items) ? data.items : [];
 
   const existing = await findByUid(uid);
+  if (!existing) {
+    throw Object.assign(new Error('Advance record not found.'), { status: 404 });
+  }
+  if (existing.is_converted_to_bill) {
+    throw Object.assign(
+      new Error(`Cannot edit pre-booking "${existing.prebook_code || uid}": It has already been converted to a sales bill. Delete the sales bill first if you wish to modify this pre-booking.`),
+      { status: 422 }
+    );
+  }
   let prebook_code = existing?.prebook_code || null;
   if (is_prebook && !prebook_code) {
     prebook_code = await nextPrebookCode();

@@ -55,4 +55,23 @@ router.get('/masters/:page_code', brainController.getPageDetails);
 
 router.get('/relationships', brainController.getGlobalRelationshipMap);
 
+// Overall Progress Dashboard
+router.get('/progress', brainController.getBrainProgress);
+
+// Scope Guard & Code Indexing
+router.get('/pages/:page_code/code-index', brainController.getPageCodeIndex);
+router.post('/pages/:page_code/code-index/lock', brainController.lockPageCodeIndex);
+router.get('/pages/:page_code/code-index/drift-check', brainController.checkPageDrift);
+
+// 17-Category Real Code Scenarios
+router.get('/pages/:page_code/scenarios', brainController.getPageScenarios);
+
+// Human-In-The-Loop Decision Queue (A/B/C/D/E Batches)
+router.get('/pages/:page_code/decisions', brainController.getPageDecisions);
+router.post('/pages/:page_code/decisions', brainController.submitDecision);
+
+// Scope Guard Parking Lot
+router.get('/pages/:page_code/scope-log', brainController.getPageScopeLog);
+router.post('/pages/:page_code/scope-log', brainController.addScopeLogItem);
+
 module.exports = router;

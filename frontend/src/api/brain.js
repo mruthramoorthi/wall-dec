@@ -96,4 +96,33 @@ export const rejectSystemOverviewPurpose = (data = {}) =>
 export const getSystemOverviewLogs = () =>
   request('/brain/overview/logs');
 
+// Scope Guard, Code Index, Drift Check & Decisions
+export const getPageCodeIndex = (pageCode) =>
+  request(`/brain/pages/${pageCode}/code-index`);
+
+export const lockPageCodeIndex = (pageCode) =>
+  request(`/brain/pages/${pageCode}/code-index/lock`, { method: 'POST' });
+
+export const checkPageDrift = (pageCode) =>
+  request(`/brain/pages/${pageCode}/code-index/drift-check`);
+
+export const getPageScenarios = (pageCode) =>
+  request(`/brain/pages/${pageCode}/scenarios`);
+
+export const getPageDecisions = (pageCode) =>
+  request(`/brain/pages/${pageCode}/decisions`);
+
+export const submitDecision = (pageCode, data) =>
+  request(`/brain/pages/${pageCode}/decisions`, { method: 'POST', body: data });
+
+export const getPageScopeLog = (pageCode) =>
+  request(`/brain/pages/${pageCode}/scope-log`);
+
+export const addScopeLogItem = (pageCode, data) =>
+  request(`/brain/pages/${pageCode}/scope-log`, { method: 'POST', body: data });
+
+export const getBrainProgress = () =>
+  request('/brain/progress');
+
+
 

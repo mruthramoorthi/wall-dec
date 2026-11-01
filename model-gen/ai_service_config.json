@@ -1,0 +1,23 @@
+{
+  "description": "Wall-Dec Enterprise ERP - AI Brain & Database Connection Credentials",
+  "database": {
+    "host": "localhost",
+    "port": 3306,
+    "user": "root",
+    "password": "",
+    "app_db": "inventory_erp",
+    "brain_db": "software_ai_brain",
+    "connection_limit": 10
+  },
+  "ollama": {
+    "api_url": "http://localhost:11434",
+    "model_name": "wall-dec-brain:3b",
+    "temperature": 0.2,
+    "timeout_ms": 30000
+  },
+  "server": {
+    "service_name": "wall-dec-ai-copilot",
+    "port": 5005,
+    "api_key": "wall_dec_ai_secret_key_change_in_production"
+  }
+}
