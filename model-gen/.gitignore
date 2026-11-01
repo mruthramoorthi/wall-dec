@@ -1,0 +1,18 @@
+# Python virtual environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Model weights and artifacts
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# Large model artifacts and submodules
+lora_adapter/
+merged_model/
+llama.cpp/
+dataset/*.jsonl

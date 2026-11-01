@@ -1354,5 +1354,254 @@ exports.getSystemOverviewLogs = async (req, res, next) => {
   }
 };
 
+// ============================================================================
+// ENHANCEMENT: Scope Guard, Code Index, Scenario Matrix & Decision Queue
+// ============================================================================
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const WORKSPACE_ROOT = path.resolve(__dirname, '../../');
+
+exports.getPageCodeIndex = async (req, res, next) => {
+  try {
+    const { page_code } = req.params;
+    const [[page]] = await brainPool.query('SELECT page_code, page_name, route_path, index_status, index_locked_at, total_files, total_lines, total_size_bytes FROM pages WHERE page_code = ?', [page_code]);
+    if (!page) return res.status(404).json({ ok: false, message: 'Page not found' });
+
+    const [files] = await brainPool.query(`
+      SELECT * FROM brain_files
+      WHERE page_code = ?
+      ORDER BY file_type ASC, file_path ASC
+    `, [page_code]);
+
+    const [codeMap] = await brainPool.query(`
+      SELECT m.*, f.file_path, f.file_name, f.file_hash as current_db_hash
+      FROM brain_code_map m
+      JOIN brain_files f ON m.file_id = f.file_id
+      WHERE m.page_code = ?
+      ORDER BY f.file_path ASC, m.start_line ASC
+    `, [page_code]);
+
+    const [schemaSnapshots] = await brainPool.query(`
+      SELECT * FROM brain_schema_snapshot
+      WHERE page_code = ?
+      ORDER BY object_type ASC, object_name ASC
+    `, [page_code]);
+
+    res.json({
+      ok: true,
+      data: {
+        page,
+        files,
+        codeMap,
+        schemaSnapshots
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.lockPageCodeIndex = async (req, res, next) => {
+  try {
+    const { page_code } = req.params;
+    await brainPool.query(`
+      UPDATE pages SET
+        index_status = 'LOCKED',
+        index_locked_at = NOW()
+      WHERE page_code = ?
+    `, [page_code]);
+
+    res.json({ ok: true, message: `Code Index for ${page_code} is now LOCKED.` });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.checkPageDrift = async (req, res, next) => {
+  try {
+    const { page_code } = req.params;
+    const [files] = await brainPool.query('SELECT * FROM brain_files WHERE page_code = ?', [page_code]);
+    
+    const driftResults = [];
+    let hasStale = false;
+
+    for (const file of files) {
+      const diskPath = path.join(WORKSPACE_ROOT, file.file_path);
+      if (!fs.existsSync(diskPath)) {
+        driftResults.push({
+          file_id: file.file_id,
+          file_path: file.file_path,
+          status: 'MISSING_ON_DISK',
+          stored_hash: file.file_hash
+        });
+        hasStale = true;
+        continue;
+      }
+
+      const content = fs.readFileSync(diskPath, 'utf8');
+      const diskHash = crypto.createHash('sha256').update(content).digest('hex');
+      const lineCount = content.split('\n').length;
+      const sizeBytes = Buffer.byteLength(content, 'utf8');
+
+      if (diskHash !== file.file_hash) {
+        hasStale = true;
+        driftResults.push({
+          file_id: file.file_id,
+          file_path: file.file_path,
+          status: 'STALE',
+          stored_hash: file.file_hash,
+          disk_hash: diskHash,
+          stored_lines: file.line_count,
+          disk_lines: lineCount,
+          stored_size: file.size_bytes,
+          disk_size: sizeBytes
+        });
+      }
+    }
+
+    if (hasStale) {
+      await brainPool.query("UPDATE pages SET index_status = 'STALE' WHERE page_code = ?", [page_code]);
+    }
+
+    res.json({
+      ok: true,
+      hasDrift: hasStale,
+      driftedFiles: driftResults
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getPageScenarios = async (req, res, next) => {
+  try {
+    const { page_code } = req.params;
+    const [scenarios] = await brainPool.query(`
+      SELECT s.*, f.file_path, f.file_name
+      FROM brain_scenarios s
+      LEFT JOIN brain_files f ON s.evidence_file_id = f.file_id
+      WHERE s.page_code = ?
+      ORDER BY s.category ASC, s.scenario_no ASC
+    `, [page_code]);
+
+    res.json({ ok: true, data: scenarios });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getPageDecisions = async (req, res, next) => {
+  try {
+    const { page_code } = req.params;
+    const [decisions] = await brainPool.query(`
+      SELECT d.*, s.scenario_text, s.category, s.risk, s.code_status
+      FROM brain_decisions d
+      LEFT JOIN brain_scenarios s ON d.scenario_id = s.scenario_id
+      WHERE d.page_code = ?
+      ORDER BY d.decided_at DESC
+    `, [page_code]);
+
+    res.json({ ok: true, data: decisions });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.submitDecision = async (req, res, next) => {
+  const conn = await brainPool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const { page_code } = req.params;
+    const { scenario_id, question_no, question_text, decision, notes, actor_name } = req.body;
+
+    const [resInsert] = await conn.query(`
+      INSERT INTO brain_decisions (page_code, scenario_id, question_no, question_text, decision, notes, decided_at)
+      VALUES (?, ?, ?, ?, ?, ?, NOW())
+    `, [page_code, scenario_id || null, question_no || 1, question_text || null, decision, notes || null]);
+
+    const decisionMap = {
+      'A': 'BUG_FIX_LATER',
+      'B': 'FIX_NOW',
+      'C': 'LEAVE_AS_IS',
+      'D': 'INVESTIGATE',
+      'E': 'OTHER'
+    };
+
+    if (scenario_id) {
+      await conn.query(`
+        UPDATE brain_scenarios SET
+          user_decision = ?,
+          verification = 'VERIFIED'
+        WHERE scenario_id = ?
+      `, [decisionMap[decision] || 'OTHER', scenario_id]);
+    }
+
+    // If marked as 'A' (Bug fix later), automatically register in bug_knowledge
+    if (decision === 'A') {
+      const bugId = `BUG-${Date.now().toString().slice(-6)}`;
+      await conn.query(`
+        INSERT INTO bug_knowledge (bug_id, page_code, title, root_cause, business_impact, severity, status, created_at)
+        VALUES (?, ?, ?, ?, ?, 'HIGH', 'UNSOLVED', NOW())
+      `, [
+        bugId,
+        page_code,
+        `[Decision Question Q${question_no || ''}] ${question_text ? question_text.substring(0, 180) : 'Scenario Bug'}`,
+        notes || 'Identified via Brain Page Analysis Decision Batch',
+        'Logged via Brain Human-In-The-Loop Decision Queue'
+      ]);
+    }
+
+    await conn.commit();
+    res.json({ ok: true, message: `Decision ${decision} recorded successfully.` });
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
+};
+
+exports.getPageScopeLog = async (req, res, next) => {
+  try {
+    const { page_code } = req.params;
+    const [logs] = await brainPool.query(`
+      SELECT * FROM brain_scope_log
+      WHERE page_code = ?
+      ORDER BY created_at DESC
+    `, [page_code]);
+
+    res.json({ ok: true, data: logs });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.addScopeLogItem = async (req, res, next) => {
+  try {
+    const { page_code } = req.params;
+    const { file_path, start_line, end_line, kind, reason, user_decision } = req.body;
+
+    const [result] = await brainPool.query(`
+      INSERT INTO brain_scope_log (page_code, file_path, start_line, end_line, kind, reason, user_decision, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+    `, [page_code, file_path, start_line || null, end_line || null, kind || 'OBSERVATION', reason, user_decision || 'PENDING']);
+
+    res.json({ ok: true, message: 'Scope log entry created', scope_id: result.insertId });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getBrainProgress = async (req, res, next) => {
+  try {
+    const [rows] = await brainPool.query('SELECT * FROM v_brain_page_progress ORDER BY page_code ASC');
+    res.json({ ok: true, data: rows });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
 
 
