@@ -75,6 +75,24 @@ async function populateSizRules() {
       1,
       'VALIDATED',
       'UX Lead'
+    ],
+    [
+      'BR-SIZ-009',
+      'PG-SIZ',
+      'Standard Foot Decimal Representation for Stickers: Wall stickers and decorative items measured in inches or metric units must be converted and recorded as standard decimal feet (e.g. 24 in = 2.00 ft, 18 in = 1.50 ft, 6 in = 0.50 ft) to ensure consistent catalog dimensions.',
+      'OPERATIONAL_CONTROL',
+      1,
+      'VALIDATED',
+      'Store Lead'
+    ],
+    [
+      'BR-SIZ-010',
+      'PG-SIZ',
+      'Mandatory Gauge & Thickness Attribute: Every wall sticker, decorative sheet, and roll strictly mandates an explicit physical thickness in millimeters (thickness_mm > 0.00, e.g. 0.20 mm for vinyl, 1.00 mm for acrylics, 2.00 - 5.00 mm for 3D foam), differentiating thin stickers from heavy panels.',
+      'SYSTEM_ENFORCED',
+      1,
+      'VALIDATED',
+      'Inventory Head'
     ]
   ];
 

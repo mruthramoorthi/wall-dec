@@ -75,6 +75,24 @@ async function populateDsgRules() {
       1,
       'VALIDATED',
       'UX Lead'
+    ],
+    [
+      'BR-DSG-009',
+      'PG-DSG',
+      'Primary Design Code Pattern Uniqueness: The Design Code (design_code, e.g. 1042 or WS-1042) is the primary customer-facing pattern identifier used on sample albums, roll tags, and in billing search. It must be unique within its parent product line, preventing duplicate pattern tags.',
+      'SYSTEM_ENFORCED',
+      1,
+      'VALIDATED',
+      'Catalog Manager'
+    ],
+    [
+      'BR-DSG-010',
+      'PG-DSG',
+      'In-Line Stock Inward Design Provisioning: When a shipment arrives with an uncataloged design, warehouse receivers can launch Design Master in-line (?from=stock-inward), link the parent product, save, and automatically broadcast the new design to Stock Inward dropdowns via BroadcastChannel("erp_master_updates") without page reload.',
+      'OPERATIONAL_CONTROL',
+      1,
+      'VALIDATED',
+      'Operations Lead'
     ]
   ];
 

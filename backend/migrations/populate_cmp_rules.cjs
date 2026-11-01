@@ -25,9 +25,9 @@ async function populateCmpRules() {
     [
       'BR-CMP-003',
       'PG-CMP',
-      'Consolidated Tax Rate Equivalence Formula: Statutory tax percentages must strictly satisfy the arithmetic relationship: igst_percent = cgst_percent + sgst_percent, ensuring balanced intra-state and inter-state rate parity across all product catalog billing.',
+      'Independent Statutory Tax Rate Configuration: CGST%, SGST%, and IGST% percentages are configured independently (clamped between 0% and 100%) without forced mathematical equality, granting the enterprise full flexibility for special or concessional tax tariffs.',
       'ACCOUNTING_CONTROL',
-      1,
+      2,
       'VALIDATED',
       'Finance Head'
     ],
@@ -75,6 +75,33 @@ async function populateCmpRules() {
       1,
       'VALIDATED',
       'Legal Counsel'
+    ],
+    [
+      'BR-CMP-009',
+      'PG-CMP',
+      'Automated WhatsApp Verification Dispatch on Profile Save: Whenever the company profile is saved with a destination WhatsApp mobile number, the system automatically dispatches an immediate test verification message confirming live bridge operational readiness.',
+      'OPERATIONAL_CONTROL',
+      1,
+      'VALIDATED',
+      'IT Admin'
+    ],
+    [
+      'BR-CMP-010',
+      'PG-CMP',
+      'Dual-Cadence WhatsApp Disconnect Alert Policy: WhatsApp gateway health is monitored by an automated background heartbeat: when Service ON (is_whatsapp_enabled = 1), disconnected states dispatch hourly email reminders; when Service OFF, exactly one single email is sent.',
+      'OPERATIONAL_CONTROL',
+      1,
+      'VALIDATED',
+      'IT Admin'
+    ],
+    [
+      'BR-CMP-011',
+      'PG-CMP',
+      'Hybrid SMTP Fallback Engine: System email notifications prioritize custom credentials configured in company_master (smtp_host, smtp_port, smtp_user, smtp_pass); if blank, the engine automatically falls back to server .env environment variables without downtime.',
+      'SYSTEM_ENFORCED',
+      1,
+      'VALIDATED',
+      'Technical Architect'
     ]
   ];
 

@@ -23,6 +23,21 @@ const STATES = [
   'Gujarat', 'Rajasthan', 'Delhi', 'Uttar Pradesh', 'West Bengal', 'Punjab',
 ];
 
+const STATE_GST_MAP = {
+  'Tamil Nadu': '33',
+  'Kerala': '32',
+  'Karnataka': '29',
+  'Andhra Pradesh': '37',
+  'Telangana': '36',
+  'Maharashtra': '27',
+  'Gujarat': '24',
+  'Rajasthan': '08',
+  'Delhi': '07',
+  'Uttar Pradesh': '09',
+  'West Bengal': '19',
+  'Punjab': '03',
+};
+
 const EMPTY = { dealer_name: '', dealer_code: '', mobile_number: '', gstin: '', city: '', state: '' };
 
 export default function DealerMaster() {
@@ -94,11 +109,18 @@ export default function DealerMaster() {
 
   const validateClientSide = () => {
     const errs = {};
-    if (!/^[A-Za-z]+$/.test(form.dealer_name)) errs.dealer_name = 'Alphabets only, no spaces';
+    if (!form.dealer_name.trim() || !/^[A-Za-z0-9\s&.,'-]{2,100}$/.test(form.dealer_name.trim())) {
+      errs.dealer_name = 'Enter valid dealer name (2-100 characters)';
+    }
     if (form.dealer_code.length !== 5) errs.dealer_code = 'Must be exactly 5 characters';
     if (!/^\d{10}$/.test(form.mobile_number)) errs.mobile_number = 'Must be exactly 10 digits';
-    if (form.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(form.gstin)) {
-      errs.gstin = 'Invalid GSTIN format';
+    if (form.gstin) {
+      const gstinVal = form.gstin.trim().toUpperCase();
+      if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstinVal)) {
+        errs.gstin = 'Invalid GSTIN format';
+      } else if (STATE_GST_MAP[form.state] && gstinVal.slice(0, 2) !== STATE_GST_MAP[form.state]) {
+        errs.gstin = `GSTIN prefix (${gstinVal.slice(0, 2)}) does not match state '${form.state}' (${STATE_GST_MAP[form.state]})`;
+      }
     }
     if (!form.city) errs.city = 'Required';
     if (!form.state) errs.state = 'Required';
@@ -133,9 +155,14 @@ export default function DealerMaster() {
 
   const confirmDelete = async () => {
     if (!deleteUid) return;
-    await deleteDealer(deleteUid);
-    setDeleteUid(null);
-    await load(page);
+    try {
+      await deleteDealer(deleteUid);
+      setDeleteUid(null);
+      await load(page);
+    } catch (err) {
+      setFieldError({ _form: err.message || 'Cannot delete dealer linked to existing records.' });
+      setDeleteUid(null);
+    }
   };
 
   /* Pagination helpers */
@@ -159,7 +186,7 @@ export default function DealerMaster() {
         <FloatingField
           label="Dealer Name"
           value={form.dealer_name}
-          onChange={set('dealer_name', (v) => v.replace(/[^A-Za-z\s]/g, ''))}
+          onChange={set('dealer_name', (v) => v.replace(/[^A-Za-z0-9\s&.,'-]/g, ''))}
           required
           error={fieldError.dealer_name}
         />

@@ -80,8 +80,26 @@ async function edit(uid, data) {
   return findByUid(uid);
 }
 
+async function checkUsage(uid) {
+  const [[inwardCount]] = await pool.query(
+    'SELECT COUNT(*) AS count FROM stock_inward WHERE dealer_uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (inwardCount && inwardCount.count > 0) {
+    return { linked: true, count: inwardCount.count, module: 'Stock Inward' };
+  }
+  const [[paymentCount]] = await pool.query(
+    'SELECT COUNT(*) AS count FROM dealer_payments WHERE dealer_uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (paymentCount && paymentCount.count > 0) {
+    return { linked: true, count: paymentCount.count, module: 'Dealer Payments' };
+  }
+  return { linked: false };
+}
+
 async function softDelete(uid) {
   return markDeleted(pool, TABLE, uid);
 }
 
-module.exports = { list, findByUid, findConflicts, create, edit, softDelete, SORT_COLUMNS };
+module.exports = { list, findByUid, findConflicts, create, edit, checkUsage, softDelete, SORT_COLUMNS };

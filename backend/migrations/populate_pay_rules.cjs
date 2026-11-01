@@ -75,6 +75,15 @@ async function populatePayRules() {
       1,
       'VALIDATED',
       'UX Lead'
+    ],
+    [
+      'BR-PAY-009',
+      'PG-PAY',
+      'Single Primary Cash Instrument Exclusivity: Exactly one primary Cash instrument (is_cash = 1 / mode_code = "cash") is permitted in the ERP. Creating a second cash mode is strictly rejected; all other modes must be digital or bank-linked.',
+      'SYSTEM_ENFORCED',
+      1,
+      'VALIDATED',
+      'Finance Head'
     ]
   ];
 
