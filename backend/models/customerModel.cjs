@@ -113,8 +113,56 @@ async function edit(uid, data) {
   return findByUid(uid);
 }
 
+async function findMobileConflict(mobile_number, excludeUid) {
+  const [rows] = await pool.query(
+    `SELECT uid FROM ${TABLE} WHERE mobile_number = ? AND uid != ? AND ${ACTIVE_FILTER} LIMIT 1`,
+    [mobile_number, excludeUid]
+  );
+  return rows[0] || null;
+}
+
+async function checkUsage(uid) {
+  // 1. Check bills
+  const [[billCount]] = await pool.query(
+    'SELECT COUNT(*) AS count FROM bill_master WHERE customer_uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (billCount && billCount.count > 0) {
+    return { linked: true, count: billCount.count, module: 'Sales Bills (bill_master)' };
+  }
+
+  // 2. Check customer advances
+  const [[advanceCount]] = await pool.query(
+    'SELECT COUNT(*) AS count FROM customer_advance WHERE customer_uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (advanceCount && advanceCount.count > 0) {
+    return { linked: true, count: advanceCount.count, module: 'Customer Advances / Pre-bookings (customer_advance)' };
+  }
+
+  // 3. Check credit receipts
+  const [[receiptCount]] = await pool.query(
+    'SELECT COUNT(*) AS count FROM credit_receipts WHERE customer_uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (receiptCount && receiptCount.count > 0) {
+    return { linked: true, count: receiptCount.count, module: 'Credit Receipts (credit_receipts)' };
+  }
+
+  // 4. Check store orders
+  const [[orderCount]] = await pool.query(
+    'SELECT COUNT(*) AS count FROM orders_master WHERE customer_user_uid = ? AND delete_datetime IS NULL',
+    [uid]
+  );
+  if (orderCount && orderCount.count > 0) {
+    return { linked: true, count: orderCount.count, module: 'Store Orders (orders_master)' };
+  }
+
+  return { linked: false };
+}
+
 async function softDelete(uid) {
   return markDeleted(pool, TABLE, uid);
 }
 
-module.exports = { list, search, findByUid, findByMobile, create, edit, softDelete };
+module.exports = { list, search, findByUid, findByMobile, findMobileConflict, checkUsage, create, edit, softDelete };

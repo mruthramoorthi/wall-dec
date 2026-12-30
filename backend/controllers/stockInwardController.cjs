@@ -6,8 +6,8 @@ const { ApiError } = require('../middleware/errorHandler.cjs');
 function validateItem(item) {
   const missing = required(['product_name_uid', 'design_name_uid', 'size_uid', 'pieces', 'avg_total_rate'], item);
   if (missing.length) throw new ApiError(400, `Item missing field(s): ${missing.join(', ')}`);
-  if (!isNumeric(item.pieces)) throw new ApiError(400, 'pieces must be numeric');
-  if (!isNumeric(item.avg_total_rate)) throw new ApiError(400, 'avg_total_rate must be numeric');
+  if (!isNumeric(item.pieces) || Number(item.pieces) <= 0) throw new ApiError(400, 'pieces must be greater than zero', 'pieces');
+  if (!isNumeric(item.avg_total_rate) || Number(item.avg_total_rate) <= 0) throw new ApiError(400, 'avg_total_rate must be greater than zero', 'avg_total_rate');
 }
 
 exports.list = async (req, res, next) => {
@@ -61,6 +61,10 @@ exports.update = async (req, res, next) => {
 
 exports.remove = async (req, res, next) => {
   try {
+    const blocker = await stockInwardModel.checkDeletionBlocker(req.params.uid);
+    if (blocker.blocked) {
+      throw new ApiError(400, blocker.reason);
+    }
     const ok = await stockInwardModel.softDelete(req.params.uid);
     if (!ok) throw new ApiError(404, 'Not found');
     res.status(204).send();

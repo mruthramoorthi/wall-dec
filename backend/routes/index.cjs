@@ -53,6 +53,7 @@ router.use('/product-name', require('./productNameRoutes.cjs'));
 router.use('/design-name', require('./designNameRoutes.cjs'));
 router.use('/offers', require('./offerRoutes.cjs'));
 router.use('/whatsapp', require('./whatsappRoutes.cjs'));
+router.use('/brain/testing-bot', require('./testingBotRoutes.cjs'));
 router.use('/brain', require('./brainRoutes.cjs'));
 
 module.exports = router;

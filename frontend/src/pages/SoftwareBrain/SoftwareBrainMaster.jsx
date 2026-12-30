@@ -40,9 +40,11 @@ import {
   addScopeLogItem,
   getBrainProgress
 } from '../../api/brain.js';
+import TestingChatbotPanel from './TestingChatbotPanel.jsx';
 import './SoftwareBrain.css';
 
 export default function SoftwareBrainMaster() {
+  const [showTestingBot, setShowTestingBot] = useState(false);
   const [summary, setSummary] = useState(null);
   const [pages, setPages] = useState([]);
   const [selectedPageCode, setSelectedPageCode] = useState('PG-BNK');
@@ -1287,7 +1289,23 @@ export default function SoftwareBrainMaster() {
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setShowTestingBot((prev) => !prev)}
+              style={{
+                padding: '0.35rem 0.85rem',
+                borderRadius: '6px',
+                border: showTestingBot ? '1px solid #059669' : '1px solid #1d4ed8',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                backgroundColor: showTestingBot ? '#059669' : '#1d4ed8',
+                color: '#ffffff',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              {showTestingBot ? 'Hide AI Testing Bot' : 'AI Testing Bot (Admin)'}
+            </button>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>Filter Category:</span>
             {['ALL', 'MASTER', 'TRANSACTION', 'REPORT', 'SYSTEM', 'PUBLIC'].map(type => (
               <button
@@ -1310,6 +1328,15 @@ export default function SoftwareBrainMaster() {
             ))}
           </div>
         </div>
+
+        {/* ADMIN VAPT AI TESTING CHATBOT PANEL */}
+        {showTestingBot && (
+          <TestingChatbotPanel
+            pages={pages}
+            selectedPageCode={selectedPageCode}
+            onClose={() => setShowTestingBot(false)}
+          />
+        )}
 
         {/* PAGE SELECTOR PILLS */}
         <div className="brain-pills-row">

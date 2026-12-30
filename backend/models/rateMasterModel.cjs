@@ -74,16 +74,14 @@ async function updateRates(uid, { selling_price_per_piece, page_id = 11 }) {
     [sp, pageIdVal, uid]
   );
 
-  // Also sync to stock_master
-  if (sp !== null) {
-    await pool.query(
-      `UPDATE stock_master sm
-       JOIN stock_inward si ON si.uid = ? AND si.stock_uid = sm.uid
-       SET sm.selling_price_per_piece = ?, sm.page_id = COALESCE(?, sm.page_id), sm.update_datetime = NOW()
-       WHERE sm.delete_datetime IS NULL`,
-      [uid, sp, pageIdVal]
-    );
-  }
+  // Also sync to stock_master (including null when clearing)
+  await pool.query(
+    `UPDATE stock_master sm
+     JOIN stock_inward si ON si.uid = ? AND si.stock_uid = sm.uid
+     SET sm.selling_price_per_piece = ?, sm.page_id = COALESCE(?, sm.page_id), sm.update_datetime = NOW()
+     WHERE sm.delete_datetime IS NULL`,
+    [uid, sp, pageIdVal]
+  );
 
   return { uid, selling_price_per_piece: sp };
 }

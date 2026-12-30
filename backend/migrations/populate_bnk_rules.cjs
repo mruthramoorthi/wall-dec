@@ -75,6 +75,15 @@ async function populateBnkRules() {
       1,
       'VALIDATED',
       'UX Lead'
+    ],
+    [
+      'BR-BNK-009',
+      'PG-BNK',
+      'Branch Address Auto-Resolution: When adding new bank accounts from fast modal views, if branch or city are left empty, the system automatically resolves sensible defaults from the bank name to prevent operational halt.',
+      'OPERATIONAL_CONTROL',
+      1,
+      'VALIDATED',
+      'Cashier Lead'
     ]
   ];
 

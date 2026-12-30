@@ -64,6 +64,11 @@ exports.update = async (req, res, next) => {
     const existing = await customerModel.findByUid(req.params.uid);
     if (!existing) throw new ApiError(404, 'Customer not found');
 
+    const conflict = await customerModel.findMobileConflict(req.body.mobile_number.trim(), req.params.uid);
+    if (conflict) {
+      throw new ApiError(409, 'Mobile number already in use by another customer', 'mobile_number');
+    }
+
     const row = await customerModel.edit(req.params.uid, req.body);
     res.json({ data: row });
   } catch (err) {
@@ -73,6 +78,10 @@ exports.update = async (req, res, next) => {
 
 exports.remove = async (req, res, next) => {
   try {
+    const usage = await customerModel.checkUsage(req.params.uid);
+    if (usage.linked) {
+      throw new ApiError(400, `Cannot delete customer: linked to ${usage.count} active record(s) in ${usage.module}`);
+    }
     const ok = await customerModel.softDelete(req.params.uid);
     if (!ok) throw new ApiError(404, 'Customer not found');
     res.status(204).send();

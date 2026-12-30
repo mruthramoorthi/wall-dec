@@ -1,6 +1,6 @@
 const dealerModel = require('../models/dealerModel.cjs');
 const { parsePagination, parseSort } = require('../utils/pagination.cjs');
-const { isAlphaNoSpace, isDealerCode, isMobile, isGstin, required } = require('../utils/validators.cjs');
+const { isTradeName, isDealerCode, isMobile, isGstin, isGstinStateMatch, required } = require('../utils/validators.cjs');
 const { ApiError } = require('../middleware/errorHandler.cjs');
 
 const MANDATORY = ['dealer_name', 'dealer_code', 'mobile_number', 'city', 'state'];
@@ -8,10 +8,15 @@ const MANDATORY = ['dealer_name', 'dealer_code', 'mobile_number', 'city', 'state
 function validateBody(body) {
   const missing = required(MANDATORY, body);
   if (missing.length) throw new ApiError(400, `Missing required field(s): ${missing.join(', ')}`, missing[0]);
-  if (!isAlphaNoSpace(body.dealer_name)) throw new ApiError(400, 'Dealer name must be alphabets only, no spaces', 'dealer_name');
+  if (!isTradeName(body.dealer_name)) throw new ApiError(400, 'Dealer name must be valid trade name (letters, numbers, spaces, & . -)', 'dealer_name');
   if (!isDealerCode(body.dealer_code)) throw new ApiError(400, 'Dealer code must be exactly 5 characters', 'dealer_code');
   if (!isMobile(body.mobile_number)) throw new ApiError(400, 'Mobile number must be exactly 10 digits', 'mobile_number');
-  if (body.gstin && !isGstin(body.gstin)) throw new ApiError(400, 'Invalid GSTIN format', 'gstin');
+  if (body.gstin) {
+    if (!isGstin(body.gstin)) throw new ApiError(400, 'Invalid GSTIN format', 'gstin');
+    if (!isGstinStateMatch(body.gstin, body.state)) {
+      throw new ApiError(400, `GSTIN state prefix (${body.gstin.trim().toUpperCase().slice(0, 2)}) does not match state '${body.state}'`, 'gstin');
+    }
+  }
 }
 
 async function assertNoConflicts(body, excludeUid = null) {
@@ -59,6 +64,10 @@ exports.update = async (req, res, next) => {
 
 exports.remove = async (req, res, next) => {
   try {
+    const usage = await dealerModel.checkUsage(req.params.uid);
+    if (usage.linked) {
+      throw new ApiError(400, `Cannot delete dealer: linked to ${usage.count} active record(s) in ${usage.module}`);
+    }
     const ok = await dealerModel.softDelete(req.params.uid);
     if (!ok) throw new ApiError(404, 'Not found');
     res.status(204).send();
