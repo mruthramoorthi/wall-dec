@@ -70,6 +70,8 @@ class WhatsAppService {
         }
         if (this.sock.ws) {
           this.sock.ws.removeAllListeners();
+          // Keep a no-op error handler so closing a still-connecting WebSocket never crashes Node
+          this.sock.ws.on('error', () => {});
         }
         this.sock.end(undefined);
       } catch (_) {}

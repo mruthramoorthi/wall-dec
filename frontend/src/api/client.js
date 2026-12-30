@@ -3,8 +3,16 @@ import { getCurrentPageId } from '../utils/pageContext';
 // Thin fetch wrapper shared by every resource module in src/api/.
 const BASE = '/api';
 
-async function request(path, { method = 'GET', body, isForm } = {}) {
-  const opts = { method, headers: {} };
+async function request(path, { method = 'GET', body, isForm, headers = {} } = {}) {
+  const opts = { method, headers: { ...headers } };
+
+  // Attach JWT auth token when available (required by admin-protected routes)
+  if (typeof localStorage !== 'undefined' && !opts.headers['Authorization']) {
+    const token = localStorage.getItem('auth_token');
+    if (token) {
+      opts.headers['Authorization'] = `Bearer ${token}`;
+    }
+  }
 
   // Automatically attach active screen / page ID
   const pageId = getCurrentPageId();
